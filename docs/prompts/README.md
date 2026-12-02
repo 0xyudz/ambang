@@ -15,8 +15,15 @@ session. The agent has no memory between sessions, so every prompt is self-conta
 
 ## Session order
 
-Session 1 is the only one you can run today. Sessions 2 onward wait for the Analyst key,
-because `docs/gates.md` must exist with five verdicts before any engine work.
+Sessions 1 and 2 need no API key, so run both while you wait. Everything from session 3
+onward waits for the Analyst key, because `docs/gates.md` must exist with five verdicts
+before any engine work.
+
+Session 2 is safe to run early: it creates the directory tree, the type declarations and the
+architecture checker. No engine logic, no API calls. If G1 later fails, nothing in session 2
+is wasted — the IL-only fallback uses the same types and the same layers.
+
+Do **not** start session 9 (the IL engine) until G1 has a verdict. That is the one hard stop.
 
 | # | Session | Produces | You verify |
 |---|---|---|---|
@@ -67,7 +74,7 @@ because `docs/gates.md` must exist with five verdicts before any engine work.
 ## Hard stops
 
 - **After session 1**, stop until the Analyst key is in `.env` and `docs/gates.md` has five
-  verdicts with evidence.
+  verdicts with evidence. Session 2 may run in the meantime.
 - **If G1 fails**, do not start session 9. The fee engine is invalid. Come back and rewrite
   the product narrative as an IL-only planner first.
 - **After session 23** the scope freezes. Sessions after that fix things, they do not add
