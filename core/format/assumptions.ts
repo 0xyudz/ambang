@@ -1,0 +1,116 @@
+/**
+ * The sentence that must appear next to every figure.
+ *
+ * This is the product rule with the least room for interpretation: never show a
+ * number without its assumption. That rule cannot be enforced by review, because
+ * the natural way to break it is to add one more number to one more component.
+ * It is enforced here instead — the strings are built in `core/`, and the UI has
+ * nothing to invent.
+ *
+ * These three functions are the only place Indonesian text is allowed in
+ * `core/format/`. Labels belong to the UI; assumptions are domain knowledge and
+ * belong to the domain.
+ *
+ * The fee wording carries the Phase 0 finding: `pool_fee_percentage` was null for
+ * every Solana pool sampled (0 of 12 across 7 DEXes), and pool names never carry
+ * a percentage. So `api` is a source the product supports and, in practice, will
+ * almost never see. When the source is weaker, the line has to say so — a fee the
+ * user typed must never read as if Coingecko measured it.
+ */
+import type { FeeTier } from "../types/pool-meta.js";
+import { formatPct, formatPctPoints } from "./pct.js";
+import { formatUsd, formatUsdWhole } from "./usd.js";
+
+export type AssumptionInput = {
+  readonly feeTier: FeeTier;
+  readonly tvlBand: { readonly low: number; readonly mid: number; readonly high: number };
+  readonly model: "cp" | "clmm";
+  readonly isConservative: boolean;
+  readonly slippagePct: number;
+  readonly entryCost: number;
+  readonly exitCost: number;
+  readonly rebalanceCount: number;
+};
+
+/** How each provenance is described. There are exactly three sources. */
+const SOURCE_LABEL: Readonly<Record<FeeTier["source"], string>> = {
+  api: "dari API",
+  "dex-default": "dari default DEX",
+  user: "dari input Anda",
+};
+
+const MODEL_LABEL: Readonly<Record<AssumptionInput["model"], string>> = {
+  cp: "model CP",
+  clmm: "model CLMM",
+};
+
+/**
+ * `feeTier.value` is a fraction (0.0025 means 0.25%), so it is formatted with
+ * `formatPct`, not `formatPctPoints`. Passing a fraction to the points function
+ * would print `0,00%` and nobody would notice.
+ */
+export function feeAssumption(input: AssumptionInput): string {
+  assertTvlBand(input.tvlBand);
+
+  const fee = formatPct(input.feeTier.value);
+  const source = SOURCE_LABEL[input.feeTier.source];
+  const band = `rentang ${formatUsdWhole(input.tvlBand.low)}\u2013${formatUsdWhole(input.tvlBand.high)}`;
+
+  const parts = [`fee tier ${fee} ${source}`, "TVL diasumsikan konstan", band];
+  if (input.feeTier.source !== "api") {
+    parts.push("perkiraan, bukan dari API");
+  }
+
+  return `Fee      ${parts.join(" \u00b7 ")}`;
+}
+
+/** States the model, because an IL figure without a model is not a figure. */
+export function ilAssumption(input: AssumptionInput): string {
+  assertTvlBand(input.tvlBand);
+
+  const entry = formatUsd(input.tvlBand.mid);
+  const parts = [MODEL_LABEL[input.model], `masuk ${entry}`];
+  if (input.isConservative) parts.push("estimasi konservatif");
+
+  return `IL       ${parts.join(" \u00b7 ")}`;
+}
+
+/**
+ * The cost line.
+ *
+ * Costs are always named, even when they are excluded from the net figure. A net
+ * with costs silently removed is the single most misleading number this product
+ * could show, so the line says what was charged and how many rebalances it
+ * assumes.
+ */
+export function netAssumption(input: AssumptionInput): string {
+  assertTvlBand(input.tvlBand);
+
+  const total = input.entryCost + input.exitCost;
+  const costs = `termasuk biaya masuk/keluar ${formatUsd(total)}`;
+  const rebalances = `${input.rebalanceCount} rebalance`;
+  const slippage = `slippage ${formatPctPoints(input.slippagePct)}`;
+
+  return `Net      ${[costs, rebalances, slippage].join(" \u00b7 ")}`;
+}
+
+/**
+ * A fee assumption without a TVL band is a single number presented as if it were
+ * exact. The band is the whole point of the fee line, so its absence is a bug to
+ * surface, not a case to degrade gracefully.
+ */
+function assertTvlBand(band: AssumptionInput["tvlBand"]): void {
+  const values = [band.low, band.mid, band.high];
+  if (values.some((value) => !Number.isFinite(value))) {
+    throw new RangeError(
+      "assumption: the TVL band must be three finite numbers. " +
+        "A fee shown without its band claims a precision the data does not have.",
+    );
+  }
+  if (band.low > band.mid || band.mid > band.high) {
+    throw new RangeError(
+      `assumption: the TVL band must be ordered low <= mid <= high, got ` +
+        `[${band.low}, ${band.mid}, ${band.high}].`,
+    );
+  }
+}
