@@ -1,0 +1,37 @@
+{
+  "recordedWith": "scripts-level one-off recorder",
+  "calls": 3,
+  "entries": [
+    {
+      "label": "top-pools",
+      "path": "/onchain/networks/solana/pools",
+      "params": {
+        "page": 1,
+        "sort": "h24_volume_usd_desc",
+        "include": "dex"
+      },
+      "status": 200,
+      "fetchedAt": "2026-12-02T14:28:22.315Z"
+    },
+    {
+      "label": "pool-detail",
+      "path": "/onchain/networks/solana/pools/Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+      "params": {
+        "include": "dex"
+      },
+      "status": 200,
+      "fetchedAt": "2026-12-02T14:28:22.705Z"
+    },
+    {
+      "label": "ohlcv-day",
+      "path": "/onchain/networks/solana/pools/Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE/ohlcv/day",
+      "params": {
+        "aggregate": 1,
+        "limit": 1000,
+        "currency": "usd"
+      },
+      "status": 200,
+      "fetchedAt": "2026-12-02T14:28:23.106Z"
+    }
+  ]
+}

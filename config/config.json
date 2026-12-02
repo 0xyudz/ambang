@@ -31,5 +31,21 @@
   "curve": { "minWidthPct": 1, "maxWidthPct": 100, "stepPct": 1, "plateauTolerance": 0.01 },
   "rolling": { "horizonDays": 30, "minEntryDates": 10 },
   "tvlBand": { "lowFactor": 0.5, "highFactor": 2 },
+  "poolTypeByDex": {
+    "clmm": [
+      "orca",
+      "raydium-clmm",
+      "pancakeswap-v3-solana",
+      "meteora-dlmm-pro",
+      "saros-dlmm"
+    ],
+    "cp": [
+      "raydium",
+      "pumpswap",
+      "meteora-damm-v2",
+      "saros-amm",
+      "fluxbeam"
+    ]
+  },
   "quota": { "maxCallsPerRun": 400, "requestsPerSecond": 5 }
 }

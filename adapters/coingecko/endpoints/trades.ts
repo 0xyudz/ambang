@@ -1,0 +1,119 @@
+/**
+ * Trades, for the on-demand "did the range actually fill?" check.
+ *
+ * https://docs.coingecko.com/reference/pool-trades
+ *
+ * Constraints from the reference page, all of which the caller must respect:
+ * `from` and `to` are required ISO dates, the window is at most 30 days, neither
+ * may be in the future, and `per_page` is 1..300.
+ *
+ * `cursor` is passed back **unchanged**. It is an opaque token; reconstructing it
+ * from the last trade's id would work until it silently did not.
+ */
+import type { ApiClient, ApiResult } from "../client.js";
+
+export type TradesRangeOptions = {
+  /** ISO `YYYY-MM-DD`. */
+  readonly from: string;
+  /** ISO `YYYY-MM-DD`. At most 30 days after `from`. */
+  readonly to: string;
+  /** 1..300. */
+  readonly perPage?: number;
+  /** `meta.next_cursor` from the previous page. `null` means the last page. */
+  readonly cursor?: string | null;
+};
+
+export type RawTradesResponse = {
+  readonly data: readonly unknown[];
+  readonly meta?: { readonly next_cursor?: string | null };
+};
+
+export function getTradesRange(
+  client: ApiClient,
+  network: string,
+  pool: string,
+  options: TradesRangeOptions,
+): Promise<ApiResult<RawTradesResponse>> {
+  const params: Record<string, string | number | boolean> = {
+    from: options.from,
+    to: options.to,
+    per_page: options.perPage ?? 300,
+  };
+  if (options.cursor !== undefined && options.cursor !== null) params.cursor = options.cursor;
+
+  return client.get(`/onchain/networks/${network}/pools/${pool}/trades/range`, params);
+}
+
+export type FetchAllTradesOptions = {
+  readonly network: string;
+  readonly pool: string;
+  readonly from: string;
+  readonly to: string;
+  readonly perPage?: number;
+  readonly maxPages?: number;
+};
+
+/**
+ * Walks every page until `next_cursor` is null.
+ *
+ * The empty-page check matters as much as the null check: a malformed response
+ * with neither data nor a cursor would otherwise re-request the same page.
+ */
+export async function fetchAllTrades(
+  client: ApiClient,
+  options: FetchAllTradesOptions,
+): Promise<readonly unknown[]> {
+  const maxPages = options.maxPages ?? 20;
+  const trades: unknown[] = [];
+  let cursor: string | null = null;
+
+  for (let page = 0; page < maxPages; page += 1) {
+    const step = await readTradePage(client, options, cursor);
+    trades.push(...step.rows);
+    if (step.isDone) return trades;
+    cursor = step.nextCursor;
+  }
+
+  return trades;
+}
+
+/**
+ * One page plus the two reasons to stop, so the loop body stays flat.
+ *
+ * `isDone` is true on an empty page as well as on a null cursor: a malformed
+ * response with neither data nor a cursor would otherwise re-request the same
+ * page until `maxPages`.
+ */
+type TradePageStep = {
+  readonly rows: readonly unknown[];
+  readonly nextCursor: string | null;
+  readonly isDone: boolean;
+};
+
+async function readTradePage(
+  client: ApiClient,
+  options: FetchAllTradesOptions,
+  cursor: string | null,
+): Promise<TradePageStep> {
+  const result = await fetchTradePage(client, options, cursor);
+  if (!result.ok) {
+    throw new Error(`fetchAllTrades: request failed with status ${result.status}: ${result.error}`);
+  }
+
+  const rows = result.data.data ?? [];
+  const nextCursor = result.data.meta?.next_cursor ?? null;
+  return { rows, nextCursor, isDone: rows.length === 0 || nextCursor === null };
+}
+
+async function fetchTradePage(
+  client: ApiClient,
+  options: FetchAllTradesOptions,
+  cursor: string | null,
+): Promise<ApiResult<RawTradesResponse>> {
+  return getTradesRange(client, options.network, options.pool, {
+    from: options.from,
+    to: options.to,
+    perPage: options.perPage,
+    cursor,
+  });
+}

@@ -28,5 +28,12 @@ export type PoolMeta = {
   /** Raw string from the API. Never coerced to a number at this boundary. */
   readonly reserveInUsd: string;
   readonly poolCreatedAt: string | null;
-  readonly feeTier: FeeTier;
+  /**
+   * `null` when no step of the fee chain produced a value.
+   *
+   * Nullable on purpose. The alternative — a placeholder number — would be
+   * indistinguishable from a measured fee, and the product's rule is that a
+   * missing value renders as `—` with a reason, never as a number.
+   */
+  readonly feeTier: FeeTier | null;
 };

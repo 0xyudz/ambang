@@ -31,6 +31,7 @@ import {
   parseScore,
   parseTvlBand,
 } from "./parse-sections.js";
+import { parsePoolTypeByDex } from "./parse-pool-types.js";
 
 const CONFIG_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "config.json");
 
@@ -44,6 +45,7 @@ const TOP_LEVEL_KEYS = [
   "curve",
   "rolling",
   "tvlBand",
+  "poolTypeByDex",
   "quota",
 ] as const;
 
@@ -67,6 +69,7 @@ export function parseConfig(raw: unknown): AmbangConfig {
     curve: parseCurve(record.curve),
     rolling: parseRolling(record.rolling),
     tvlBand: parseTvlBand(record.tvlBand),
+    poolTypeByDex: parsePoolTypeByDex(record.poolTypeByDex),
     quota: parseQuota(record.quota),
   };
 }

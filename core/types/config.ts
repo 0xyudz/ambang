@@ -69,6 +69,27 @@ export type TvlBandConfig = {
   readonly highFactor: number;
 };
 
+/**
+ * Which DEX ids are concentrated-liquidity venues and which are
+ * constant-product venues.
+ *
+ * This is configuration rather than code because it is an external fact that
+ * changes when Coingecko adds a DEX. A list compiled into a mapper would be a
+ * fact frozen at build time with no way to correct it.
+ *
+ * A DEX in neither list maps to `"unknown"`, which the product renders with a
+ * conservative label. That is deliberate: a wrong `"clmm"` silently changes every
+ * IL number, while an `"unknown"` is visible and honest.
+ *
+ * Only DEX ids whose model is stated by the name or is unambiguous are listed.
+ * `meteora` is deliberately absent: the id does not say whether it is the DLMM or
+ * the legacy AMM, and guessing would mislabel the model.
+ */
+export type PoolTypeByDexConfig = {
+  readonly clmm: readonly string[];
+  readonly cp: readonly string[];
+};
+
 export type QuotaConfig = {
   readonly maxCallsPerRun: number;
   readonly requestsPerSecond: number;
@@ -83,5 +104,6 @@ export type AmbangConfig = {
   readonly curve: CurveConfig;
   readonly rolling: RollingConfig;
   readonly tvlBand: TvlBandConfig;
+  readonly poolTypeByDex: PoolTypeByDexConfig;
   readonly quota: QuotaConfig;
 };
