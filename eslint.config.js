@@ -117,10 +117,25 @@ export default tseslint.config(
   },
 
   {
-    files: ["scripts/**/*.mjs", "scripts/**/*.ts", "tests/**/*.ts"],
+    files: ["scripts/**/*.mjs", "scripts/**/*.ts", "tests/**/*.ts", "tests/**/*.tsx"],
     rules: {
       "no-console": "off",
       "max-lines": ["error", { max: 400, skipBlankLines: true, skipComments: true }],
+    },
+  },
+
+  {
+    // Tests are linear by nature: arrange, act, assert, repeat. The size metrics
+    // below measure branching complexity, which is not what makes a test hard to
+    // read. Structure is enforced instead by one behaviour per `it()` block.
+    // `max-lines` still applies from the block above.
+    files: ["tests/**/*.ts", "tests/**/*.tsx"],
+    rules: {
+      "max-statements": "off",
+      "max-lines-per-function": "off",
+      complexity: "off",
+      "max-depth": "off",
+      "@typescript-eslint/no-non-null-assertion": "off",
     },
   },
 );
