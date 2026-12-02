@@ -1,0 +1,209 @@
+/**
+ * Turning what the user typed into `SimParams`, or into the reason they cannot.
+ *
+ * The bounds are never retyped here. Every field is validated by calling its own
+ * clamp from `core/validation/clamps.ts` with the bounds in `config/config.json`,
+ * so the form and the engine cannot disagree about what is legal. Only the
+ * wording is local, because `widthPct must be within [1, 100], got 0` is a
+ * message for a developer, not for someone choosing a range.
+ *
+ * A rejected value is never corrected. Silently clamping a typed width teaches
+ * the user nothing and hides the limit, which is the opposite of what this screen
+ * is for.
+ *
+ * ## The fee field is percent on screen and a fraction in `SimParams`
+ *
+ * The engine wants `0.003` for 0.30%; a person types `0.3`. The conversion lives
+ * in the field spec (`toEngine`) so it happens once, at the boundary, and the
+ * message states the limit in the same unit the user is typing in.
+ */
+import rawConfig from "../../../../config/config.json";
+import { parseConfig } from "../../../../config/parse-config.js";
+import {
+  ClampError,
+  clampFeeTier,
+  clampLookbackDays,
+  clampSize,
+  clampWidthPct,
+} from "../../../../core/validation/clamps.js";
+import { formatPctPoints } from "../../../../core/format/pct.js";
+import { formatUsdWhole } from "../../../../core/format/usd.js";
+import { simulatableWidthBounds } from "./bounds-preview.js";
+import type { AmbangConfig, Clamp } from "../../../../core/types/config.js";
+import type { PoolType } from "../../../../core/types/pool-meta.js";
+import type { SimParams } from "../../../../core/types/sim-params.js";
+
+/**
+ * The shipped configuration, parsed in the browser by the same validator the
+ * scripts use. It is bundled rather than fetched: it holds no secret, and a form
+ * that could not render its own limits because a request failed would be worse
+ * than one whose limits arrived with the bundle.
+ */
+export const APP_CONFIG: AmbangConfig = parseConfig(rawConfig);
+
+/**
+ * A manual two-token deposit, so half the position is swapped on entry.
+ *
+ * No screen in this build offers a zap, so this is a fixed property of the
+ * product's deposit model rather than a user choice. It is named so the
+ * assumption is visible in the code that records it.
+ */
+const MANUAL_DEPOSIT_SWAPPED_FRACTION = 0.5;
+
+export type FieldName = "size" | "widthPct" | "lookbackDays" | "feeTier";
+
+export type FieldRead = {
+  /** Engine units: a fraction for the fee tier, everything else as typed. */
+  readonly value: number | null;
+  readonly error: string | null;
+};
+
+type FieldSpec = {
+  readonly clamp: (value: number, min: number, max: number) => number;
+  readonly bounds: Clamp;
+  readonly toEngine: (display: number) => number;
+  readonly label: string;
+  readonly message: (min: number, max: number) => string;
+};
+
+function identity(value: number): number {
+  return value;
+}
+
+/** Exported so a test can prove the bounds come from config, not from code. */
+export function buildFieldSpecs(config: AmbangConfig): Readonly<Record<FieldName, FieldSpec>> {
+  const { clamps } = config;
+
+  return {
+    size: {
+      clamp: clampSize,
+      bounds: clamps.size,
+      toEngine: identity,
+      label: "Position size",
+      message: (min, max) =>
+        `Position size must be between ${formatUsdWhole(min)} and ${formatUsdWhole(max)}.`,
+    },
+    widthPct: {
+      clamp: clampWidthPct,
+      // The configured clamp minus the one width the engine refuses. The form must
+      // not offer a value that `computeBounds` throws on.
+      bounds: simulatableWidthBounds(config),
+      toEngine: identity,
+      label: "Width",
+      message: (min, max) =>
+        `Width must be between ${formatPctPoints(min, 0)} and ${formatPctPoints(max, 0)}.`,
+    },
+    lookbackDays: {
+      clamp: clampLookbackDays,
+      bounds: clamps.lookbackDays,
+      toEngine: identity,
+      label: "Lookback",
+      message: (min, max) => `Lookback must be between ${min} and ${max} days.`,
+    },
+    feeTier: {
+      clamp: clampFeeTier,
+      bounds: clamps.feeTier,
+      toEngine: (percent) => percent / 100,
+      label: "Fee tier",
+      message: (min, max) =>
+        `Fee tier must be between ${formatPctPoints(min * 100, 0)} and ` +
+        `${formatPctPoints(max * 100, 0)}.`,
+    },
+  };
+}
+
+const SPECS = buildFieldSpecs(APP_CONFIG);
+
+/**
+ * The bounds of one field, for the input's own `min`/`max` attributes.
+ *
+ * A `<input type="number">` with no `min` lets the browser's stepper and its
+ * native validation accept values the clamp rejects, so the control and the
+ * message would disagree about what is legal. Reading the same spec here means
+ * there is one bound, not a config bound and a hand-typed one that drifts.
+ */
+export function fieldBounds(name: FieldName): Clamp {
+  return SPECS[name].bounds;
+}
+
+/**
+ * The bounds in the unit the input renders, which is not always the unit the
+ * clamp holds.
+ *
+ * The fee is the only field where they differ: `SimParams.feeTier` is a fraction
+ * (`0.1` is 10%) and the field is labelled percent. The conversion lives here
+ * rather than at the call site so a component cannot multiply by 100 in one
+ * place and forget in another — and so the conversion itself is a thing a test
+ * can call with a modified config.
+ */
+export function fieldDisplayBounds(name: FieldName): Clamp {
+  const { min, max } = SPECS[name].bounds;
+  if (name !== "feeTier") return { min, max };
+  return { min: min * 100, max: max * 100 };
+}
+
+/**
+ * One field, read once.
+ *
+ * The clamp is called even though the bounds are already known, because calling
+ * it is what makes this the same rule the engine applies rather than a copy of
+ * it. `ClampError` is the expected rejection; anything else is a bug and is
+ * re-thrown instead of being shown to the user as a typo.
+ */
+export function readField(name: FieldName, raw: string): FieldRead {
+  const spec = SPECS[name];
+  const trimmed = raw.trim();
+  if (trimmed === "") return { value: null, error: `${spec.label} is required.` };
+
+  const display = Number(trimmed);
+  if (!Number.isFinite(display)) {
+    return { value: null, error: `${spec.label} must be a number.` };
+  }
+
+  const engineValue = spec.toEngine(display);
+  try {
+    spec.clamp(engineValue, spec.bounds.min, spec.bounds.max);
+  } catch (error) {
+    if (error instanceof ClampError) {
+      return { value: null, error: spec.message(spec.bounds.min, spec.bounds.max) };
+    }
+    throw error;
+  }
+
+  return { value: engineValue, error: null };
+}
+
+export type BuildParamsInput = {
+  readonly values: Readonly<Record<FieldName, number | null>>;
+  readonly includeCosts: boolean;
+  readonly model: "cp" | "clmm";
+};
+
+/** `null` while any field is unreadable, so a partial form cannot be simulated. */
+export function buildParams(input: BuildParamsInput): SimParams | null {
+  const { size, widthPct, lookbackDays, feeTier } = input.values;
+  if (size === null || widthPct === null || lookbackDays === null || feeTier === null) return null;
+
+  return {
+    size,
+    widthPct,
+    lookbackDays,
+    model: input.model,
+    includeCosts: input.includeCosts,
+    gasUsd: APP_CONFIG.costs.gasUsd,
+    swappedFraction: MANUAL_DEPOSIT_SWAPPED_FRACTION,
+    feeTier,
+  };
+}
+
+/**
+ * The model the engine will run, chosen from the venue rather than from the user.
+ *
+ * The configurator has no model switch: the brief's S1 lists size, width,
+ * lookback, fee tier and the cost toggle, and adding a sixth control would invite
+ * a user to pick the wrong curve for their pool. `selectModel` still has the final
+ * say and flags a conservative fallback for an unclassified venue.
+ */
+export function modelFor(poolType: PoolType): "cp" | "clmm" {
+  return poolType === "clmm" ? "clmm" : "cp";
+}

@@ -3,9 +3,10 @@
  *
  * Two decisions worth stating:
  *
- * 1. Unknown keys throw. A typo like `"widhtPct"` would otherwise be silently
- *    ignored and the real clamp would fall back to whatever code happened to
- *    hold, which is the "no hardcoded values" rule failing quietly.
+ * 1. The validation itself lives in `parse-config.ts`, which has no Node import.
+ *    The browser needs the same clamps the engine enforces, and duplicating them
+ *    in a component would let the UI accept a value the engine rejects. One
+ *    definition, two callers.
  *
  * 2. The result is deeply frozen. Every layer receives the same object, so a
  *    stray mutation in one module would change behaviour everywhere. Freezing
@@ -20,61 +21,14 @@ import path from "node:path";
 
 import type { AmbangConfig } from "../core/types/config.js";
 import { ConfigError } from "./config-error.js";
-import { requireExactKeys, requireRecord, requireString } from "./parse-primitives.js";
-import {
-  parseClamps,
-  parseCosts,
-  parseCurve,
-  parseFeeTier,
-  parseQuota,
-  parseRolling,
-  parseScore,
-  parseTvlBand,
-} from "./parse-sections.js";
-import { parsePoolTypeByDex } from "./parse-pool-types.js";
-import { parseSolana } from "./parse-solana.js";
+import { parseConfig } from "./parse-config.js";
 
 const CONFIG_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "config.json");
-
-/** Top-level keys the file must have, and must not exceed. */
-const TOP_LEVEL_KEYS = [
-  "version",
-  "feeTier",
-  "costs",
-  "clamps",
-  "score",
-  "curve",
-  "rolling",
-  "tvlBand",
-  "poolTypeByDex",
-  "quota",
-  "solana",
-] as const;
 
 function deepFreeze<T>(value: T): T {
   if (typeof value !== "object" || value === null) return value;
   for (const nested of Object.values(value)) deepFreeze(nested);
   return Object.freeze(value);
-}
-
-/** Parses an already-loaded object. Exported so tests can feed bad shapes in. */
-export function parseConfig(raw: unknown): AmbangConfig {
-  const record = requireRecord(raw, "config");
-  requireExactKeys(record, TOP_LEVEL_KEYS, "config");
-
-  return {
-    version: requireString(record.version, "version"),
-    feeTier: parseFeeTier(record.feeTier),
-    costs: parseCosts(record.costs),
-    clamps: parseClamps(record.clamps),
-    score: parseScore(record.score),
-    curve: parseCurve(record.curve),
-    rolling: parseRolling(record.rolling),
-    tvlBand: parseTvlBand(record.tvlBand),
-    poolTypeByDex: parsePoolTypeByDex(record.poolTypeByDex),
-    quota: parseQuota(record.quota),
-    solana: parseSolana(record.solana),
-  };
 }
 
 let cached: AmbangConfig | null = null;

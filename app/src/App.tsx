@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { Layout } from "./components/Layout.js";
+import { ConfiguratorPage } from "./pages/configurator/ConfiguratorPage.js";
 import { PoolPickerPage } from "./pages/pool-picker/PoolPickerPage.js";
 
 /**
@@ -74,11 +75,7 @@ const PENDING: Readonly<
 
 function renderRoute(route: Route) {
   if (route.name === "pools") return <PoolPickerPage />;
-  if (route.name === "size") {
-    const detail =
-      route.pool === null ? "Pick a pool first on the Find Pool screen." : `Pool: ${route.pool}`;
-    return <Placeholder title="Size the position" detail={detail} />;
-  }
+  if (route.name === "size") return <ConfiguratorPage pool={route.pool} />;
   const pending = PENDING[route.name];
   return <Placeholder title={pending.title} detail={pending.detail} />;
 }
