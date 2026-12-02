@@ -1,0 +1,36 @@
+{
+  "name": "ambang",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "LP range simulator for Solana pools, with results you can verify yourself.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "build:engine": "vite build --config vite.engine.config.ts",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "gates": "node scripts/gates.mjs",
+    "snapshot": "node scripts/snapshot.mjs",
+    "stamp": "node scripts/stamp.mjs",
+    "check:arch": "node scripts/check-arch.mjs",
+    "verify": "node scripts/verify.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/react": "^19.0.2",
+    "@types/react-dom": "^19.0.2",
+    "@vitejs/plugin-react": "^4.3.4",
+    "eslint": "^9.17.0",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.0",
+    "vite": "^6.0.5",
+    "vitest": "^2.1.8"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}

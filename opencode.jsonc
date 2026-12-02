@@ -1,0 +1,14 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      // Docs only. The data MCP is intentionally NOT added: every Coingecko
+      // call belongs in scripts/, so the agent has no reason to call the API
+      // directly. This also saves model context.
+      "coingecko-docs": {
+        "type": "remote",
+        "url": "https://docs.coingecko.com/mcp"
+      }
+    }
+  }
+}

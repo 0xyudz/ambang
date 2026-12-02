@@ -1,0 +1,120 @@
+# 00 — Mission and hard rules
+
+Read this file for every phase. It defines what Ambang is and what it must never become.
+
+## 1. What we are building
+
+**Ambang is a pre-trade simulator for Solana LP positions.**
+
+It answers exactly one question:
+
+> Given a pool, an amount of capital, and a range width — what will this position earn,
+> what will it lose, and is this the right range?
+
+Hero line:
+
+> APR tells you what happened. Ambang tells you what could happen to **your** range —
+> and lets you check the math.
+
+Tagline (Indonesian, used in the UI): **Ketahui ambang Anda sebelum masuk.**
+
+## 2. Event context
+
+Long Tail: Trading & Financial Markets with Coingecko Data.
+Superteam Earn x Coingecko. Deadline **15 Dec 2026, 23:59 UTC**.
+
+The track asks for tools that help traders, LPs and treasuries **find, size, execute and
+manage** positions on Solana, with the numbers right and the risk visible.
+
+| Track word | What we build |
+|---|---|
+| find | pool search, pool list per token, compare pools for the same pair |
+| size | range curve, IL engine, fee engine, cost model, rolling entry |
+| execute | deep link to a DEX with parameters pre-filled (no routing) |
+| manage | position diagnosis, watchlist |
+
+Judging lens: *are the numbers right, and is the risk handled?*
+Every design decision exists to answer that lens with evidence, not claims.
+
+## 3. The product boundary — one-question contract
+
+The official `trading-screener` recipe in the Long Tail Builder Kit picks **tokens** and
+outputs **Buy / Watch / Avoid**. Ambang must never do that.
+
+```
+ALLOWED                              FORBIDDEN
+-----------------------------------  ----------------------------------
+"Is range +-10% right?"              "Is this token good?"
+"What will this position earn?"      "Should I buy this token?"
+"How often does price exit range?"   "Which token will go up?"
+"Health of THIS position"            "Quality score of THIS token"
+```
+
+You may build verdicts, scores and logs — but their **subject must be the position or the
+range, never the token**.
+
+## 4. Hard rules
+
+### 4.1 API key privacy
+`pro-api.coingecko.com` sends no CORS headers. The browser cannot call it, and trying
+would leak the key. Therefore:
+
+- Every Coingecko call happens in a Node script under `scripts/`.
+- The browser reads only committed JSON snapshots from `data/`.
+- Never commit a key. Ship `.env.example`.
+
+### 4.2 No fabricated data
+No mock numbers, no hardcoded fallbacks presented as real. If data is missing, render `—`
+with a reason. Fabricated results disqualify the entry.
+
+### 4.3 Attribution
+Show **"Data by Coingecko API"** wherever Coingecko data appears, following
+https://brand.coingecko.com/resources/attribution-guide.
+
+### 4.4 No routing
+No transaction routing and no signing of user actions. Read-only by design.
+Rationale for the README: *a diagnostic tool must not have an incentive in the decision it
+diagnoses.*
+
+### 4.5 Language split
+- Product surface: Indonesian (name, tagline, UI labels, user-facing copy).
+- Technical artifacts: English (code, identifiers, comments, commits, README, docs, tests).
+- Never mix. No `ambangBawah` in code. No English labels in the UI.
+
+## 5. Brand vocabulary
+
+The name is not decoration. It generates the product's vocabulary. Use it consistently.
+
+| Concept | Term |
+|---|---|
+| Lower range bound | ambang bawah |
+| Upper range bound | ambang atas |
+| Price leaving the range | melewati ambang |
+| The point where fees cover costs | ambang biaya |
+| Position health bands | Ambang aman / Di ambang / Jauh dari ambang |
+| A simulation result | nota |
+| Verify a result | cek nota |
+| CLI | `npx ambang verify <nota>` |
+
+Example result block, as rendered in the UI:
+
+```
+Ambang +-10%
+  Fee          $412   (estimasi - fee tier 0,25% dari nama pool)
+  IL          -$180   (model CLMM - masuk $72,38 - akhir $68,10)
+  Net         $184    (termasuk biaya masuk/keluar $6 - 3 rebalance)
+  Ambang aman 71%     (waktu di dalam range)
+
+  Nota: sha256:9c21... - cek sendiri -> npx ambang verify 01HX...
+```
+
+## 6. Hero claims, and what backs each one
+
+Every claim in the README and video must map to something concrete.
+
+| Claim | Backed by |
+|---|---|
+| The numbers are right | 10 unit tests, judge lab with 6 checks, `npm run test` output |
+| You can check them yourself | `npx ambang verify <nota>` recomputes on the judge's machine |
+| The risk is visible | time in range, rolling entry p5, cost model, TVL band |
+| It is not a screener | one-question contract, and the README statement |
