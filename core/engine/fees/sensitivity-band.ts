@@ -92,28 +92,55 @@ const MID_FACTOR = 1;
 /**
  * One entry per TVL assumption, before sorting.
  *
- * Kept as a local shape rather than exported: the sorted `FeeBand` is the public
+ * Kept as a local shape rather than exported: the sorted band is the public
  * contract, and exposing the unsorted intermediate would invite a caller to
  * index it by factor and reintroduce the inversion.
  */
-type Assumption = { readonly factor: number; readonly fee: number };
+type Assumption = {
+  readonly factor: number;
+  readonly total: number;
+  readonly daily: readonly number[];
+};
+
+/** Per-day fee values, already ordered low/mid/high like the totals. */
+export type DailyFeeBand = {
+  readonly low: number;
+  readonly mid: number;
+  readonly high: number;
+};
+
+export type FeeBandSeries = {
+  readonly band: FeeBand;
+  readonly daily: readonly DailyFeeBand[];
+};
 
 export function computeFeeBand(input: FeeBandInput): FeeBand {
+  return computeFeeBandSeries(input).band;
+}
+
+/**
+ * The band totals **and** the per-day values, ordered the same way.
+ *
+ * The ordering is decided once, on the totals, and then applied to every day.
+ * Sorting each day independently would be the obvious implementation and it is
+ * wrong: on a day where the low-TVL assumption happened to earn less, that day's
+ * `low` would come from a different TVL than the previous day's, and the band
+ * would no longer describe one consistent assumption per edge. A band is only
+ * meaningful if its three edges are three fixed scenarios.
+ */
+export function computeFeeBandSeries(input: FeeBandInput): FeeBandSeries {
   assertInput(input);
 
   const assumptions: readonly Assumption[] = [
     input.factors.low,
     MID_FACTOR,
     input.factors.high,
-  ].map((factor) => ({
-    factor,
-    fee: feeAtFactor(input, factor),
-  }));
+  ].map((factor) => ({ factor, ...seriesAtFactor(input, factor) }));
 
-  // Sorted by fee, not by factor. A larger TVL pays less, so the two orders are
-  // reversed; sorting here is what makes `low <= mid <= high` true by
+  // Sorted by total fee, not by factor. A larger TVL pays less, so the two
+  // orders are reversed; sorting here is what makes `low <= mid <= high` true by
   // construction instead of by an assumption about the caller's config.
-  const sorted = [...assumptions].sort((a, b) => a.fee - b.fee);
+  const sorted = [...assumptions].sort((a, b) => a.total - b.total);
 
   // Indexed rather than destructured: `assumptions` is a three-element literal,
   // so these are known present, but `tsc` only knows the array's length is
@@ -124,27 +151,36 @@ export function computeFeeBand(input: FeeBandInput): FeeBand {
   const high = sorted[2]!;
 
   return {
-    low: low.fee,
-    mid: mid.fee,
-    high: high.fee,
-    tvlAssumed: {
-      low: input.tvlUsd * low.factor,
-      mid: input.tvlUsd * mid.factor,
-      high: input.tvlUsd * high.factor,
+    band: {
+      low: low.total,
+      mid: mid.total,
+      high: high.total,
+      tvlAssumed: {
+        low: input.tvlUsd * low.factor,
+        mid: input.tvlUsd * mid.factor,
+        high: input.tvlUsd * high.factor,
+      },
     },
+    daily: low.daily.map((value, index) => ({
+      low: value,
+      mid: mid.daily[index]!,
+      high: high.daily[index]!,
+    })),
   };
 }
 
-/** Total fee over the series under one TVL assumption. */
-function feeAtFactor(input: FeeBandInput, factor: number): number {
+/** Fee series over the window under one TVL assumption. */
+function seriesAtFactor(
+  input: FeeBandInput,
+  factor: number,
+): { readonly total: number; readonly daily: readonly number[] } {
   const tvl = input.tvlUsd * factor;
   const share = shareOfPool(input.params.sizeUsd, tvl);
-  const series = computeFeeSeries(
+  return computeFeeSeries(
     input.candles,
     { feeTier: input.params.feeTier, share },
     input.bounds,
   );
-  return series.total;
 }
 
 function assertInput(input: FeeBandInput): void {

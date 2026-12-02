@@ -86,6 +86,13 @@ export function concentratedIl(
 }
 
 /** The entry composition, valued at `priceNow` instead of `priceEntry`. */
+export function holdValueAt(range: RangePosition, priceEntry: number, priceNow: number): number {
+  assertRange(range, priceEntry);
+  assertPositive(priceNow, "priceNow");
+  return valueHeldAt(range, priceEntry, priceNow);
+}
+
+/** The entry composition, valued at `priceNow` instead of `priceEntry`. */
 function valueHeldAt(range: RangePosition, priceEntry: number, priceNow: number): number {
   const liquidity = calibrateLiquidity(range, priceEntry);
   const entry = amountsAt(range, liquidity, priceEntry);
