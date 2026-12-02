@@ -2,6 +2,22 @@
 
 Do not write engine code until every gate has a verdict.
 
+> **All five gates have already been run by hand on 2026-12-02. Read `docs/gates.md` first.**
+>
+> | Gate | Verdict |
+> |---|---|
+> | G1 | PASS |
+> | G2 | FAIL |
+> | G3 | FAIL |
+> | G4 | PASS |
+> | G5 | PASS |
+>
+> `scripts/gates.mjs` still gets written in session 1, because a reproducible script is part of
+> the deliverable and because you must be able to re-run it after any API change. But the
+> verdicts are known. **Do not "fix" a failing gate by weakening its criterion.** G2 and G3
+> failed; that is the finding, and `docs/gates.md` already records the design changes they
+> force.
+
 ## Setup
 
 ```bash
@@ -81,8 +97,12 @@ product narrative must change to an IL-only planner before any further work.
 Fetch 10 Solana pools across at least 3 DEXes. Count non-null `pool_fee_percentage`.
 
 - PASS if at least 50% are non-null.
-- If it fails, the 4-step fallback chain in `03-engine.md` section 5 must cover the rest,
-  and every displayed fee figure must name which step produced it.
+- If it fails, the 3-step chain in `03-engine.md` section 4 must cover the rest, and every
+  displayed fee figure must name which step produced it.
+
+**Measured: FAIL — 0 of 12 non-null across 7 DEXes.** `pool_name` is a duplicate of `name`
+and contains no `%`; the token resource, `/dexes` and `megafilter` expose no fee key. The
+"parse from pool name" step is deleted from the chain because it can never fire.
 
 ## G3 — How deep is OHLCV history?
 
@@ -91,6 +111,14 @@ minus 1. Docs state Analyst gets September 2021 to present, with a maximum 6-mon
 call.
 
 - PASS if at least 730 days are available for at least 3 pools with TVL above $100k.
+
+**Measured: FAIL — 0 pools reach 730 days.** Depth tracks `pool_created_at`, which is per-pool,
+not a global cap: PancakeSwap USDT/USDC (created 2025-07-03) reaches 512 candles and Meteora
+TRUMP/USDC (created 2025-01-18) reaches 625. Of 240 pools scanned, only 3 were created before
+2025-06-01 and only 2 of those hold more than $100k TVL.
+
+Note `pools` accepts only `sort=h24_volume_usd_desc` or `sort=h24_tx_count_desc`; anything else
+is a 400. A volume sort buries old quiet pools, so scan with the tx-count sort.
 
 ## G4 — Do tokenized-stock pools exist on Solana with usable depth?
 
@@ -107,6 +135,9 @@ GET /onchain/pools/megafilter?networks=solana&quote_token_preset=rwa_stock
 
 - PASS if at least 3 pools have `reserve_in_usd` above $50k and at least 90 days of OHLCV.
 - If it fails, drop the RWA lane entirely. It is a supporting feature, not the core.
+
+**Measured: PASS — 20 pools qualify** (101 distinct pools, 24 above $50k TVL). You must batch
+**all** 844 Solana mints in groups of 50; sampling only the first 50 produces a false FAIL.
 
 Note: `megafilter` is Analyst and above, and its `quote_token_preset` currently only accepts
 `rwa_stock`. Use it to cross-check, not as the only source.
@@ -133,6 +164,8 @@ Notes, all from the official doc page:
 ## Output
 
 Write `docs/gates.md` as a table. One row per gate: verdict and evidence.
+**Already done — see `docs/gates.md`.** The sample rows below are illustrative of the format,
+not real data. Do not copy them.
 
 Evidence means concrete values, not adjectives:
 
@@ -149,9 +182,9 @@ and the number of calls spent. `docs/gates.md` is evidence, not a summary.
 | Failing gate | What is lost | Product status |
 |---|---|---|
 | G1 | fee, break-even, net vs HODL | degraded: becomes an IL-only planner |
-| G2 | fee accuracy | acceptable: show a 3-scenario fee band |
-| G3 | 5-year regime analysis | acceptable: 90-day window only |
+| G2 | fee accuracy | acceptable: fee becomes a named input, not a measurement |
+| G3 | multi-year regime analysis | acceptable: ~6-month window, stated plainly |
 | G4 | tokenized-stock lane | unaffected |
 | G5 | measured-vs-estimated fee comparison | unaffected |
 
-Only G1 changes the product category. That is why it is tested first.
+Only G1 changes the product category. That is why it is tested first. It passed.

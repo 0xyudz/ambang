@@ -1,9 +1,9 @@
-# Session 2 — scaffold, domain types, architecture checker
+﻿# Session 2 â€” scaffold, domain types, architecture checker
 
 Read: `docs/brief/00-mission.md` and `docs/brief/02-architecture.md`.
 
 Do not start this session until `docs/gates.md` exists and every gate has a verdict. If G1
-failed, stop and tell me — the product changes to an IL-only planner.
+failed, stop and tell me â€” the product changes to an IL-only planner.
 
 Create these files, nothing else:
 
@@ -24,12 +24,12 @@ Nine files. That is the whole session.
 ## Directories
 
 Create the empty tree from `02-architecture.md` section 2 with a `.gitkeep` in each empty
-leaf so git tracks them. Only leaves that will receive files later — do not create folders
+leaf so git tracks them. Only leaves that will receive files later â€” do not create folders
 you cannot name a file for.
 
 ## `core/types/*`
 
-One primary type per file. Named exports only, no default exports. Types only — no logic, no
+One primary type per file. Named exports only, no default exports. Types only â€” no logic, no
 imports outside `core/types/`.
 
 ```ts
@@ -40,7 +40,7 @@ export type Candle = readonly [number, number, number, number, number, number];
 
 ```ts
 // pool-meta.ts
-export type FeeTierSource = "api" | "name" | "dex-default" | "user";
+export type FeeTierSource = "api" | "dex-default" | "user";
 export type PoolType = "clmm" | "cp" | "unknown";
 export type FeeTier = { readonly value: number; readonly source: FeeTierSource };
 export type PoolMeta = {
@@ -89,7 +89,7 @@ Every tunable number in the product lives here. No thresholds in code.
   "clamps": {
     "widthPct": { "min": 1, "max": 100 },
     "size": { "min": 10, "max": 10000000 },
-    "lookbackDays": { "min": 7, "max": 1825 },
+    "lookbackDays": { "min": 7, "max": 730 },
     "feeTier": { "min": 0, "max": 0.1 },
     "slippage": { "min": 0, "max": 0.5 },
     "gasUsd": { "min": 0, "max": 100 }
@@ -115,7 +115,7 @@ Adjust the DEX defaults only if you can cite a source. Otherwise leave them and 
 - Throws on an unknown top-level key. A typo in config must fail loudly, not silently
   default.
 - Exports `loadConfig(): AmbangConfig`.
-- This file may use `node:fs` — it lives in `config/`, not `core/`.
+- This file may use `node:fs` â€” it lives in `config/`, not `core/`.
 
 ## `scripts/check-arch.mjs`
 
@@ -123,7 +123,7 @@ Three checks, each printing its own line and a final PASS/FAIL:
 
 1. **Layer purity.** Walk `core/**/*.ts` and fail if any file imports a path containing
    `adapters/`, `application/`, `app/`, `scripts/`, or any of `node:`, `fs`, `path`,
-   `@solana/`, `axios`. Parse `import ... from "..."` with a regex — do not add a parser
+   `@solana/`, `axios`. Parse `import ... from "..."` with a regex â€” do not add a parser
    dependency.
 2. **File size.** Fail if any `.ts` file outside `node_modules`, `dist`, `data` exceeds 150
    lines, counting non-blank non-comment lines the same way `max-lines` does. `.mjs` under
@@ -136,7 +136,7 @@ Three checks, each printing its own line and a final PASS/FAIL:
 
 Exit 1 on any failure. Print counts, e.g. `core files: 14, tested: 14, exempt: 6`.
 
-`check-arch.mjs` must work when `core/` is empty or missing — print `core files: 0` and pass
+`check-arch.mjs` must work when `core/` is empty or missing â€” print `core files: 0` and pass
 that check. Otherwise session 2 cannot finish green.
 
 ## Do not

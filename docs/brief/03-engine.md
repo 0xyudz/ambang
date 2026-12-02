@@ -84,19 +84,30 @@ Using the constant-product formula on a CLMM pool is a systematic error. If
 One exported function that maps `pool.type` plus the requested model to the concrete
 implementation, and returns a flag saying whether the result is conservative.
 
-## 4. Fee tier — 4-step fallback
+## 4. Fee tier — 3-step chain
 
 Implemented once, in `adapters/coingecko/mappers/fee-tier.ts`.
 
+**G2 measured `pool_fee_percentage` at 0 non-null out of 12 pools across 7 DEXes, and found no
+fee field anywhere else on Solana** (`pool_name` is a duplicate of `name` and carries no `%`;
+the token resource, `/dexes` and `megafilter` expose no fee key). See `docs/gates.md`.
+
 ```
-1. attributes.pool_fee_percentage        -> source: "api"
-2. parse from pool_name, e.g. "0.25%"    -> source: "name"
-3. DEX default table                     -> source: "dex-default"
+1. attributes.pool_fee_percentage non-null  -> source: "api"           (real field, always null on Solana)
+2. DEX default table                        -> source: "dex-default"
    Raydium AMM v4 0.25% | Orca 0.30% | Meteora dynamic, use 0.30%
-4. user input                            -> source: "user"
+3. user input                               -> source: "user"
 ```
 
-Every displayed fee figure names its source. Sources 3 and 4 render with a warning colour.
+There is deliberately **no** "parse the fee from the pool name" step. It was measured to be
+impossible on Solana, and a branch that provably cannot fire is dead code.
+
+Because step 1 never fires on Solana, the fee is a **first-class input**, pre-filled from the
+DEX default and editable. The user usually knows their pool's tier better than the API does.
+Do not present the default as a measurement.
+
+Every displayed fee figure names its source. On Solana that means `dari default DEX` or
+`dari input Anda` — never `dari API`. `dex-default` and `user` render with a warning colour.
 The table lives in `config/config.json`, not in code.
 
 ## 5. Fee revenue — `fees/`
@@ -200,6 +211,11 @@ feeTier    0..0.10
 slippage   0..0.50
 gasUsd     0..100
 ```
+
+`availableDays` is the candle count the snapshot actually contains, and G3 measured Solana
+depth at 183 candles for a deep pool and 625 at the very best. The upper bound is therefore
+`min(configMax, availableDays)` and is almost always the second term. Never offer a window the
+data cannot fill.
 
 Each clamp is unit-tested (test 10). The methodology page displays the count:
 *"N parameters, N clamps, N tests."*

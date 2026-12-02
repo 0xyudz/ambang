@@ -31,7 +31,7 @@ Sections, in this order:
    | Volume harian terdistribusi merata di dalam candle | OHLC tidak menyimpan distribusi intraday | waktu di dalam ambang adalah perkiraan |
    | Seluruh TVL aktif di dalam range Anda | CLMM memusatkan likuiditas | share fee Anda adalah batas atas |
    | Slippage memakai model kedalaman sederhana | bukan kutipan bursa | biaya bisa lebih besar pada posisi besar |
-   | Fee tier dari nama pool atau default DEX kalau API kosong | `pool_fee_percentage` sering null di Solana | fee bisa berbeda beberapa basis poin |
+   | Fee tier dari default DEX atau input Anda | `pool_fee_percentage` selalu null di Solana (0 dari 12 pool, 7 DEX) | fee bisa berbeda beberapa basis poin |
 
 3. **What Ambang does not do** â€” no routing, no signing, no token verdicts, no price
    prediction, no APR aggregation.

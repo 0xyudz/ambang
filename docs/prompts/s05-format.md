@@ -108,8 +108,9 @@ Net      termasuk biaya masuk/keluar $6,00 Â· 3 rebalance Â· slippage 0,10%
 Rules:
 
 - The fee source must be named from `feeTier.source`: `api` â†’ `dari API`,
-  `name` â†’ `dari nama pool`, `dex-default` â†’ `dari default DEX`,
-  `user` â†’ `dari input Anda`.
+  `dex-default` â†’ `dari default DEX`, `user` â†’ `dari input Anda`.
+  There are exactly three values. A `name` source was removed after Phase 0 measured that
+  Solana pool names never carry a fee percentage; do not reintroduce it.
 - When `source` is `dex-default` or `user`, append `Â· perkiraan, bukan dari API` so the
   weaker source is visible, not buried.
 - When `isConservative` is true, append `Â· estimasi konservatif` to the IL line.

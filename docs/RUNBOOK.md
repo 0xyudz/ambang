@@ -97,26 +97,38 @@ npm run gates
 
 Baca outputnya. Yang harus Anda cari:
 
-| Gate | Yang menentukan lulus |
-|---|---|
-| G1 | `ratio` antara 0,3 dan 3,0 — volume OHLCV memang USD |
-| G2 | minimal 5 dari 10 pool punya `pool_fee_percentage` tidak null |
-| G3 | minimal 3 pool punya ≥730 candle harian |
-| G4 | minimal 3 pool saham tokenized dengan TVL >$50k dan ≥90 hari |
-| G5 | minimal 100 trade dalam 30 hari |
+| Gate | Yang menentukan lulus | Hasil terukur 2 Des 2026 |
+|---|---|---|
+| G1 | `ratio` antara 0,3 dan 3,0 — volume OHLCV memang USD | **PASS**, ratio 1,0340 |
+| G2 | minimal 5 dari 10 pool punya `pool_fee_percentage` tidak null | **FAIL**, 0 dari 12 pool di 7 DEX |
+| G3 | minimal 3 pool punya ≥730 candle harian | **FAIL**, terdalam 625 candle |
+| G4 | minimal 3 pool saham tokenized dengan TVL >$50k dan ≥90 hari | **PASS**, 20 pool |
+| G5 | minimal 100 trade dalam 30 hari | **PASS**, 300 trade |
 
 File `docs/gates.json` akan berisi semua angka mentahnya. Itu bukti, bukan ringkasan.
 
+Kelima gate sudah saya jalankan sendiri dan verdict-nya ada di `docs/gates.md`. Skrip
+`scripts/gates.mjs` tetap ditulis di sesi 1 supaya bisa dijalankan ulang kalau API berubah —
+tapi kalau hasil ulangannya berbeda dari tabel di atas, itu temuan, bukan alasan mengubah
+kriteria.
+
 **Berhenti di sini kalau G1 gagal.** Fee engine tidak valid, dan seluruh narasi produk harus
 ditulis ulang sebagai IL-only planner sebelum sesi 9. Jangan lewati ini — G1 adalah satu-satunya
-gate yang mengubah kategori produk.
+gate yang mengubah kategori produk. G1 sudah PASS.
 
 ---
 
-## Langkah 4 — Tulis `docs/gates.md` sendiri
+## Langkah 4 — `docs/gates.md` sudah ditulis
 
-Ini keputusan Anda, bukan agen. Formatnya ada di `docs/brief/01-gates.md` bagian Output.
-Satu baris per gate: verdict dan angka konkret dari `docs/gates.json`.
+Sudah selesai, dengan angka konkret dan URL persis. Yang perlu Anda lakukan: baca, dan
+pastikan Anda setuju dengan dua konsekuensi desainnya.
+
+- **G2 gagal** → fee tier bukan hasil pengukuran API, tapi input yang sudah terisi dan bisa
+  diedit. Setiap angka fee menyebut sumbernya: `dari default DEX` atau `dari input Anda`.
+  Tidak pernah `dari API`.
+- **G3 gagal** → jendela analisis sekitar 6 bulan, bukan multi-tahun. Semua klaim "5 tahun"
+  atau "multi-regime" dihapus. `lookbackDays` maksimum 730 di config, dan hampir selalu
+  dibatasi `availableDays` yang jauh lebih kecil.
 
 Kalau ada gate yang gagal, tulis apa adanya. Di track ini, mengakui batasan menaikkan
 kredibilitas; menyembunyikannya menghancurkannya.

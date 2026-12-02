@@ -15,9 +15,15 @@ Read `00-mission.md` first. The one-question contract governs every feature here
 **available history depth**, and fee tier with its source label. Pools with fewer than 30
 days of history cannot be selected for a long lookback.
 
+Phase 0 measured the real ceiling: a deep SOL/USDC pool carries 183 daily candles, and the
+deepest pool found anywhere on Solana carries 625. Treat "available history depth" as the
+binding constraint on every lookback choice, and show it in the row before the user picks.
+
 ### Size (8)
 
-**S1 — Configurator.** Size, width, lookback, rebalance toggle.
+**S1 — Configurator.** Size, width, lookback, **fee tier (pre-filled, editable)**, rebalance
+toggle. The fee is an input, not a measurement: G2 measured `pool_fee_percentage` as null for
+every Solana pool sampled. Whatever it is pre-filled with, the label says where it came from.
 **S2 — Spot price and absolute bounds.** Renders as `spot $72,38 -> ambang $65,14-$79,62`.
 **S3 — IL engine, constant product.**
 **S4 — IL engine, concentrated liquidity.**

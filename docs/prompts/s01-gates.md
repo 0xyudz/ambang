@@ -70,6 +70,9 @@ Verdict: PASS if at least 5 of 10 are non-null.
 
 Record per pool: address, name, dex, the raw value, and whether it was null.
 
+Known result: **FAIL**, 0 of 12 non-null across 7 DEXes. Also record `pool_name` next to
+`name` and note that they are identical — that is what rules out name parsing as a fallback.
+
 ## G3 — history depth
 
 For 3 pools with `reserve_in_usd` above 100,000, page backwards:
@@ -80,19 +83,25 @@ then GET ...&limit=1000&currency=usd&before_timestamp=<oldest ts in previous res
 ```
 
 Repeat until a response comes back empty or the counter would exceed the budget. Stop at 3
-pages per pool to stay inside 60 calls total — that is 3000 days, more than enough.
+pages per pool to stay inside 60 calls total. Note that a page is never 1000 rows: `ohlcv/day`
+caps near 6 months per call, so page until a page returns 0 rows.
 
 Verdict: PASS if at least 3 pools yield at least 730 distinct daily candles.
 
 Record per pool: total candles, oldest timestamp as ISO date, newest timestamp as ISO date,
 number of pages fetched.
 
+Known result: **FAIL**. Depth tracks `pool_created_at`; the best observed anywhere on Solana is
+625 candles. The script must still report this honestly rather than widening the criterion.
+
 ## G4 — tokenized-stock pools on Solana
 
 1. `GET /rwas/issuers/list`
 2. `GET /rwas/issuers/xstocks-ecosystem` — if that id is absent, use the first issuer in the
    list whose `name` or `id` mentions stocks.
-3. Collect `tokens[].platforms.solana` (up to 50 addresses, comma-joined).
+3. Collect `tokens[].platforms.solana` — **all** of them (xstocks has 844), comma-joined in
+   groups of 50. Sampling only the first 50 produces a false FAIL: it misses 19 of the 20
+   qualifying pools.
 4. `GET /onchain/networks/solana/tokens/multi/{addresses}?include=top_pools`
 5. For up to 3 of the resulting pools: `GET /onchain/networks/solana/pools/{pool}/ohlcv/day?limit=1000&currency=usd`
 

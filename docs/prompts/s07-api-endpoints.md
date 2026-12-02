@@ -93,24 +93,30 @@ GET /onchain/networks/{network}/pools/{pool}/trades/range?from=&to=&per_page=&cu
 - Sort ascending by timestamp. The API returns newest first; do not assume order.
 - Deduplicate by timestamp, keeping the last occurrence.
 
-`mappers/fee-tier.ts` â€” `resolveFeeTier(raw, config): FeeTier`. The 4-step chain:
+`mappers/fee-tier.ts` â€” `resolveFeeTier(raw, config, override): FeeTier`. The 3-step chain:
 
 ```
 1. attributes.pool_fee_percentage is a non-null string  -> { value: Number(x) / 100, source: "api" }
-2. parse a percentage out of attributes.name, e.g. "SOL / USDC 0.25%" -> source: "name"
-3. config.feeTier.dexDefaults[dex]                       -> source: "dex-default"
-4. caller-supplied override                              -> source: "user"
+2. config.feeTier.dexDefaults[dex]                       -> source: "dex-default"
+3. caller-supplied override                              -> source: "user"
 ```
+
+There is **no** "parse the fee out of the pool name" step. Phase 0 measured it to be
+impossible on Solana: `pool_fee_percentage` was null for 12 of 12 pools across 7 DEXes, and
+`pool_name` is a byte-identical duplicate of `name` that never contains a `%`. Do not add that
+branch back. See `docs/gates.md`.
 
 Traps to handle and test:
 
-- `pool_fee_percentage` is frequently `null` on Solana. That is the normal case, not an
-  error.
+- `pool_fee_percentage` is **always** `null` on Solana in practice. That is the normal case,
+  not an error, and step 1 exists only so a future non-null value is used correctly.
 - The value is a **percentage string** (`"0.25"` means 0.25%), while the engine wants a
   fraction (`0.0025`). Convert once, here, and never again.
-- The fee in `name` may be absent, or the name may contain other numbers. Only match a
-  pattern of digits with an optional decimal followed by `%`.
-- If all four steps fail, return `null` and let the caller render `â€”`. Do not invent 0.003.
+- Precedence is `api` > `dex-default` > `override`. Write the test that proves a non-null API
+  value beats a user override, and a second test that proves an override beats the DEX
+  default. The two tests disagree on purpose; that is what pins the order.
+- If every step fails (unknown DEX, no override), return `null` and let the caller render
+  `â€”`. Do not invent 0.003.
 
 ## Fixtures
 

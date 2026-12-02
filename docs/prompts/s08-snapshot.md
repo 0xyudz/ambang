@@ -35,7 +35,7 @@ section 5. Reproduced here so you do not have to go looking:
     "type": "clmm | cp | unknown",
     "reserveInUsd": "<string as returned, not coerced>",
     "poolCreatedAt": "<ISO8601|null>",
-    "feeTier": { "value": 0.0025, "source": "api | name | dex-default | user" }
+    "feeTier": { "value": 0.0025, "source": "api | dex-default | user" }
   },
   "fetchedAt": "<ISO8601>",
   "provenance": [
