@@ -30,9 +30,14 @@ declare module "*/arch-rules.mjs" {
     readonly forbidden: readonly ForbiddenRule[];
   }[];
 
-  export const SIZE_LIMITS: { readonly ts: number; readonly mjs: number };
+  export const SIZE_LIMITS: {
+    readonly source: number;
+    readonly tests: number;
+    readonly scripts: number;
+  };
   export const COVERED_ROOTS: readonly string[];
 
+  export function limitFor(relativePath: string): number;
   export function isTypeOnlyPath(relativePath: string): boolean;
   export function expectedTestPath(sourceRelativePath: string): string;
 }

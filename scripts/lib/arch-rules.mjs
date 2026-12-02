@@ -49,10 +49,29 @@ export const LAYER_RULES = [
   { layer: "app", forbidden: APP_FORBIDDEN },
 ];
 
+/**
+ * Size limits, mirroring `eslint.config.js` exactly.
+ *
+ * `tests/` gets 400 because `eslint.config.js` gives it 400: tests are linear
+ * by nature (arrange, act, assert, repeat) and the 150-line cap is a
+ * readability budget for branching code, not for a list of cases.
+ *
+ * The first version of this checker applied 150 to everything and rejected a
+ * 161-line test file that the linter accepted. A checker that disagrees with the
+ * linter is worse than no checker: it trains the reader to ignore it.
+ */
 export const SIZE_LIMITS = {
-  ts: 150,
-  mjs: 400,
+  source: 150,
+  tests: 400,
+  scripts: 400,
 };
+
+/** Picks the limit ESLint would apply to a given repo-relative path. */
+export function limitFor(relativePath) {
+  if (relativePath.startsWith("tests/")) return SIZE_LIMITS.tests;
+  if (relativePath.endsWith(".mjs")) return SIZE_LIMITS.scripts;
+  return SIZE_LIMITS.source;
+}
 
 /**
  * `core/types/` is exempt from the test requirement because those files declare

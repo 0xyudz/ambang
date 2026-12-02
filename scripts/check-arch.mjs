@@ -20,10 +20,10 @@ import { fileURLToPath } from "node:url";
 import { listFiles, readSource, countCodeLines, extractImportSpecifiers } from "./lib/arch-scan.mjs";
 import {
   LAYER_RULES,
-  SIZE_LIMITS,
   COVERED_ROOTS,
   isTypeOnlyPath,
   expectedTestPath,
+  limitFor,
 } from "./lib/arch-rules.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -77,26 +77,21 @@ function checkFileSizes() {
     .concat(listFiles(path.join(ROOT, "config"), ".ts", ROOT))
     .concat(listFiles(path.join(ROOT, "tests"), ".ts", ROOT));
 
+  const scripts = listFiles(path.join(ROOT, "scripts"), ".mjs", ROOT);
+  const allFiles = tsFiles.concat(scripts);
+
   let worst = { file: null, lines: 0 };
 
-  for (const file of tsFiles) {
+  for (const file of allFiles) {
     const lines = countCodeLines(readSource(ROOT, file));
     if (lines > worst.lines) worst = { file, lines };
-    if (lines > SIZE_LIMITS.ts) {
-      fail(`size: ${file} has ${lines} code lines, limit is ${SIZE_LIMITS.ts}. Split it.`);
+    const limit = limitFor(file);
+    if (lines > limit) {
+      fail(`size: ${file} has ${lines} code lines, limit is ${limit}. Split it.`);
     }
   }
 
-  const scripts = listFiles(path.join(ROOT, "scripts"), ".mjs", ROOT);
-  for (const file of scripts) {
-    const lines = countCodeLines(readSource(ROOT, file));
-    if (lines > worst.lines) worst = { file, lines };
-    if (lines > SIZE_LIMITS.mjs) {
-      fail(`size: ${file} has ${lines} code lines, limit is ${SIZE_LIMITS.mjs}. Split it.`);
-    }
-  }
-
-  const total = tsFiles.length + scripts.length;
+  const total = allFiles.length;
   const biggest = worst.file === null ? "none" : `${worst.file} (${worst.lines})`;
   console.log(
     `${GREEN}ok${RESET}    file size         ${DIM}${total} files, largest ${biggest}${RESET}`,

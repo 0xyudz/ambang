@@ -10,6 +10,7 @@ import {
   ADAPTERS_FORBIDDEN,
   expectedTestPath,
   isTypeOnlyPath,
+  limitFor,
 } from "../../../scripts/lib/arch-rules.mjs";
 import type { ForbiddenRule } from "../../../scripts/lib/arch-rules.mjs";
 
@@ -160,5 +161,25 @@ describe("test path mapping", () => {
     expect(isTypeOnlyPath("core/types/candle.ts")).toBe(true);
     expect(isTypeOnlyPath("core/engine/simulate.ts")).toBe(false);
     expect(isTypeOnlyPath("config/load-config.ts")).toBe(false);
+  });
+});
+
+describe("size limits agree with eslint.config.js", () => {
+  // This block exists because the two disagreed once: check-arch rejected a
+  // 161-line test file that ESLint accepted. A checker that reports a limit the
+  // linter does not enforce is a false alarm, and false alarms teach the reader
+  // to ignore the checker.
+  it("allows 400 lines for a test file", () => {
+    expect(limitFor("tests/unit/hash/canonicalize.test.ts")).toBe(400);
+  });
+
+  it("allows 400 lines for a script", () => {
+    expect(limitFor("scripts/check-arch.mjs")).toBe(400);
+  });
+
+  it("holds source files to 150 lines", () => {
+    expect(limitFor("core/hash/canonicalize.ts")).toBe(150);
+    expect(limitFor("config/load-config.ts")).toBe(150);
+    expect(limitFor("adapters/storage/sha256.ts")).toBe(150);
   });
 });
