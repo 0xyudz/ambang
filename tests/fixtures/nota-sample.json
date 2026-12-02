@@ -1,0 +1,19 @@
+{
+  "resultId": "nota-sample-2026-12-03",
+  "engineVersion": "1.0.0",
+  "snapshotHash": "sha256:cf751e6a738c4f04dab8261a981ddf48c1833a4f37e16a2ad6d1d237b84e88fc",
+  "pool": "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv",
+  "date": "2026-12-02",
+  "params": {
+    "size": 1000,
+    "widthPct": 10,
+    "lookbackDays": 90,
+    "model": "clmm",
+    "includeCosts": true,
+    "gasUsd": 0.02,
+    "swappedFraction": 0.5,
+    "feeTier": 0.003
+  },
+  "resultHash": "sha256:43647584bbb48372230e46ffc2b14f49f9396b25669362897096cdcb113caa45",
+  "createdAt": "2026-12-03T00:00:00.000Z"
+}
