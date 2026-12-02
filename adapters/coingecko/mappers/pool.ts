@@ -51,7 +51,7 @@ export function mapPool(raw: RawPoolResource, options: MapPoolOptions): PoolMeta
   const attributes = raw.attributes ?? {};
   const address = requireString(attributes.address, "pool.attributes.address");
   const name = requireString(attributes.name, "pool.attributes.name");
-  const dex = readDexId(raw);
+  const dex = readPoolDex(raw);
 
   return {
     address,
@@ -87,7 +87,15 @@ function readReserve(value: unknown): string {
   );
 }
 
-function readDexId(raw: RawPoolResource): string | null {
+/**
+ * The DEX id from `relationships.dex.data.id`, or `null`.
+ *
+ * Exported because the fee chain needs it **before** `mapPool` can run: the
+ * resolved fee tier is an input to the mapper. Exporting the reader keeps one
+ * definition of where the DEX comes from, instead of a second copy inside the
+ * snapshot builder that could drift.
+ */
+export function readPoolDex(raw: RawPoolResource): string | null {
   const id = raw.relationships?.dex?.data?.id;
   return typeof id === "string" && id !== "" ? id : null;
 }

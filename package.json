@@ -13,7 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "gates": "node scripts/gates.mjs",
-    "snapshot": "node scripts/snapshot.mjs",
+    "snapshot": "node --import ./scripts/lib/ts-resolve.mjs scripts/snapshot.mjs",
     "stamp": "node scripts/stamp.mjs",
     "check:arch": "node scripts/check-arch.mjs",
     "check:guards": "node scripts/check-guards.mjs",

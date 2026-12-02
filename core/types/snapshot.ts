@@ -14,7 +14,15 @@ import type { PoolMeta } from "./pool-meta.js";
 export type Provenance = {
   /** Endpoint path, e.g. `/onchain/networks/solana/pools/{pool}/ohlcv/day`. */
   readonly path: string;
-  readonly params: Readonly<Record<string, string | number>>;
+  /**
+   * Exactly the parameters that were sent, values untouched.
+   *
+   * `boolean` is in the union because some parameters (`include_empty_intervals`)
+   * are genuinely boolean. Stringifying them here would make the recorded request
+   * differ from the request that was made, and provenance that is merely close to
+   * the truth is worse than none.
+   */
+  readonly params: Readonly<Record<string, string | number | boolean>>;
   readonly fetchedAt: string;
   readonly status: number;
 };
@@ -27,7 +35,15 @@ export type Snapshot = {
   readonly schemaVersion: string;
   readonly network: "solana";
   readonly pool: PoolMeta;
-  /** ISO8601, when the data was fetched. Outside the hash: the hash covers data, not the clock. */
+  /**
+   * ISO8601 UTC, when the data was fetched.
+   *
+   * **Inside** the hash. An earlier version of this comment claimed the hash
+   * covers data and not the clock; that was wrong and would have made two
+   * fetches of genuinely different data collide. Pinning the moment is part of
+   * the claim the snapshot makes, so a re-fetch produces a different hash — and
+   * that is the correct outcome, because the data changed.
+   */
   readonly fetchedAt: string;
   readonly provenance: readonly Provenance[];
   readonly series: SnapshotSeries;
@@ -36,15 +52,26 @@ export type Snapshot = {
 };
 
 /**
- * One row of `data/snapshots/index.json`, so the UI can offer a pool's recorded
- * days without listing the directory.
+ * One row of `data/index.json`, so the UI can offer a pool's recorded days
+ * without listing the directory. A browser cannot scan the filesystem.
+ *
+ * Field names follow the session 8 contract rather than the earlier draft of
+ * this type (`poolName`/`candleCount`/`oldestCandle`), so the file on disk and
+ * the type that describes it cannot drift apart.
  */
 export type SnapshotIndexEntry = {
   readonly pool: string;
-  readonly poolName: string;
+  readonly name: string;
+  readonly dex: string | null;
+  /** `YYYY-MM-DD`, UTC. */
   readonly date: string;
   readonly canonicalHash: string;
-  readonly candleCount: number;
-  readonly oldestCandle: string | null;
-  readonly newestCandle: string | null;
+  readonly candles: number;
+  /**
+   * Unix seconds, the same unit as `Candle[0]`, so the value is lossless and
+   * directly comparable. `null` when the series is empty — never `0`, which
+   * would read as 1970-01-01.
+   */
+  readonly firstTs: number | null;
+  readonly lastTs: number | null;
 };

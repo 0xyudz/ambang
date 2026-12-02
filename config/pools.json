@@ -1,0 +1,16 @@
+{
+  "pools": [
+    {
+      "address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+      "label": "Orca SOL/USDC"
+    },
+    {
+      "address": "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv",
+      "label": "Raydium CLMM SOL/USDC"
+    },
+    {
+      "address": "4sC7TFsmHodm4sfFFBcKXKbL1K2V5pav52zAiokufnQy",
+      "label": "PancakeSwap v3 USDT/USDC"
+    }
+  ]
+}
