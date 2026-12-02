@@ -117,8 +117,8 @@ ambang/
 â”‚
 â”œâ”€â”€ application/                     USE CASES
 â”‚   â”œâ”€â”€ build-snapshot.ts            discover -> fetch -> map -> hash -> write
-â”‚   â”œâ”€â”€ build-nota.ts                assemble and hash the result receipt
-â”‚   â”œâ”€â”€ run-simulation.ts            load snapshot -> validate -> simulate -> nota
+â”‚   â”œâ”€â”€ build-receipt.ts             assemble and hash the result receipt
+â”‚   â”œâ”€â”€ run-simulation.ts            load snapshot -> validate -> simulate -> receipt
 â”‚   â”œâ”€â”€ diagnose-position.ts         manual position -> current IL -> optimal range
 â”‚   â”œâ”€â”€ compare-pools.ts             same range across pools of one pair
 â”‚   â””â”€â”€ verify-result.ts             recompute and compare to the on-chain memo
@@ -226,9 +226,9 @@ Implemented once in `core/hash/canonicalize.ts` and used by both the snapshot wr
 
 Two runs over the same input must produce a byte-identical string. Test 8 proves it.
 
-## 7. Nota (result receipt)
+## 7. Receipt (result receipt)
 
-Every simulation produces a nota:
+Every simulation produces a receipt:
 
 ```json
 {
@@ -257,7 +257,7 @@ the computation, not the clock.
 
 There is no `engineHash` field. Pinning the engine by source hash sounds rigorous but breaks
 on every formatting change and cannot be verified without shipping the source alongside the
-nota. `engineVersion` plus a public repo is the honest version of that claim.
+receipt. `engineVersion` plus a public repo is the honest version of that claim.
 
 ## 8. Engine signature
 

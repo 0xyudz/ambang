@@ -63,9 +63,9 @@ function mutableSnapshot(source: Snapshot): MutableSnapshot {
   return JSON.parse(JSON.stringify(source)) as MutableSnapshot;
 }
 
-describe("runSimulation produces a reproducible nota", () => {
+describe("runSimulation produces a reproducible receipt", () => {
   it("matches a manual recomputation of the hash payload", async () => {
-    const { nota, output, snapshot } = await runSimulation(makeDeps(), {
+    const { receipt, output, snapshot } = await runSimulation(makeDeps(), {
       pool: POOL,
       date: DATE,
       params: PARAMS,
@@ -80,8 +80,8 @@ describe("runSimulation produces a reproducible nota", () => {
       }),
     );
 
-    expect(nota.resultHash).toBe(manual);
-    expect(nota.snapshotHash).toBe(snapshot.canonicalHash);
+    expect(receipt.resultHash).toBe(manual);
+    expect(receipt.snapshotHash).toBe(snapshot.canonicalHash);
   });
 
   it("keeps resultHash stable across clocks while createdAt moves", async () => {
@@ -94,8 +94,8 @@ describe("runSimulation produces a reproducible nota", () => {
       { pool: POOL, date: DATE, params: PARAMS },
     );
 
-    expect(second.nota.resultHash).toBe(first.nota.resultHash);
-    expect(second.nota.createdAt).not.toBe(first.nota.createdAt);
+    expect(second.receipt.resultHash).toBe(first.receipt.resultHash);
+    expect(second.receipt.createdAt).not.toBe(first.receipt.createdAt);
   });
 
   it("throws on a tampered canonicalHash before simulating", async () => {
@@ -137,26 +137,26 @@ describe("runSimulation produces a reproducible nota", () => {
       params: PARAMS,
     });
 
-    expect(changed.nota.resultHash).not.toBe(baseline.nota.resultHash);
+    expect(changed.receipt.resultHash).not.toBe(baseline.receipt.resultHash);
     expect(changed.output.spot).not.toBe(baseline.output.spot);
   });
 });
 
-describe("the nota carries what a verifier needs", () => {
+describe("the receipt carries what a verifier needs", () => {
   it("names the pool and date so the snapshot can be found", async () => {
-    const { nota } = await runSimulation(makeDeps(), { pool: POOL, date: DATE, params: PARAMS });
+    const { receipt } = await runSimulation(makeDeps(), { pool: POOL, date: DATE, params: PARAMS });
 
-    expect(nota.pool).toBe(POOL);
-    expect(nota.date).toBe(DATE);
+    expect(receipt.pool).toBe(POOL);
+    expect(receipt.date).toBe(DATE);
   });
 
   it("carries the result hash, not the result itself", async () => {
-    const { nota } = await runSimulation(makeDeps(), { pool: POOL, date: DATE, params: PARAMS });
+    const { receipt } = await runSimulation(makeDeps(), { pool: POOL, date: DATE, params: PARAMS });
 
     // Storing the result would only prove the receipt was not edited after it
     // was written. A verifier must recompute, which is the stronger claim.
-    expect(Object.keys(nota)).not.toContain("result");
-    expect(Object.keys(nota)).not.toContain("series");
+    expect(Object.keys(receipt)).not.toContain("result");
+    expect(Object.keys(receipt)).not.toContain("series");
   });
 });
 

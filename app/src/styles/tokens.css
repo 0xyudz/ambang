@@ -1,0 +1,78 @@
+/**
+ * Design tokens only. Component styles live in `app.css`.
+ *
+ * The palette is dark because the product is read next to charts and hashes, and
+ * a light surface makes both harder to scan. There is one accent, one warning
+ * and one danger colour; anything else would compete with the numbers.
+ *
+ * `tabular-nums` is a product rule, not a preference: a number that jitters while
+ * a slider moves looks broken.
+ *
+ * Typography defaults: no ligature tricks, generous line height, and a mono stack
+ * for hashes and signatures so a 64-character digest can be compared by eye.
+ */
+:root {
+  color-scheme: dark;
+
+  --bg: #0b0d10;
+  --surface: #12161c;
+  --surface-raised: #171d25;
+  --border: #253040;
+  --border-strong: #34445a;
+
+  --text: #e6edf3;
+  --text-muted: #9aa7b4;
+  --text-faint: #6f7d8c;
+
+  --accent: #5eead4;
+  --accent-strong: #2dd4bf;
+  --accent-ink: #042f2e;
+  --warning: #fbbf24;
+  --danger: #fb7185;
+
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --line-height: 1.6;
+  --measure: 72ch;
+  --shadow: 0 18px 40px rgb(0 0 0 / 35%);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  line-height: var(--line-height);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+}
+
+code,
+.mono {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}

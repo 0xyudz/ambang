@@ -8,7 +8,7 @@
  *     simulate      the pure engine
  *     canonicalize  the one serialization the hash is defined over
  *     sha256        the tagged digest implementation
- *     buildNota     the receipt builder, so the hash payload has one definition
+ *     buildReceipt     the receipt builder, so the hash payload has one definition
  *
  * Everything else — adapters, config loading, the use cases — stays out. The
  * smaller the surface, the fewer ways a verifier can disagree with the app.
@@ -20,5 +20,5 @@
 export { simulate } from "../core/engine/simulate.js";
 export { canonicalize } from "../core/hash/canonicalize.js";
 export { sha256 } from "../adapters/storage/sha256.js";
-export { buildNota } from "./build-nota.js";
-export type { Nota } from "./build-nota.js";
+export { buildReceipt } from "./build-receipt.js";
+export type { Receipt } from "./build-receipt.js";

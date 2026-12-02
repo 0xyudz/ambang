@@ -73,7 +73,7 @@ be fetched back at, and it is stated in the code rather than silently narrowed.
 
 ## Deviations from the contract
 
-1. **`buildMemoText(nota, memoPrefix)`, not `buildMemoText(nota)`.** The prefix
+1. **`buildMemoText(receipt, memoPrefix)`, not `buildMemoText(receipt)`.** The prefix
    is config, and the config is the single source of truth. A hardcoded prefix
    in the adapter could drift from the reader's prefix.
 2. **`writeMemo` takes `commitment`.** Same reason: the config already names the
@@ -82,9 +82,9 @@ be fetched back at, and it is stated in the code rather than silently narrowed.
    reason, plus the reader needs the prefix to decide whether a memo is ours.
 4. **`parseMemoText` is exported.** The tests must prove a round trip, and a
    parser hidden behind the RPC is a parser nobody can test without a network.
-5. **The adapter takes a two-field `NotaRef`, not `Nota`.** `Nota` lives in
-   `application/`, and `adapters/` may not import upward. A full `Nota` is
-   structurally assignable to `NotaRef`, so the dependency arrow stays down.
+5. **The adapter takes a two-field `ReceiptRef`, not `Receipt`.** `Receipt` lives in
+   `application/`, and `adapters/` may not import upward. A full `Receipt` is
+   structurally assignable to `ReceiptRef`, so the dependency arrow stays down.
 6. **`parseSolana` lives in `config/parse-solana.ts`.** `parse-sections.ts` was
    already at the 150-line ceiling; the honest response to a size limit is a new
    module, not a raised limit.

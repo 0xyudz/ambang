@@ -1,4 +1,4 @@
-﻿# Session 17 â€” use cases, nota, and the judge-runnable verifier
+﻿# Session 17 â€” use cases, receipt, and the judge-runnable verifier
 
 Read: `docs/brief/02-architecture.md` sections 7 and 9, and `docs/brief/04-features.md` T1â€“T3.
 
@@ -6,7 +6,7 @@ Create six files:
 
 ```
 application/run-simulation.ts
-application/build-nota.ts
+application/build-receipt.ts
 application/verify-result.ts
 scripts/verify.mjs
 tests/integration/run-simulation.test.ts
@@ -20,19 +20,19 @@ snapshot (hashed) + params  ->  simulate (pure)  ->  result
       |                                              |
       +---------- resultHash = sha256(engineVersion, snapshotHash, params, result)
                                                      |
-                                          nota  ->  Solana memo (session 18)
+                                          receipt  ->  Solana memo (session 18)
                                                      |
                                           scripts/verify.mjs recomputes it
 ```
 
-A judge runs `npx ambang verify <nota>` or `node scripts/verify.mjs <nota>` on their own
+A judge runs `npx ambang verify <receipt>` or `node scripts/verify.mjs <receipt>` on their own
 machine, with no key, no server, no network. If the hash matches, the number they saw on the
 site is the number the engine produces. That is the whole trust argument.
 
-## `build-nota.ts`
+## `build-receipt.ts`
 
 ```ts
-export type Nota = {
+export type Receipt = {
   readonly resultId: string;
   readonly engineVersion: string;
   readonly snapshotHash: string;
@@ -41,7 +41,7 @@ export type Nota = {
   readonly createdAt: string;
 };
 
-export function buildNota(input: {
+export function buildReceipt(input: {
   readonly resultId: string;
   readonly engineVersion: string;
   readonly snapshotHash: string;
@@ -49,7 +49,7 @@ export function buildNota(input: {
   readonly result: SimulateOutput;
   readonly createdAt: string;
   readonly hasher: Hasher;
-}): Nota;
+}): Receipt;
 ```
 
 `resultHash = hasher(canonicalize({ engineVersion, snapshotHash, params, result }))`.
@@ -67,11 +67,11 @@ export async function runSimulation(deps: {
   readonly now: () => string;
   readonly newId: () => string;
   readonly engineVersion: string;
-}, request: { readonly pool: string; readonly date: string; readonly params: SimParams }): Promise<{ readonly output: SimulateOutput; readonly nota: Nota; readonly snapshot: Snapshot }>;
+}, request: { readonly pool: string; readonly date: string; readonly params: SimParams }): Promise<{ readonly output: SimulateOutput; readonly receipt: Receipt; readonly snapshot: Snapshot }>;
 ```
 
 Steps: read snapshot â†’ verify its `canonicalHash` and throw if it does not match â†’ build
-`SimulateInput` â†’ `simulate` â†’ `buildNota`. Return all three.
+`SimulateInput` â†’ `simulate` â†’ `buildReceipt`. Return all three.
 
 If the snapshot hash does not match, throw with the pool, date, stored hash and computed
 hash. A snapshot that fails its own hash must never be simulated â€” otherwise every
@@ -84,7 +84,7 @@ export async function verifyResult(deps: {
   readonly readSnapshot: (pool: string, date: string) => Snapshot;
   readonly hasher: Hasher;
   readonly engineVersion: string;
-}, nota: Nota): Promise<{
+}, receipt: Receipt): Promise<{
   readonly isMatch: boolean;
   readonly computedHash: string;
   readonly storedHash: string;
@@ -98,7 +98,7 @@ Recomputes from the snapshot and compares. Returns findings; never throws on a m
 
 ## `scripts/verify.mjs`
 
-Zero dependencies. Must run with plain `node scripts/verify.mjs <file-or-nota-json>`.
+Zero dependencies. Must run with plain `node scripts/verify.mjs <file-or-receipt-json>`.
 
 It cannot import the TypeScript `core/` files. So it does one of two things:
 
@@ -109,14 +109,14 @@ It cannot import the TypeScript `core/` files. So it does one of two things:
    have network. Do not do this.
 
 Take option 1. Create `vite.engine.config.ts` as a seventh file. The bundle exposes
-`simulate`, `canonicalize`, `sha256`, and `buildNota`.
+`simulate`, `canonicalize`, `sha256`, and `buildReceipt`.
 
 Behaviour:
 
-- Accept either a nota JSON file path or a nota JSON string.
+- Accept either a receipt JSON file path or a receipt JSON string.
 - Print the stored `resultHash` and the recomputed one.
 - Print `MATCH` or `MISMATCH`, and for a mismatch print which field diverged.
-- Exit 0 on match, 1 on mismatch, 2 on a malformed nota.
+- Exit 0 on match, 1 on mismatch, 2 on a malformed receipt.
 - Print nothing about the API key, because it has no access to one.
 
 Also add to `package.json`:
@@ -132,14 +132,14 @@ And make `verify.mjs` refuse to run if `dist/engine.mjs` is missing, telling the
 
 `run-simulation.test.ts`:
 
-- Produces a nota whose `resultHash` matches a manual recomputation.
+- Produces a receipt whose `resultHash` matches a manual recomputation.
 - Two runs with different `now` produce the same `resultHash` and different `createdAt`.
 - A snapshot with a tampered `canonicalHash` throws before simulating.
 - A tampered candle changes the `resultHash`.
 
 `verify-result.test.ts`:
 
-- A genuine nota returns `isMatch: true`.
+- A genuine receipt returns `isMatch: true`.
 - Flipping one digit in `storedHash` returns `isMatch: false` with a note.
 - A tampered snapshot returns `snapshotOk: false`.
 
@@ -159,10 +159,10 @@ npm run build:engine
 Then run, by hand, and paste the output:
 
 ```bash
-node scripts/verify.mjs tests/fixtures/nota-sample.json
+node scripts/verify.mjs tests/fixtures/receipt-sample.json
 ```
 
-Create `tests/fixtures/nota-sample.json` from a real run â€” I will generate it and drop it in.
+Create `tests/fixtures/receipt-sample.json` from a real run â€” I will generate it and drop it in.
 If it is missing, stop and ask me rather than inventing one.
 
-Suggested commit: `session-17: nota, use cases, and zero-dependency verifier`
+Suggested commit: `session-17: receipt, use cases, and zero-dependency verifier`

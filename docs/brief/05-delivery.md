@@ -45,7 +45,7 @@ a per-run counter, and a hard cap that aborts the run rather than burning quota.
 - [ ] `npm install && npm run dev` works with no `.env`
 - [ ] Judge lab shows 6 of 6 green
 - [ ] `scripts/verify.mjs` reproduces a result hash from a committed snapshot
-- [ ] At least one nota stamped on-chain with a verifiable memo
+- [ ] At least one receipt stamped on-chain with a verifiable memo
 - [ ] Every number on screen shows its assumption and data source
 - [ ] README has all nine sections
 - [ ] Live app deployed and publicly reachable
@@ -65,7 +65,7 @@ a per-run counter, and a hard cap that aborts the run rather than burning quota.
 | 6 | `core/curve/*`, Range Curve UI, dual curve | curve is U-shaped and shifts |
 | 7 | `core/rolling/*`, range verdict, Position Health UI | distribution computed |
 | 8 | Pool picker, configurator, end-to-end | full path works |
-| 9 | Judge lab, nota, `verify.mjs`, memo stamping | **MVP COMPLETE, SCOPE FREEZE** |
+| 9 | Judge lab, receipt, `verify.mjs`, memo stamping | **MVP COMPLETE, SCOPE FREEZE** |
 | 10 | Position diagnosis, pool comparison | |
 | 11 | Jupiter quote validation, deep link | |
 | 12 | Wallet adapter, exports, README, screenshots, video | |

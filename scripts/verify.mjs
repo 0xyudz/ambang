@@ -1,5 +1,5 @@
 /**
- * Offline verification of a nota, for a judge with no key and no network.
+ * Offline verification of a receipt, for a judge with no key and no network.
  *
  * This file is deliberately dependency-free and imports nothing from `core/`:
  * it cannot read TypeScript, and falling back to `tsx` would add a dependency a
@@ -7,8 +7,8 @@
  * `npm run build:engine`, and refuses to run if that artifact is missing. A
  * verifier that silently substitutes something else is not a verifier.
  *
- * The check is the whole trust argument: read the snapshot the nota names, hash
- * it, re-run the engine with the nota's params, rebuild the receipt, and compare
+ * The check is the whole trust argument: read the snapshot the receipt names, hash
+ * it, re-run the engine with the receipt's params, rebuild the receipt, and compare
  * the two hashes. If they match, the number on the site is the number the engine
  * produces from data anyone can re-download.
  *
@@ -33,42 +33,42 @@ main().catch((error) => {
 });
 
 async function main() {
-  const nota = readNota(process.argv[2]);
+  const receipt = readReceipt(process.argv[2]);
   const engine = await loadEngine();
   const config = JSON.parse(readFileSync(CONFIG_PATH, "utf8"));
 
-  const snapshot = readSnapshotFile(nota);
+  const snapshot = readSnapshotFile(receipt);
   const actualSnapshotHash = hashSnapshot(engine, snapshot);
   const snapshotOk = snapshot.canonicalHash === actualSnapshotHash;
   const output = engine.simulate({
     pool: snapshot.pool,
     candles: snapshot.series.day,
-    params: nota.params,
+    params: receipt.params,
     config,
-    now: nota.createdAt,
-    resultId: nota.resultId,
+    now: receipt.createdAt,
+    resultId: receipt.resultId,
   });
-  const computedHash = engine.buildNota({
-    resultId: nota.resultId,
-    engineVersion: nota.engineVersion,
+  const computedHash = engine.buildReceipt({
+    resultId: receipt.resultId,
+    engineVersion: receipt.engineVersion,
     snapshotHash: actualSnapshotHash,
-    pool: nota.pool,
-    date: nota.date,
-    params: nota.params,
+    pool: receipt.pool,
+    date: receipt.date,
+    params: receipt.params,
     result: output,
-    createdAt: nota.createdAt,
+    createdAt: receipt.createdAt,
     hasher: engine.sha256,
   }).resultHash;
 
-  const findings = compare({ nota, config, actualSnapshotHash, snapshotOk, computedHash });
-  report({ nota, config, actualSnapshotHash, computedHash, findings });
+  const findings = compare({ receipt, config, actualSnapshotHash, snapshotOk, computedHash });
+  report({ receipt, config, actualSnapshotHash, computedHash, findings });
   process.exit(findings.length === 0 ? EXIT_MATCH : EXIT_MISMATCH);
 }
 
-/** Accepts a path to a nota JSON file, or the JSON itself as one argument. */
-function readNota(argument) {
+/** Accepts a path to a receipt JSON file, or the JSON itself as one argument. */
+function readReceipt(argument) {
   if (typeof argument !== "string" || argument.trim() === "") {
-    throw new Error("usage: node scripts/verify.mjs <nota-file-or-json>");
+    throw new Error("usage: node scripts/verify.mjs <receipt-file-or-json>");
   }
 
   const text = existsSync(resolve(argument))
@@ -84,9 +84,9 @@ function readNota(argument) {
     );
   }
 
-  const problems = describeNotaProblems(parsed);
+  const problems = describeReceiptProblems(parsed);
   if (problems.length > 0) {
-    throw new Error(`malformed nota: ${problems.join("; ")}.`);
+    throw new Error(`malformed receipt: ${problems.join("; ")}.`);
   }
 
   return parsed;
@@ -103,12 +103,12 @@ async function loadEngine() {
   return import(pathToFileURL(ENGINE_PATH).href);
 }
 
-function readSnapshotFile(nota) {
-  const filePath = join(DATA_DIR, "snapshots", nota.pool, `${nota.date}.json`);
+function readSnapshotFile(receipt) {
+  const filePath = join(DATA_DIR, "snapshots", receipt.pool, `${receipt.date}.json`);
 
   if (!existsSync(filePath)) {
     throw new Error(
-      `snapshot not found: ${filePath}. The nota names data this checkout does not contain.`,
+      `snapshot not found: ${filePath}. The receipt names data this checkout does not contain.`,
     );
   }
 
@@ -135,41 +135,41 @@ function hashSnapshot(engine, snapshot) {
   return engine.sha256(engine.canonicalize(payload));
 }
 
-/** Returns one sentence per reason the nota does not verify. Empty means match. */
-function compare({ nota, config, actualSnapshotHash, snapshotOk, computedHash }) {
+/** Returns one sentence per reason the receipt does not verify. Empty means match. */
+function compare({ receipt, config, actualSnapshotHash, snapshotOk, computedHash }) {
   const findings = [];
 
   if (!snapshotOk) {
     findings.push(
-      `snapshot ${nota.pool}/${nota.date} does not match its stored canonicalHash.`,
+      `snapshot ${receipt.pool}/${receipt.date} does not match its stored canonicalHash.`,
     );
   }
-  if (nota.snapshotHash !== actualSnapshotHash) {
+  if (receipt.snapshotHash !== actualSnapshotHash) {
     findings.push(
-      `nota.snapshotHash names a different snapshot (nota ${nota.snapshotHash}, actual ${actualSnapshotHash}).`,
+      `receipt.snapshotHash names a different snapshot (receipt ${receipt.snapshotHash}, actual ${actualSnapshotHash}).`,
     );
   }
-  if (nota.engineVersion !== config.version) {
+  if (receipt.engineVersion !== config.version) {
     findings.push(
-      `nota.engineVersion ${nota.engineVersion} differs from this verifier's ${config.version}.`,
+      `receipt.engineVersion ${receipt.engineVersion} differs from this verifier's ${config.version}.`,
     );
   }
-  if (computedHash !== nota.resultHash) {
+  if (computedHash !== receipt.resultHash) {
     findings.push(
-      "resultHash differs: the engine output, the params, or the snapshot changed since the nota was written.",
+      "resultHash differs: the engine output, the params, or the snapshot changed since the receipt was written.",
     );
   }
 
   return findings;
 }
 
-function report({ nota, config, actualSnapshotHash, computedHash, findings }) {
+function report({ receipt, config, actualSnapshotHash, computedHash, findings }) {
   console.log("Ambang verifier — offline, no key, no network");
-  console.log(`nota          ${nota.resultId} (${nota.pool}/${nota.date})`);
-  console.log(`engine        ${nota.engineVersion} (verifier ${config.version})`);
-  console.log(`snapshotHash  stored   ${nota.snapshotHash}`);
+  console.log(`receipt          ${receipt.resultId} (${receipt.pool}/${receipt.date})`);
+  console.log(`engine        ${receipt.engineVersion} (verifier ${config.version})`);
+  console.log(`snapshotHash  stored   ${receipt.snapshotHash}`);
   console.log(`              computed ${actualSnapshotHash}`);
-  console.log(`resultHash    stored   ${nota.resultHash}`);
+  console.log(`resultHash    stored   ${receipt.resultHash}`);
   console.log(`              computed ${computedHash}`);
   console.log(findings.length === 0 ? "MATCH" : "MISMATCH");
 
@@ -179,9 +179,9 @@ function report({ nota, config, actualSnapshotHash, computedHash, findings }) {
 }
 
 /** Shape checks, as data, so a missing field is reported by name. */
-function describeNotaProblems(parsed) {
+function describeReceiptProblems(parsed) {
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    return ["the nota is not a JSON object"];
+    return ["the receipt is not a JSON object"];
   }
 
   const checks = [

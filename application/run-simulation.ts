@@ -2,7 +2,7 @@
  * The one use case that turns a snapshot into a result and a receipt.
  *
  * Order is the evidence chain: read the snapshot, prove it matches its own hash,
- * simulate, build the nota. Nothing is simulated before the snapshot is verified,
+ * simulate, build the receipt. Nothing is simulated before the snapshot is verified,
  * because a number computed from a file that fails its own hash is unverifiable
  * no matter how correct the arithmetic is.
  *
@@ -13,8 +13,8 @@
 import { simulate } from "../core/engine/simulate.js";
 import { digestWith } from "../core/hash/digest.js";
 import { snapshotHashPayload } from "../adapters/storage/snapshot-reader.js";
-import { buildNota } from "./build-nota.js";
-import type { Nota } from "./build-nota.js";
+import { buildReceipt } from "./build-receipt.js";
+import type { Receipt } from "./build-receipt.js";
 import type { Hasher } from "../core/hash/digest.js";
 import type { AmbangConfig } from "../core/types/config.js";
 import type { SimParams } from "../core/types/sim-params.js";
@@ -39,7 +39,7 @@ export type RunSimulationRequest = {
 
 export type RunSimulationResult = {
   readonly output: SimulateOutput;
-  readonly nota: Nota;
+  readonly receipt: Receipt;
   readonly snapshot: Snapshot;
 };
 
@@ -61,7 +61,7 @@ export async function runSimulation(
     resultId,
   });
 
-  const nota = buildNota({
+  const receipt = buildReceipt({
     resultId,
     engineVersion: deps.engineVersion,
     snapshotHash: snapshot.canonicalHash,
@@ -73,7 +73,7 @@ export async function runSimulation(
     hasher: deps.hasher,
   });
 
-  return { output, nota, snapshot };
+  return { output, receipt, snapshot };
 }
 
 /**

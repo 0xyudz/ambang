@@ -3,7 +3,7 @@
  *
  * This is the public half of the stamp: anyone with an RPC URL and no key can
  * take a signature, fetch the transaction, and recover the `resultId` and
- * `resultHash` that were written. The app's "cek nota" page uses this; the
+ * `resultHash` that were written. The app's "cek receipt" page uses this; the
  * offline verifier does not, because verification must work without a network.
  *
  * A transaction that is not an Ambang memo returns `null`. That includes a
@@ -20,7 +20,7 @@ import type {
 
 import type { SolanaCommitment } from "../../core/types/config.js";
 import { parseMemoText } from "./memo.js";
-import type { NotaRef } from "./memo.js";
+import type { ReceiptRef } from "./memo.js";
 
 export type ReadMemoOptions = {
   readonly memoPrefix: string;
@@ -31,7 +31,7 @@ export async function readMemo(
   connection: Connection,
   signature: string,
   options: ReadMemoOptions,
-): Promise<NotaRef | null> {
+): Promise<ReceiptRef | null> {
   const transaction = await connection.getParsedTransaction(signature, {
     // `getParsedTransaction` stops at `confirmed`: the RPC has no historical
     // lookup at `processed`. Reading a `processed` config therefore reads at

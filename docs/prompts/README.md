@@ -67,7 +67,7 @@ Do **not** start session 9 (the IL engine) until G1 has a verdict. That is the o
 | 14, 15 | session 13 |
 | 16 | session 13, then edits `simulate.ts` |
 | 17 | sessions 4, 13, 16 |
-| 18 | session 17 (nota type) |
+| 18 | session 17 (receipt type) |
 | 19–23 | session 17 (application layer) |
 | 24 | everything |
 

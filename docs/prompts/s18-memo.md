@@ -32,7 +32,7 @@ export type MemoStamp = {
   readonly slot: number | null;
 };
 
-export function buildMemoText(nota: Nota): string;
+export function buildMemoText(receipt: Receipt): string;
 export async function writeMemo(deps: {
   readonly connection: Connection;
   readonly signer: Keypair;
@@ -66,7 +66,7 @@ Dependencies: `@solana/web3.js` and `@solana/spl-memo`. Add them with
 ## `adapters/solana/rpc.ts`
 
 ```ts
-export async function readMemo(connection: Connection, signature: string): Promise<NotaRef | null>;
+export async function readMemo(connection: Connection, signature: string): Promise<ReceiptRef | null>;
 ```
 
 Fetches the parsed transaction and extracts the memo. Parses `ambang:v1:` and returns
@@ -74,18 +74,18 @@ Fetches the parsed transaction and extracts the memo. Parses `ambang:v1:` and re
 
 This is what lets a judge take a signature from the UI and check it independently. The
 `verify.mjs` script does not call this â€” verification must work offline â€” but the app's
-"cek nota" page does.
+"cek receipt" page does.
 
 ## `scripts/stamp.mjs`
 
-Reads `.env` for `SOLANA_RPC_URL` and `MEMO_SIGNER_SECRET_KEY`, reads a nota JSON from a
+Reads `.env` for `SOLANA_RPC_URL` and `MEMO_SIGNER_SECRET_KEY`, reads a receipt JSON from a
 file path argument, writes the memo, prints the signature and the explorer URL.
 
 - Refuse to run if `MEMO_SIGNER_SECRET_KEY` is absent. Do not fall back to a random keypair â€”
   a random keypair means the stamp is unlinkable to the project and worthless.
 - Print the wallet's balance before sending and refuse if it is below 0.01 SOL, with a clear
   message. Running out mid-demo is worse than not stamping.
-- Print the memo text so it can be compared against the nota.
+- Print the memo text so it can be compared against the receipt.
 
 ## Config
 

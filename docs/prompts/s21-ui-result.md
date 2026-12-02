@@ -87,14 +87,14 @@ a positive verdict to balance it.
 Calls `runSimulation` from the application layer, holds loading and error state.
 
 - On error, render the message and the reason. Never render zeros.
-- On success, hold the `nota` too, because the result page shows the hash and the verify
+- On success, hold the `receipt` too, because the result page shows the hash and the verify
   command.
 - Show `Menghitungâ€¦` while it runs. The sweep is fast but the first render is not instant.
 
 ## Footer of the card
 
 ```
-Nota: sha256:9c21â€¦      cek sendiri â†’  node scripts/verify.mjs <nota>
+Receipt: sha256:9c21â€¦      cek sendiri â†’  node scripts/verify.mjs <receipt>
 ```
 
 With the full hash available on click, and a copy button. The verify command must be

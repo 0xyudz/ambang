@@ -16,7 +16,10 @@ Hero line:
 > APR tells you what happened. Ambang tells you what could happen to **your** range —
 > and lets you check the math.
 
-Tagline (Indonesian, used in the UI): **Ketahui ambang Anda sebelum masuk.**
+Tagline (English, used in the UI): **Know your threshold before you enter.**
+The product surface was switched to English on 2026-12-04 so an international
+judge can evaluate the entry; the name **Ambang** and the CLI stay Indonesian
+because they are proper nouns. See `docs/language.md`.
 
 ## 2. Event context
 
@@ -77,35 +80,41 @@ Rationale for the README: *a diagnostic tool must not have an incentive in the d
 diagnoses.*
 
 ### 4.5 Language split
-- Product surface: Indonesian (name, tagline, UI labels, user-facing copy).
+- Product surface: **English** (tagline, UI labels, user-facing copy), with
+  `en-US` number formatting. Switched from Indonesian on 2026-12-04 so an
+  international judge can evaluate the entry without a translation.
 - Technical artifacts: English (code, identifiers, comments, commits, README, docs, tests).
-- Never mix. No `ambangBawah` in code. No English labels in the UI.
+- Never mix. No Indonesian strings in the UI, no Indonesian identifiers in code.
+- Exceptions, because they are proper nouns rather than copy: the wordmark
+  **Ambang** and the CLI `npx ambang`. See `docs/language.md`.
 
 ## 5. Brand vocabulary
 
 The name is not decoration. It generates the product's vocabulary. Use it consistently.
+The range bounds keep the Indonesian metaphor because they name the product, but
+the UI renders them in English.
 
 | Concept | Term |
 |---|---|
-| Lower range bound | ambang bawah |
-| Upper range bound | ambang atas |
-| Price leaving the range | melewati ambang |
-| The point where fees cover costs | ambang biaya |
-| Position health bands | Ambang aman / Di ambang / Jauh dari ambang |
-| A simulation result | nota |
-| Verify a result | cek nota |
-| CLI | `npx ambang verify <nota>` |
+| Lower range bound | lower threshold (`ambang bawah`) |
+| Upper range bound | upper threshold (`ambang atas`) |
+| Price leaving the range | crossing the threshold (`melewati ambang`) |
+| The point where fees cover costs | cost threshold (`ambang biaya`) |
+| Position health bands | Safe / At the threshold / Far from the threshold |
+| A simulation result | receipt |
+| Verify a result | verify a receipt |
+| CLI | `npx ambang verify <receipt>` |
 
 Example result block, as rendered in the UI:
 
 ```
 Ambang +-10%
-  Fee          $412   (estimasi - fee tier 0,25% dari nama pool)
-  IL          -$180   (model CLMM - masuk $72,38 - akhir $68,10)
-  Net         $184    (termasuk biaya masuk/keluar $6 - 3 rebalance)
-  Ambang aman 71%     (waktu di dalam range)
+  Fee          $412   (estimate - fee tier 0.25% from the DEX default)
+  IL          -$180   (CLMM model - entry $72.38 - end $68.10)
+  Net         $184    (including entry/exit cost $6 - 3 rebalance)
+  Safe        71%     (time in range)
 
-  Nota: sha256:9c21... - cek sendiri -> npx ambang verify 01HX...
+  Receipt: sha256:9c21... - check it yourself -> npx ambang verify 01HX...
 ```
 
 ## 6. Hero claims, and what backs each one
@@ -115,6 +124,6 @@ Every claim in the README and video must map to something concrete.
 | Claim | Backed by |
 |---|---|
 | The numbers are right | 10 unit tests, judge lab with 6 checks, `npm run test` output |
-| You can check them yourself | `npx ambang verify <nota>` recomputes on the judge's machine |
+| You can check them yourself | `npx ambang verify <receipt>` recomputes on the judge's machine |
 | The risk is visible | time in range, rolling entry p5, cost model, TVL band |
 | It is not a screener | one-question contract, and the README statement |

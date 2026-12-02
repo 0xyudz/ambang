@@ -3,8 +3,9 @@ Do not read the other brief files.
 
 These rules override anything you infer:
 
-- Product surface is Indonesian. All technical artifacts are English: code, identifiers,
-  comments, commit messages, README, docs, test names. Never mix them.
+- Product surface is English, with `en-US` number formatting. All technical artifacts are
+  English: code, identifiers, comments, commit messages, README, docs, test names. Never mix
+  them. The wordmark and the CLI stay Indonesian; see `docs/language.md`.
 - Create the files I list. Nothing else. Do not create extra files "for later".
 - List every file you intend to create BEFORE creating any. Then create them one at a time
   and run `npm run lint` after each one.

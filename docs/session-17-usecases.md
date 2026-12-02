@@ -1,12 +1,12 @@
-# Session 17 — nota, use cases, and the judge-runnable verifier
+# Session 17 — receipt, use cases, and the judge-runnable verifier
 
 ## The claim this session makes
 
 Every number on the site is recomputable by a stranger. Not "trust our server",
 not "here is a screenshot": take the receipt, take the committed snapshot, run
-`node scripts/verify.mjs <nota>`, and either the hash matches or it does not.
+`node scripts/verify.mjs <receipt>`, and either the hash matches or it does not.
 
-That is the only reason the nota exists. It is not a log line and it is not a
+That is the only reason the receipt exists. It is not a log line and it is not a
 database row. It is a claim with a fixed input set and one hash, and the verifier
 is the thing that checks the claim without a key, a server, or a network.
 
@@ -17,22 +17,22 @@ snapshot (hashed) + params  ->  simulate (pure)  ->  result
       |                                              |
       +---------- resultHash = sha256(engineVersion, snapshotHash, params, result)
                                                      |
-                                          nota  ->  Solana memo (session 18)
+                                          receipt  ->  Solana memo (session 18)
                                                      |
                                           scripts/verify.mjs recomputes it
 ```
 
-`runSimulation` walks the left side and stops at the nota. `verifyResult` walks
-it again from the nota and compares. `scripts/verify.mjs` is the same walk for a
+`runSimulation` walks the left side and stops at the receipt. `verifyResult` walks
+it again from the receipt and compares. `scripts/verify.mjs` is the same walk for a
 machine that has Node but no TypeScript.
 
 ## Files
 
 | File | Effective lines | Responsibility |
 |---|---|---|
-| `application/build-nota.ts` | 43 | the receipt shape and the one hash payload |
-| `application/run-simulation.ts` | 70 | snapshot → verify → simulate → nota |
-| `application/verify-result.ts` | 94 | recompute a nota, return findings |
+| `application/build-receipt.ts` | 43 | the receipt shape and the one hash payload |
+| `application/run-simulation.ts` | 70 | snapshot → verify → simulate → receipt |
+| `application/verify-result.ts` | 94 | recompute a receipt, return findings |
 | `application/engine-entry.ts` | 5 | the bundle surface for the verifier |
 | `vite.engine.config.ts` | 17 | build `dist/engine.mjs`, external `node:` |
 | `scripts/verify.mjs` | 155 | zero-dependency CLI, three exit codes |
@@ -55,7 +55,7 @@ locators, not evidence. They say which committed file to read. `snapshotHash`
 already commits to the file's full contents, so hashing the locator would make
 the hash change if a snapshot were ever moved.
 
-The nota carries the **hash**, not the `SimulateOutput`. Storing the result and
+The receipt carries the **hash**, not the `SimulateOutput`. Storing the result and
 hashing it would only prove the receipt was not edited after it was written.
 Recomputing proves the engine actually produces the number, which is the stronger
 claim and the one a judge can check.
@@ -64,8 +64,8 @@ claim and the one a judge can check.
 
 Three, each forced by the code that already exists:
 
-1. **`Nota` has `pool` and `date`.** The contract's shape has neither, but
-   `verifyResult` is handed only a nota and a `readSnapshot(pool, date)` function.
+1. **`Receipt` has `pool` and `date`.** The contract's shape has neither, but
+   `verifyResult` is handed only a receipt and a `readSnapshot(pool, date)` function.
    Without the locator it cannot find the snapshot it is supposed to verify.
 2. **`RunSimulationDeps` and `VerifyDeps` take `config`.** The engine has read
    `AmbangConfig` since session 13 (weights, bands, clamps). A use case that
@@ -73,7 +73,7 @@ Three, each forced by the code that already exists:
 3. **Two files beyond the six named.** `application/engine-entry.ts` and
    `vite.engine.config.ts` are the bundle the prompt itself requires in its
    option 1. The entry exposes exactly `simulate`, `canonicalize`, `sha256` and
-   `buildNota`, and nothing else.
+   `buildReceipt`, and nothing else.
 
 The integration tests live at `tests/integration/` as the contract names. No test
 tree mirroring rule applies outside `core/` and `config/`.
@@ -92,7 +92,7 @@ Measured on the committed fixture:
 
 ```
 Ambang verifier — offline, no key, no network
-nota          nota-sample-2026-12-03 (3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv/2026-12-02)
+receipt          receipt-sample-2026-12-03 (3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv/2026-12-02)
 engine        1.0.0 (verifier 1.0.0)
 snapshotHash  stored   sha256:cf751e6a738c4f04dab8261a981ddf48c1833a4f37e16a2ad6d1d237b84e88fc
               computed sha256:cf751e6a738c4f04dab8261a981ddf48c1833a4f37e16a2ad6d1d237b84e88fc
@@ -105,14 +105,14 @@ exit=0
 
 The other two paths were exercised by hand as well. Flipping the last hex digit
 of `resultHash` prints `MISMATCH` with the `resultHash differs` finding and exits
-1; passing `{}` prints `malformed nota: resultId must be a string; ...` and exits
+1; passing `{}` prints `malformed receipt: resultId must be a string; ...` and exits
 2. `dist/` is gitignored, so a fresh checkout must run `npm run build:engine`
 before verifying — the CLI says exactly that instead of doing something
 unverifiable.
 
 ## The fixture is a real run
 
-`tests/fixtures/nota-sample.json` was produced by calling `runSimulation` on the
+`tests/fixtures/receipt-sample.json` was produced by calling `runSimulation` on the
 committed Raydium snapshot, not typed by hand:
 
 | Input | Value |
@@ -129,7 +129,7 @@ committed Raydium snapshot, not typed by hand:
 | feeTier | 0.003 |
 
 `createdAt` is `2026-12-03T00:00:00.000Z` and `resultId` is
-`nota-sample-2026-12-03`; both are outside the hash, and the clock test proves
+`receipt-sample-2026-12-03`; both are outside the hash, and the clock test proves
 that changing them does not move `resultHash`.
 
 ## Sabotage checks
@@ -139,8 +139,8 @@ after.
 
 | Sabotage | File | Tests failed |
 |---|---|---|
-| `createdAt` added to the hash payload | `build-nota.ts` | **2** |
-| `resultId` added to the hash payload | `build-nota.ts` | **2** |
+| `createdAt` added to the hash payload | `build-receipt.ts` | **2** |
+| `resultId` added to the hash payload | `build-receipt.ts` | **2** |
 | Snapshot check skipped before simulating | `run-simulation.ts` | **2** |
 | `isMatch` always true | `verify-result.ts` | **4** |
 | `snapshotOk` always true | `verify-result.ts` | **1** |

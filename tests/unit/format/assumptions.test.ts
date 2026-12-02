@@ -32,73 +32,73 @@ function input(overrides: Partial<AssumptionInput> = {}): AssumptionInput {
 describe("feeAssumption", () => {
   it("names the fee tier, the source, the constant-TVL assumption and the band", () => {
     expect(feeAssumption(input())).toBe(
-      "Fee      fee tier 0,25% dari default DEX \u00b7 TVL diasumsikan konstan \u00b7 " +
-        "rentang $280\u2013$590 \u00b7 perkiraan, bukan dari API",
+      "Fee      fee tier 0.25% from the DEX default \u00b7 TVL assumed constant \u00b7 " +
+        "band $280\u2013$590 \u00b7 estimate, not from the API",
     );
   });
 
   it("omits the caveat only when the value really came from the API", () => {
     const line = feeAssumption(input({ feeTier: { value: 0.0025, source: "api" } }));
     expect(line).toBe(
-      "Fee      fee tier 0,25% dari API \u00b7 TVL diasumsikan konstan \u00b7 rentang $280\u2013$590",
+      "Fee      fee tier 0.25% from the API \u00b7 TVL assumed constant \u00b7 band $280\u2013$590",
     );
-    expect(line).not.toContain("perkiraan");
+    expect(line).not.toContain("estimate");
   });
 
   it("marks a user-supplied fee as an estimate", () => {
     const line = feeAssumption(input({ feeTier: { value: 0.003, source: "user" } }));
     expect(line).toBe(
-      "Fee      fee tier 0,30% dari input Anda \u00b7 TVL diasumsikan konstan \u00b7 " +
-        "rentang $280\u2013$590 \u00b7 perkiraan, bukan dari API",
+      "Fee      fee tier 0.30% from your input \u00b7 TVL assumed constant \u00b7 " +
+        "band $280\u2013$590 \u00b7 estimate, not from the API",
     );
   });
 
   it("marks a DEX-default fee as an estimate", () => {
-    expect(feeAssumption(input())).toContain("perkiraan, bukan dari API");
+    expect(feeAssumption(input())).toContain("estimate, not from the API");
   });
 
   it("formats the tier as a fraction, not as percentage points", () => {
-    // 0.0025 must read 0,25%, not 0,00%.
+    // 0.0025 must read 0.25%, not 0.00%.
     const line = feeAssumption(input({ feeTier: { value: 0.0025, source: "api" } }));
-    expect(line).toContain("fee tier 0,25%");
-    expect(line).not.toContain("fee tier 0,00%");
+    expect(line).toContain("fee tier 0.25%");
+    expect(line).not.toContain("fee tier 0.00%");
   });
 
   it("never emits a fee without the band", () => {
-    expect(feeAssumption(input())).toContain("rentang $280\u2013$590");
+    expect(feeAssumption(input())).toContain("band $280\u2013$590");
   });
 });
 
 describe("ilAssumption", () => {
   it("states the model and the entry price", () => {
-    expect(ilAssumption(input())).toBe("IL       model CLMM \u00b7 masuk $435,00");
+    expect(ilAssumption(input())).toBe("IL       CLMM model \u00b7 entry $435.00");
   });
 
   it("says CP when the constant-product model was used", () => {
-    expect(ilAssumption(input({ model: "cp" }))).toBe("IL       model CP \u00b7 masuk $435,00");
+    expect(ilAssumption(input({ model: "cp" }))).toBe("IL       CP model \u00b7 entry $435.00");
   });
 
   it("appends the conservative caveat when the estimate is conservative", () => {
     expect(ilAssumption(input({ isConservative: true }))).toBe(
-      "IL       model CLMM \u00b7 masuk $435,00 \u00b7 estimasi konservatif",
+      "IL       CLMM model \u00b7 entry $435.00 \u00b7 conservative estimate",
     );
   });
 
   it("does not append the caveat when it is false", () => {
-    expect(ilAssumption(input({ isConservative: false }))).not.toContain("konservatif");
+    expect(ilAssumption(input({ isConservative: false }))).not.toContain("conservative");
   });
 });
 
 describe("netAssumption", () => {
   it("sums entry and exit cost and names the rebalance count and slippage", () => {
     expect(netAssumption(input())).toBe(
-      "Net      termasuk biaya masuk/keluar $6,00 \u00b7 3 rebalance \u00b7 slippage 0,10%",
+      "Net      including entry/exit cost $6.00 \u00b7 3 rebalance \u00b7 slippage 0.10%",
     );
   });
 
   it("sums the two cost legs rather than showing one of them", () => {
     expect(netAssumption(input({ entryCost: 2.5, exitCost: 4.5 }))).toContain(
-      "biaya masuk/keluar $7,00",
+      "entry/exit cost $7.00",
     );
   });
 
@@ -109,8 +109,8 @@ describe("netAssumption", () => {
   it("formats slippage as percentage points, not as a fraction", () => {
     // slippagePct is already points: 0.1 means 0.1%, not 10%.
     const line = netAssumption(input({ slippagePct: 0.1 }));
-    expect(line).toContain("slippage 0,10%");
-    expect(line).not.toContain("slippage 10,00%");
+    expect(line).toContain("slippage 0.10%");
+    expect(line).not.toContain("slippage 10.00%");
   });
 });
 

@@ -7,9 +7,9 @@
  * It is enforced here instead — the strings are built in `core/`, and the UI has
  * nothing to invent.
  *
- * These three functions are the only place Indonesian text is allowed in
- * `core/format/`. Labels belong to the UI; assumptions are domain knowledge and
- * belong to the domain.
+ * Labels belong to the UI; assumptions are domain knowledge and belong to the
+ * domain. The line labels (`Fee`, `IL`, `Net`) are part of the figure's identity
+ * rather than a translation, which is why they are built here.
  *
  * The fee wording carries the Phase 0 finding: `pool_fee_percentage` was null for
  * every Solana pool sampled (0 of 12 across 7 DEXes), and pool names never carry
@@ -34,31 +34,31 @@ export type AssumptionInput = {
 
 /** How each provenance is described. There are exactly three sources. */
 const SOURCE_LABEL: Readonly<Record<FeeTier["source"], string>> = {
-  api: "dari API",
-  "dex-default": "dari default DEX",
-  user: "dari input Anda",
+  api: "from the API",
+  "dex-default": "from the DEX default",
+  user: "from your input",
 };
 
 const MODEL_LABEL: Readonly<Record<AssumptionInput["model"], string>> = {
-  cp: "model CP",
-  clmm: "model CLMM",
+  cp: "CP model",
+  clmm: "CLMM model",
 };
 
 /**
  * `feeTier.value` is a fraction (0.0025 means 0.25%), so it is formatted with
  * `formatPct`, not `formatPctPoints`. Passing a fraction to the points function
- * would print `0,00%` and nobody would notice.
+ * would print `0.00%` and nobody would notice.
  */
 export function feeAssumption(input: AssumptionInput): string {
   assertTvlBand(input.tvlBand);
 
   const fee = formatPct(input.feeTier.value);
   const source = SOURCE_LABEL[input.feeTier.source];
-  const band = `rentang ${formatUsdWhole(input.tvlBand.low)}\u2013${formatUsdWhole(input.tvlBand.high)}`;
+  const band = `band ${formatUsdWhole(input.tvlBand.low)}\u2013${formatUsdWhole(input.tvlBand.high)}`;
 
-  const parts = [`fee tier ${fee} ${source}`, "TVL diasumsikan konstan", band];
+  const parts = [`fee tier ${fee} ${source}`, "TVL assumed constant", band];
   if (input.feeTier.source !== "api") {
-    parts.push("perkiraan, bukan dari API");
+    parts.push("estimate, not from the API");
   }
 
   return `Fee      ${parts.join(" \u00b7 ")}`;
@@ -69,8 +69,8 @@ export function ilAssumption(input: AssumptionInput): string {
   assertTvlBand(input.tvlBand);
 
   const entry = formatUsd(input.tvlBand.mid);
-  const parts = [MODEL_LABEL[input.model], `masuk ${entry}`];
-  if (input.isConservative) parts.push("estimasi konservatif");
+  const parts = [MODEL_LABEL[input.model], `entry ${entry}`];
+  if (input.isConservative) parts.push("conservative estimate");
 
   return `IL       ${parts.join(" \u00b7 ")}`;
 }
@@ -87,7 +87,7 @@ export function netAssumption(input: AssumptionInput): string {
   assertTvlBand(input.tvlBand);
 
   const total = input.entryCost + input.exitCost;
-  const costs = `termasuk biaya masuk/keluar ${formatUsd(total)}`;
+  const costs = `including entry/exit cost ${formatUsd(total)}`;
   const rebalances = `${input.rebalanceCount} rebalance`;
   const slippage = `slippage ${formatPctPoints(input.slippagePct)}`;
 

@@ -58,7 +58,7 @@ the retention loop, and it needs no wallet, so a judge can test it in 20 seconds
 **T1 — Snapshot hash pipeline.** Built on day 3, not retrofitted. Every snapshot carries
 `canonicalHash`.
 
-**T2 — Nota.** Every simulation produces a receipt with `engineVersion`, `snapshotHash`,
+**T2 — Receipt.** Every simulation produces a receipt with `engineVersion`, `snapshotHash`,
 `params`, `resultHash`, stamped as a Solana memo transaction. The memo carries only
 `resultId` and `resultHash`, so a reader can check it without our app.
 
@@ -133,7 +133,8 @@ This is 30 seconds of the three-minute video, and it is what judges remember.
 
 ## 6. UI rules
 
-- Product surface is Indonesian. Code, identifiers and comments are English.
+- Product surface is English, with `en-US` number formatting. Code, identifiers and
+  comments are English. The wordmark and the CLI stay Indonesian (see `docs/language.md`).
 - Never show a number without its assumption line.
 - Never show a fee figure without the sensitivity band.
 - Never show an IL figure without stating the model used.

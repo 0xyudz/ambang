@@ -12,10 +12,14 @@ Do not read the whole brief folder at once.
 | 4 verify + delivery | `docs/brief/05-delivery.md` |
 
 ## Language
-- Product surface (name, tagline, UI labels, user-facing copy): Indonesian.
+- Product surface (name, tagline, UI labels, user-facing copy): **English**.
+  Changed from Indonesian on 2026-12-04 by product decision, so a judge who does
+  not read Indonesian can evaluate the entry. Numbers use `en-US` separators.
 - All technical artifacts (code, identifiers, comments, commit messages,
   README, docs, prompts, test names): English.
-- Never mix: no Indonesian identifiers in code, no English UI labels.
+- Never mix: no Indonesian strings in the UI, no Indonesian identifiers in code.
+- The wordmark **Ambang** and the CLI `npx ambang` keep their Indonesian names:
+  they are proper nouns, not translated copy.
 
 ## Never
 - Never call the Coingecko API from browser code. `pro-api` sends no CORS

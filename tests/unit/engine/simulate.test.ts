@@ -128,7 +128,7 @@ describe("test 9 — simulate() is pure", () => {
   });
 
   it("does not depend on resultId, because it never uses it", () => {
-    // `resultId` exists for the nota, which is built in the application layer.
+    // `resultId` exists for the receipt, which is built in the application layer.
     // If it leaked into the output, two runs of the same simulation would hash
     // differently for no reason.
     const a = canonicalize(simulate(makeInput({ resultId: "a" })));

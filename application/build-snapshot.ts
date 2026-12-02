@@ -2,7 +2,7 @@
  * Fetches one pool's history and freezes it into a verifiable snapshot.
  *
  * This is the only place a snapshot is produced. Everything downstream — the
- * engine, the nota, `scripts/verify.mjs` — reads what this function wrote, so
+ * engine, the receipt, `scripts/verify.mjs` — reads what this function wrote, so
  * the order of its steps is the order of the evidence chain:
  *
  *     getPool -> fee chain -> page history -> map -> trim -> hash
@@ -19,7 +19,7 @@
  * **2. The fee override is not a snapshot input.** `resolveFeeTier` takes an
  * override, and this function passes `null` on purpose. A snapshot records what
  * the *venue* is believed to charge; a user's stated fee is a simulation
- * parameter and belongs in the nota's `params.feeTier`. If the override were
+ * parameter and belongs in the receipt's `params.feeTier`. If the override were
  * baked in, one pool would have as many snapshots as it has users, and none of
  * them would be the pool's.
  *

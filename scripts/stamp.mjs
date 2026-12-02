@@ -1,12 +1,12 @@
 /**
- * Stamps one nota on Solana as a memo transaction.
+ * Stamps one receipt on Solana as a memo transaction.
  *
  * This is the only script that spends real SOL, so it refuses to be convenient:
  * it will not invent a keypair, it will not run with an empty wallet, and it
  * will not send a memo it cannot parse back. Run it by hand after funding the
  * dedicated throwaway wallet:
  *
- *     npm run stamp -- tests/fixtures/nota-sample.json
+ *     npm run stamp -- tests/fixtures/receipt-sample.json
  *
  * The signer is the project's own wallet. Nothing is signed on a user's behalf.
  *
@@ -37,7 +37,7 @@ async function main() {
   if (existsSync(ENV_PATH)) process.loadEnvFile(ENV_PATH);
 
   const config = loadConfig();
-  const nota = readNota(process.argv[2]);
+  const receipt = readReceipt(process.argv[2]);
   const rpcUrl = requireEnv("SOLANA_RPC_URL");
   const secret = requireEnv("MEMO_SIGNER_SECRET_KEY");
 
@@ -45,7 +45,7 @@ async function main() {
   const connection = new Connection(rpcUrl, config.solana.commitment);
   const lamports = await connection.getBalance(signer.publicKey, config.solana.commitment);
   const balanceSol = lamports / LAMPORTS_PER_SOL;
-  const memoText = buildMemoText(nota, config.solana.memoPrefix);
+  const memoText = buildMemoText(receipt, config.solana.memoPrefix);
 
   console.log(`wallet        ${signer.publicKey.toBase58()}`);
   console.log(`balance       ${balanceSol.toFixed(6)} SOL`);
@@ -80,13 +80,13 @@ function requireEnv(name) {
   return value.trim();
 }
 
-function readNota(argument) {
+function readReceipt(argument) {
   if (typeof argument !== "string" || argument.trim() === "") {
-    throw new Error("usage: npm run stamp -- <nota.json>");
+    throw new Error("usage: npm run stamp -- <receipt.json>");
   }
 
   const filePath = path.resolve(argument);
-  if (!existsSync(filePath)) throw new Error(`nota not found: ${filePath}`);
+  if (!existsSync(filePath)) throw new Error(`receipt not found: ${filePath}`);
 
   let parsed;
   try {
@@ -97,16 +97,16 @@ function readNota(argument) {
     );
   }
 
-  const problems = describeNotaProblems(parsed);
-  if (problems.length > 0) throw new Error(`malformed nota: ${problems.join("; ")}.`);
+  const problems = describeReceiptProblems(parsed);
+  if (problems.length > 0) throw new Error(`malformed receipt: ${problems.join("; ")}.`);
 
   return parsed;
 }
 
 /** Shape checks as data, so a missing field is reported by name. */
-function describeNotaProblems(parsed) {
+function describeReceiptProblems(parsed) {
   if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    return ["the nota is not a JSON object"];
+    return ["the receipt is not a JSON object"];
   }
 
   const checks = [

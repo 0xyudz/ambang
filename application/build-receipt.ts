@@ -11,9 +11,9 @@
  * `createdAt` would only prove that a receipt was created, which is not the
  * claim.
  *
- * ## Why the result is not stored in the nota
+ * ## Why the result is not stored in the receipt
  *
- * The nota carries the hash, not the `SimulateOutput`. A verifier recomputes the
+ * The receipt carries the hash, not the `SimulateOutput`. A verifier recomputes the
  * result from the committed snapshot and the params, then rebuilds the hash.
  * Storing the result and hashing it would only prove that the receipt was not
  * edited after it was written; recomputing proves that the engine actually
@@ -24,14 +24,14 @@
  * They say which committed snapshot to read. They are outside the hash because
  * `snapshotHash` already commits to the snapshot's full contents, and adding the
  * locator would make the hash change if a snapshot were ever moved. Without them
- * a verifier holding only a nota could not find the snapshot it names.
+ * a verifier holding only a receipt could not find the snapshot it names.
  */
 import { digestWith } from "../core/hash/digest.js";
 import type { Hasher } from "../core/hash/digest.js";
 import type { SimParams } from "../core/types/sim-params.js";
 import type { SimulateOutput } from "../core/types/simulate-io.js";
 
-export type Nota = {
+export type Receipt = {
   readonly resultId: string;
   readonly engineVersion: string;
   readonly snapshotHash: string;
@@ -45,7 +45,7 @@ export type Nota = {
   readonly createdAt: string;
 };
 
-export type BuildNotaInput = {
+export type BuildReceiptInput = {
   readonly resultId: string;
   readonly engineVersion: string;
   readonly snapshotHash: string;
@@ -57,7 +57,7 @@ export type BuildNotaInput = {
   readonly hasher: Hasher;
 };
 
-export function buildNota(input: BuildNotaInput): Nota {
+export function buildReceipt(input: BuildReceiptInput): Receipt {
   const resultHash = digestWith(input.hasher, {
     engineVersion: input.engineVersion,
     snapshotHash: input.snapshotHash,

@@ -56,7 +56,7 @@ Four files. No product code in this session.
 
    ```bash
    npm run build:engine
-   node scripts/verify.mjs tests/fixtures/nota-sample.json
+   node scripts/verify.mjs tests/fixtures/receipt-sample.json
    ```
 
 7. **Architecture.** The four layers, the dependency rule, and the four commands. Include the

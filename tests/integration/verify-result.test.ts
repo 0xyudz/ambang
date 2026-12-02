@@ -6,14 +6,14 @@ import { runSimulation } from "../../application/run-simulation.js";
 import { verifyResult } from "../../application/verify-result.js";
 import { readSnapshot } from "../../adapters/storage/snapshot-reader.js";
 import { sha256 } from "../../adapters/storage/sha256.js";
-import type { Nota } from "../../application/build-nota.js";
+import type { Receipt } from "../../application/build-receipt.js";
 import type { VerifyDeps } from "../../application/verify-result.js";
 import type { AmbangConfig } from "../../core/types/config.js";
 import type { SimParams } from "../../core/types/sim-params.js";
 import type { Snapshot } from "../../core/types/snapshot.js";
 
 /**
- * Verification never trusts the nota. These tests hand it a genuine receipt, a
+ * Verification never trusts the receipt. These tests hand it a genuine receipt, a
  * receipt with one hash digit flipped, and a snapshot whose contents no longer
  * match its hash — the three cases a judge is most likely to try.
  *
@@ -56,8 +56,8 @@ function readSnapshotAt(pool: string, date: string): Snapshot {
   return readSnapshot(DATA_DIR, pool, date);
 }
 
-async function genuineNota(): Promise<Nota> {
-  const { nota } = await runSimulation(
+async function genuineReceipt(): Promise<Receipt> {
+  const { receipt } = await runSimulation(
     {
       readSnapshot: readSnapshotAt,
       hasher: sha256,
@@ -69,7 +69,7 @@ async function genuineNota(): Promise<Nota> {
     { pool: POOL, date: DATE, params: PARAMS },
   );
 
-  return nota;
+  return receipt;
 }
 
 function flipLastHexDigit(hash: string): string {
@@ -81,32 +81,32 @@ function mutableSnapshot(source: Snapshot): MutableSnapshot {
   return JSON.parse(JSON.stringify(source)) as MutableSnapshot;
 }
 
-describe("a genuine nota verifies", () => {
+describe("a genuine receipt verifies", () => {
   it("returns isMatch true with no findings", async () => {
-    const nota = await genuineNota();
-    const result = await verifyResult(verifyDeps(), nota);
+    const receipt = await genuineReceipt();
+    const result = await verifyResult(verifyDeps(), receipt);
 
     expect(result.isMatch).toBe(true);
     expect(result.notes).toEqual([]);
-    expect(result.computedHash).toBe(nota.resultHash);
+    expect(result.computedHash).toBe(receipt.resultHash);
     expect(result.snapshotOk).toBe(true);
   });
 
   it("reports the stored and computed hashes separately", async () => {
-    const nota = await genuineNota();
-    const result = await verifyResult(verifyDeps(), nota);
+    const receipt = await genuineReceipt();
+    const result = await verifyResult(verifyDeps(), receipt);
 
-    expect(result.storedHash).toBe(nota.resultHash);
+    expect(result.storedHash).toBe(receipt.resultHash);
     expect(result.computedHash).toHaveLength(result.storedHash.length);
   });
 
-  it("refuses a nota produced by a different engine version", async () => {
-    const nota = await genuineNota();
-    const result = await verifyResult({ ...verifyDeps(), engineVersion: "0.9.0" }, nota);
+  it("refuses a receipt produced by a different engine version", async () => {
+    const receipt = await genuineReceipt();
+    const result = await verifyResult({ ...verifyDeps(), engineVersion: "0.9.0" }, receipt);
 
     // The hash still reproduces; the version claim is what fails. Keeping the
     // two questions separate is the point of reporting computedHash anyway.
-    expect(result.computedHash).toBe(nota.resultHash);
+    expect(result.computedHash).toBe(receipt.resultHash);
     expect(result.isMatch).toBe(false);
     expect(result.notes.join(" ")).toMatch(/engineVersion/);
   });
@@ -114,26 +114,26 @@ describe("a genuine nota verifies", () => {
 
 describe("a flipped resultHash is a finding, not a crash", () => {
   it("returns isMatch false and names resultHash", async () => {
-    const nota = await genuineNota();
-    const tampered: Nota = { ...nota, resultHash: flipLastHexDigit(nota.resultHash) };
+    const receipt = await genuineReceipt();
+    const tampered: Receipt = { ...receipt, resultHash: flipLastHexDigit(receipt.resultHash) };
     const result = await verifyResult(verifyDeps(), tampered);
 
     expect(result.isMatch).toBe(false);
     expect(result.storedHash).toBe(tampered.resultHash);
-    expect(result.computedHash).toBe(nota.resultHash);
+    expect(result.computedHash).toBe(receipt.resultHash);
     expect(result.notes.join(" ")).toMatch(/resultHash differs/);
   });
 });
 
 describe("a tampered snapshot fails its own hash", () => {
   it("returns snapshotOk false and isMatch false", async () => {
-    const nota = await genuineNota();
+    const receipt = await genuineReceipt();
     const tampered = mutableSnapshot(readSnapshotAt(POOL, DATE));
     tampered.series.day[10]![4] *= 1.5;
 
     const result = await verifyResult(
       verifyDeps(() => tampered),
-      nota,
+      receipt,
     );
 
     expect(result.snapshotOk).toBe(false);
@@ -141,9 +141,9 @@ describe("a tampered snapshot fails its own hash", () => {
     expect(result.notes.join(" ")).toMatch(/canonicalHash/);
   });
 
-  it("notices when the nota names a different snapshot than the one it reads", async () => {
-    const nota = await genuineNota();
-    const renamed: Nota = { ...nota, snapshotHash: flipLastHexDigit(nota.snapshotHash) };
+  it("notices when the receipt names a different snapshot than the one it reads", async () => {
+    const receipt = await genuineReceipt();
+    const renamed: Receipt = { ...receipt, snapshotHash: flipLastHexDigit(receipt.snapshotHash) };
 
     const result = await verifyResult(verifyDeps(), renamed);
 
@@ -153,14 +153,14 @@ describe("a tampered snapshot fails its own hash", () => {
 });
 
 describe("the committed fixture verifies", () => {
-  it("recomputes tests/fixtures/nota-sample.json to the same resultHash", async () => {
-    const nota = JSON.parse(
-      readFileSync(new URL("../fixtures/nota-sample.json", import.meta.url), "utf8"),
-    ) as Nota;
+  it("recomputes tests/fixtures/receipt-sample.json to the same resultHash", async () => {
+    const receipt = JSON.parse(
+      readFileSync(new URL("../fixtures/receipt-sample.json", import.meta.url), "utf8"),
+    ) as Receipt;
 
-    const result = await verifyResult(verifyDeps(), nota);
+    const result = await verifyResult(verifyDeps(), receipt);
 
     expect(result.isMatch).toBe(true);
-    expect(result.computedHash).toBe(nota.resultHash);
+    expect(result.computedHash).toBe(receipt.resultHash);
   });
 });

@@ -115,7 +115,7 @@ Rules that must hold, and that the tests check:
 ## Determinism
 
 The output must contain no timestamp except the ones from the candles. `now` is used only to
-build the nota in the application layer, not here. If you find yourself wanting `now` inside
+build the receipt in the application layer, not here. If you find yourself wanting `now` inside
 `simulate`, that is a design error â€” stop and tell me.
 
 ## Tests

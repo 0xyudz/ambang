@@ -13,11 +13,11 @@
  * A `resultId` is allowed to contain colons, including the marker text, because
  * the last occurrence is the one that belongs to the hash.
  *
- * ## Why the adapter takes two fields, not a `Nota`
+ * ## Why the adapter takes two fields, not a `Receipt`
  *
- * `Nota` lives in `application/`, and `adapters/` may not import upward. The
+ * `Receipt` lives in `application/`, and `adapters/` may not import upward. The
  * memo only needs `resultId` and `resultHash`, so it takes that structural
- * slice. A full `Nota` is assignable to it; the dependency arrow stays down.
+ * slice. A full `Receipt` is assignable to it; the dependency arrow stays down.
  *
  * ## What is not here
  *
@@ -40,7 +40,7 @@ const HASH_MARKER = ":sha256:";
 const HASH_PATTERN = /^sha256:[0-9a-f]{64}$/;
 
 /** The two fields a memo carries, and the two a reader recovers. */
-export type NotaRef = {
+export type ReceiptRef = {
   readonly resultId: string;
   readonly resultHash: string;
 };
@@ -67,8 +67,8 @@ export type WriteMemoDeps = {
  * before the transaction is sent. A memo that cannot be parsed is a permanent
  * on-chain dead end.
  */
-export function buildMemoText(nota: NotaRef, memoPrefix: string): string {
-  const text = `${memoPrefix}:${nota.resultId}:${nota.resultHash}`;
+export function buildMemoText(receipt: ReceiptRef, memoPrefix: string): string {
+  const text = `${memoPrefix}:${receipt.resultId}:${receipt.resultHash}`;
   const bytes = new TextEncoder().encode(text).length;
 
   if (bytes > MEMO_MAX_BYTES) {
@@ -92,7 +92,7 @@ export function buildMemoText(nota: NotaRef, memoPrefix: string): string {
  * `null` rather than a throw: a transaction may carry a memo that belongs to
  * another application, and "not ours" is an ordinary answer, not an error.
  */
-export function parseMemoText(text: string, memoPrefix: string): NotaRef | null {
+export function parseMemoText(text: string, memoPrefix: string): ReceiptRef | null {
   const prefix = `${memoPrefix}:`;
   if (!text.startsWith(prefix)) return null;
 
