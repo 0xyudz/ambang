@@ -1,4 +1,4 @@
-# Session 7 — endpoints and mappers
+﻿# Session 7 â€” endpoints and mappers
 
 Read: `docs/brief/02-architecture.md` section 2 and `docs/brief/03-engine.md` section 4.
 
@@ -59,7 +59,7 @@ GET /onchain/networks/{network}/pools/{pool}/ohlcv/{timeframe}?aggregate=&before
 - Max 6-month range per call; Analyst gets September 2021 onward
 
 Write a `fetchOhlcvRange(client, opts)` helper that loops pages until it has the requested
-number of days or a page comes back empty. It must stop on an empty page — do not loop
+number of days or a page comes back empty. It must stop on an empty page â€” do not loop
 forever when a pool has no history.
 
 **`trades.ts`**
@@ -68,32 +68,32 @@ forever when a pool has no history.
 GET /onchain/networks/{network}/pools/{pool}/trades/range?from=&to=&per_page=&cursor=
 ```
 
-- `from` and `to` both required, ISO `YYYY-MM-DD`, window ≤ 30 days, neither in the future
+- `from` and `to` both required, ISO `YYYY-MM-DD`, window â‰¤ 30 days, neither in the future
 - `per_page` 1..300
 - Paginate with `cursor = meta.next_cursor`, passed back unchanged; `null` on the last page
 
 ## Mappers
 
-`mappers/pool.ts` — `mapPool(raw): PoolMeta`. Rules:
+`mappers/pool.ts` â€” `mapPool(raw): PoolMeta`. Rules:
 
 - `reserve_in_usd` arrives as a **string**. Keep it as a string. Do not `Number()` it here.
   The engine decides when to parse.
 - `type`: infer `"clmm"` when the DEX is a concentrated-liquidity venue, `"cp"` when it is a
   constant-product venue, else `"unknown"`. Put the venue lists in `config/config.json`
-  under `poolTypeByDex`, not in code. If the dex is not in either list, `"unknown"` — and
+  under `poolTypeByDex`, not in code. If the dex is not in either list, `"unknown"` â€” and
   `"unknown"` means the result gets labelled conservative later, not that it is guessed.
 - `dex` comes from `relationships.dex.data.id`, or `included` when `include=dex` was used.
 - `poolCreatedAt` passes through as a string or `null`.
 
-`mappers/ohlcv.ts` — `mapCandles(raw): Candle[]`.
+`mappers/ohlcv.ts` â€” `mapCandles(raw): Candle[]`.
 
 - Rows are already `[ts, o, h, l, c, v]`. Validate: array of 6 finite numbers, `high >= low`,
-  `high >= max(open, close)`, `low <= min(open, close)`. Drop nothing silently — if a row is
+  `high >= max(open, close)`, `low <= min(open, close)`. Drop nothing silently â€” if a row is
   malformed, collect it and throw a single error listing the bad row indices.
 - Sort ascending by timestamp. The API returns newest first; do not assume order.
 - Deduplicate by timestamp, keeping the last occurrence.
 
-`mappers/fee-tier.ts` — `resolveFeeTier(raw, config): FeeTier`. The 4-step chain:
+`mappers/fee-tier.ts` â€” `resolveFeeTier(raw, config): FeeTier`. The 4-step chain:
 
 ```
 1. attributes.pool_fee_percentage is a non-null string  -> { value: Number(x) / 100, source: "api" }
@@ -110,13 +110,13 @@ Traps to handle and test:
   fraction (`0.0025`). Convert once, here, and never again.
 - The fee in `name` may be absent, or the name may contain other numbers. Only match a
   pattern of digits with an optional decimal followed by `%`.
-- If all four steps fail, return `null` and let the caller render `—`. Do not invent 0.003.
+- If all four steps fail, return `null` and let the caller render `â€”`. Do not invent 0.003.
 
 ## Fixtures
 
 `tests/fixtures/*.json` must be **real recorded responses**, not hand-written. I will record
 them and drop them in; if they are absent when you start, stop and ask me. Do not fabricate
-fixtures — a fabricated fixture is a fabricated test.
+fixtures â€” a fabricated fixture is a fabricated test.
 
 Write the tests against the fixture shapes, and they will pass once the real files land.
 
@@ -124,12 +124,12 @@ Write the tests against the fixture shapes, and they will pass once the real fil
 
 `fee-tier.test.ts`:
 
-- `"0.25"` → `0.0025`, source `api`
-- `null` + name `"SOL / USDC 0.25%"` → `0.0025`, source `name`
-- `null` + no fee in name + known dex → the configured default, source `dex-default`
-- all null, unknown dex, no override → `null`
-- `"0"` → `0`, source `api` (a zero-fee pool is real; do not treat it as missing)
-- name `"1.5%"` → `0.015`
+- `"0.25"` â†’ `0.0025`, source `api`
+- `null` + name `"SOL / USDC 0.25%"` â†’ `0.0025`, source `name`
+- `null` + no fee in name + known dex â†’ the configured default, source `dex-default`
+- all null, unknown dex, no override â†’ `null`
+- `"0"` â†’ `0`, source `api` (a zero-fee pool is real; do not treat it as missing)
+- name `"1.5%"` â†’ `0.015`
 
 `mappers.test.ts`:
 
@@ -141,7 +141,7 @@ Write the tests against the fixture shapes, and they will pass once the real fil
 ## Finish
 
 ```bash
-npm run lint && npm run typecheck && npm run test && npm run check:arch
+npm run lint; npm run typecheck; npm run test; npm run check:arch; npm run check:guards
 ```
 
 Paste the full output.

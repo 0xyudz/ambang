@@ -14,8 +14,13 @@ These rules override anything you infer:
 - Never substitute a plausible number when data is missing. Throw, or render an em dash
   with a reason. No mock data, no hardcoded fallback values presented as real.
 - `core/` is pure. No clock, no randomness, no I/O, no environment reads.
-- When you finish: run `npm run lint && npm run typecheck && npm run test && npm run check:arch`
+- When you finish: run
+  `npm run lint; npm run typecheck; npm run test; npm run check:arch; npm run check:guards`
   and paste the FULL raw output. Not a summary, not "all tests pass".
+- Never edit `eslint.config.js`, `tsconfig.json`, `scripts/check-guards.mjs` or
+  `scripts/check-arch.mjs` to make your own code pass. Those files are the fence. If a limit
+  blocks you, split the file — do not raise the limit. Editing them is the one thing that will
+  get the session reverted.
 - If you could not do something, say exactly what and why. Do not paper over it.
 
 Report at the end:

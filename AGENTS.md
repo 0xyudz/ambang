@@ -39,8 +39,12 @@ Do not read the whole brief folder at once.
   `core/` imports nothing outside `core/`.
 - Every `core/` file has a matching test in `tests/unit/`.
 - Run `npm run lint` after every file you create.
-- Before saying "done": run `npm run lint && npm run typecheck && npm run test && npm run check:arch`
+- Before saying "done": run
+  `npm run lint; npm run typecheck; npm run test; npm run check:arch; npm run check:guards`
   and paste the FULL output. Do not summarize it.
+- Never edit `eslint.config.js`, `tsconfig.json`, or `scripts/check-*.mjs` to make your code
+  pass. Those files are the fence, not the obstacle. If a limit blocks you, the correct
+  response is to split the file, not to raise the limit.
 
 ## Session protocol
 1. State which brief files you read.

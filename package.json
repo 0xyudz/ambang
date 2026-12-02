@@ -16,6 +16,7 @@
     "snapshot": "node scripts/snapshot.mjs",
     "stamp": "node scripts/stamp.mjs",
     "check:arch": "node scripts/check-arch.mjs",
+    "check:guards": "node scripts/check-guards.mjs",
     "verify": "node scripts/verify.mjs"
   },
   "devDependencies": {

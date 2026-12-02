@@ -1,4 +1,4 @@
-# Session 9 — impermanent loss engines
+﻿# Session 9 â€” impermanent loss engines
 
 Read: `docs/brief/03-engine.md` sections 1, 2 and 3.
 
@@ -31,10 +31,10 @@ non-finite input.
 
 Tests 1 and 2:
 
-- `k = 2` → `-0.0572` within `0.0001`
-- `k = 4` → `-0.2000` within `0.0001`
-- `k = 0.5` equals `k = 2` (symmetry) — this is a property, assert it
-- `k = 1` → exactly `0`
+- `k = 2` â†’ `-0.0572` within `0.0001`
+- `k = 4` â†’ `-0.2000` within `0.0001`
+- `k = 0.5` equals `k = 2` (symmetry) â€” this is a property, assert it
+- `k = 1` â†’ exactly `0`
 - a 2x price move loses the same as a 0.5x move; that symmetry is the whole reason
   constant-product LPs get run over by one-directional moves
 
@@ -54,7 +54,7 @@ export function concentratedIl(range: RangePosition, priceEntry: number, priceNo
 Steps, in this order:
 
 1. Validate `lower < upper`, both positive, `priceEntry` inside `[lower, upper]`. If the
-   entry price is outside the range, throw — that is not a position anyone can hold.
+   entry price is outside the range, throw â€” that is not a position anyone can hold.
 2. Calibrate `L` so `V(priceEntry) = sizeUsd`.
 3. Compute `x` and `y` at `priceNow`, piecewise:
 
@@ -79,11 +79,11 @@ Tests 3 and 4:
 - **Wide range converges to constant product.** With `lower = priceEntry / 100`,
   `upper = priceEntry * 100`, and `priceNow = priceEntry * 2`, the CLMM IL must be within
   0.5% of the constant-product IL for `k = 2`. This is the strongest correctness check
-  available without an external oracle — it proves the calibration is right.
+  available without an external oracle â€” it proves the calibration is right.
 - **At the boundary, 100% one asset.** At `priceNow = upper` the position is entirely `y`;
   at `priceNow = lower` it is entirely `x`. Assert `x === 0` or `y === 0` within a tiny
   epsilon.
-- **Narrow range loses more.** A ±1% range at `k = 2` must lose strictly more than a ±50%
+- **Narrow range loses more.** A Â±1% range at `k = 2` must lose strictly more than a Â±50%
   range at `k = 2`.
 - **No loss at entry.** `concentratedIl(range, p, p)` is exactly `0`.
 - **Monotonic in width.** For fixed `priceEntry` and `priceNow`, a wider range never loses
@@ -101,12 +101,12 @@ export type ModelChoice = {
 export function selectModel(poolType: PoolType, requested: "cp" | "clmm"): ModelChoice;
 ```
 
-- `clmm` pool + `clmm` requested → `{ model: "clmm", isConservative: false }`
-- `cp` pool + `clmm` requested → fall back to `cp`, `isConservative: false`, reason
+- `clmm` pool + `clmm` requested â†’ `{ model: "clmm", isConservative: false }`
+- `cp` pool + `clmm` requested â†’ fall back to `cp`, `isConservative: false`, reason
   `"Pool is constant product; concentrated model does not apply."`
-- `unknown` pool → use `cp`, `isConservative: true`, reason
+- `unknown` pool â†’ use `cp`, `isConservative: true`, reason
   `"Pool type unknown; constant-product model used as a conservative estimate."`
-- `clmm` pool + `cp` requested → honour the request but set `isConservative: true` and say
+- `clmm` pool + `cp` requested â†’ honour the request but set `isConservative: true` and say
   so. The user may want to compare against the naive model, and the UI labels it.
 
 `reason` is English, because it is a code-level string that gets surfaced in the
@@ -122,7 +122,7 @@ component, not here.
 ## Finish
 
 ```bash
-npm run lint && npm run typecheck && npm run test && npm run check:arch
+npm run lint; npm run typecheck; npm run test; npm run check:arch; npm run check:guards
 ```
 
 Paste the full output. Tests 1 to 4 must be visibly passing by name.

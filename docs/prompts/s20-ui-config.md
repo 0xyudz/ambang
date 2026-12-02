@@ -1,4 +1,4 @@
-# Session 20 — configurator
+﻿# Session 20 â€” configurator
 
 Read: `docs/brief/04-features.md` S1 and S2, and section 6.
 
@@ -17,8 +17,8 @@ Six files.
 
 ## The rule this page exists to enforce
 
-The user must see the absolute bounds before they commit, not after. A width of "±10%" means
-nothing until it reads `ambang $65,14 – $79,62`. That translation is the moment the product
+The user must see the absolute bounds before they commit, not after. A width of "Â±10%" means
+nothing until it reads `ambang $65,14 â€“ $79,62`. That translation is the moment the product
 stops being a calculator and becomes a decision tool.
 
 ## `useSimulationParams.ts`
@@ -50,7 +50,7 @@ A slider plus a number field, bound to the same value.
 - Marks at 1, 5, 10, 25, 50, 100.
 - The slider is not a substitute for the field. Some users know their number.
 - Under the slider, one line of context that updates live:
-  `Lebar ±10% mencakup 68% hari terakhir di dalam ambang.` — computed from the snapshot, not
+  `Lebar Â±10% mencakup 68% hari terakhir di dalam ambang.` â€” computed from the snapshot, not
   estimated. If it cannot be computed, omit the line rather than approximate.
 
 ## `SizeInput.tsx`
@@ -58,7 +58,7 @@ A slider plus a number field, bound to the same value.
 USD amount, with a note showing what that means in pool share:
 
 ```
-$1.000  ·  0,09% dari TVL $1,1 jt
+$1.000  Â·  0,09% dari TVL $1,1 jt
 ```
 
 That share is the number that actually determines the fee, so it belongs next to the size,
@@ -88,7 +88,7 @@ on users seeing this toggle exists.
 ## Finish
 
 ```bash
-npm run lint && npm run typecheck && npm run test && npm run check:arch
+npm run lint; npm run typecheck; npm run test; npm run check:arch; npm run check:guards
 npm run build
 ```
 

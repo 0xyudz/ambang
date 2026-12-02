@@ -1,4 +1,4 @@
-# Session 22 — range curve and rolling entry pages
+﻿# Session 22 â€” range curve and rolling entry pages
 
 Read: `docs/brief/04-features.md` S8 and D3, and section 6.
 
@@ -25,7 +25,7 @@ Build two small primitives and compose them.
   optional vertical marker, optional shaded band.
 - Responsive via `viewBox` and `preserveAspectRatio`. No measuring the DOM.
 - Axis labels formatted with the Indonesian formatters from `core/format/`.
-- Hover: a vertical guide and a tooltip with the nearest point. Keyboard accessible — arrow
+- Hover: a vertical guide and a tooltip with the nearest point. Keyboard accessible â€” arrow
   keys move the guide. This is a data tool; a chart that only works with a mouse is
   half-finished.
 
@@ -80,9 +80,9 @@ Two curves on one chart: `Sertakan biaya: mati` and `Sertakan biaya: hidup`.
 
 Every one of these must render something honest:
 
-- Fewer than 10 entry dates → show the count and say a distribution needs at least 10.
-- All outcomes negative → show it. Do not soften.
-- Snapshot too short for the horizon → say how many days are available.
+- Fewer than 10 entry dates â†’ show the count and say a distribution needs at least 10.
+- All outcomes negative â†’ show it. Do not soften.
+- Snapshot too short for the horizon â†’ say how many days are available.
 
 ## Do not
 
@@ -94,7 +94,7 @@ Every one of these must render something honest:
 ## Finish
 
 ```bash
-npm run lint && npm run typecheck && npm run test && npm run check:arch
+npm run lint; npm run typecheck; npm run test; npm run check:arch; npm run check:guards
 npm run build
 ```
 

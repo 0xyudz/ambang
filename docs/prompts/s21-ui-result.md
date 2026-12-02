@@ -1,4 +1,4 @@
-# Session 21 — result page
+﻿# Session 21 â€” result page
 
 Read: `docs/brief/04-features.md` S7, D1, D2, T4, and section 6.
 
@@ -18,10 +18,10 @@ Six files. This is the page judges will look at longest, so get the density righ
 ## The card, exactly
 
 ```
-Ambang ±10%          Di ambang
-$65,14 – $79,62
+Ambang Â±10%          Di ambang
+$65,14 â€“ $79,62
 
-Fee        $412      rentang $280 – $590
+Fee        $412      rentang $280 â€“ $590
 IL        -$180
 Net        $184
 Ambang aman 71%      34 hari sampai ambang biaya
@@ -33,7 +33,7 @@ icon. Visible text.
 ## `AssumptionLine.tsx`
 
 One component, takes the string from `core/format/assumptions.ts` and renders it muted,
-below the figure it belongs to. Never optional — make the prop required so a caller cannot
+below the figure it belongs to. Never optional â€” make the prop required so a caller cannot
 forget it.
 
 ## `BandDisplay.tsx`
@@ -42,7 +42,7 @@ Renders the three fee values as a range, never as a single number:
 
 ```
 $412
-rentang $280 – $590
+rentang $280 â€“ $590
 ```
 
 - If `low === high`, render one number and the note `TVL tidak tersedia`, because a band of
@@ -74,12 +74,12 @@ Composes the figures, the assumption lines, the band, and the health breakdown.
 Verdict line, subject is the range, never the token:
 
 ```
-Ambang ±10%  →  Di ambang
-3 risiko: 29% waktu di luar ambang · ambang biaya 34 hari · 4 rebalance
+Ambang Â±10%  â†’  Di ambang
+3 risiko: 29% waktu di luar ambang Â· ambang biaya 34 hari Â· 4 rebalance
 ```
 
 The risks are generated from the summary, in order of severity. If there are no risks, say
-`Tidak ada risiko yang terdeteksi dalam jendela ini.` and nothing else — do not manufacture
+`Tidak ada risiko yang terdeteksi dalam jendela ini.` and nothing else â€” do not manufacture
 a positive verdict to balance it.
 
 ## `useRunSimulation.ts`
@@ -89,12 +89,12 @@ Calls `runSimulation` from the application layer, holds loading and error state.
 - On error, render the message and the reason. Never render zeros.
 - On success, hold the `nota` too, because the result page shows the hash and the verify
   command.
-- Show `Menghitung…` while it runs. The sweep is fast but the first render is not instant.
+- Show `Menghitungâ€¦` while it runs. The sweep is fast but the first render is not instant.
 
 ## Footer of the card
 
 ```
-Nota: sha256:9c21…      cek sendiri →  node scripts/verify.mjs <nota>
+Nota: sha256:9c21â€¦      cek sendiri â†’  node scripts/verify.mjs <nota>
 ```
 
 With the full hash available on click, and a copy button. The verify command must be
@@ -108,7 +108,7 @@ copy-pasteable.
   ```
   APR pool saat ini   18,4%
   Net simulasi Anda   +12,1%
-  Selisih             6,3 poin — APR mengukur range yang bukan milik Anda
+  Selisih             6,3 poin â€” APR mengukur range yang bukan milik Anda
   ```
 
   That sentence is the product thesis. If you cannot compute the pool APR from the snapshot,
@@ -120,7 +120,7 @@ copy-pasteable.
 ## Finish
 
 ```bash
-npm run lint && npm run typecheck && npm run test && npm run check:arch
+npm run lint; npm run typecheck; npm run test; npm run check:arch; npm run check:guards
 npm run build
 ```
 

@@ -1,4 +1,4 @@
-# Session 19 — UI shell and pool picker
+﻿# Session 19 â€” UI shell and pool picker
 
 Read: `docs/brief/04-features.md` sections 1 (P1, P2) and 6, and `docs/brief/00-mission.md`
 section 5 for the vocabulary.
@@ -35,7 +35,7 @@ fall back to a live call.
 ## `index.html` and `vite.config.ts`
 
 - `lang="id"` on the html element. The product surface is Indonesian.
-- Title: `Ambang — LP Range Lab`.
+- Title: `Ambang â€” LP Range Lab`.
 - Vite serves `data/` as static assets. Set `publicDir` or copy `data/` into the build. The
   simplest correct option: keep `data/` at the repo root and add a tiny plugin or use
   `import.meta.glob` on `../data/index.json`. Choose one and write a comment explaining it.
@@ -69,7 +69,7 @@ error.
 - Search input filtering by pool address, token symbol, or pool name, client-side over the
   index. No API call.
 - A list of `PoolRow`.
-- Selecting a pool navigates to the configurator (a route or a state change — your call, but
+- Selecting a pool navigates to the configurator (a route or a state change â€” your call, but
   no router dependency; a small hash-based switch is enough).
 
 ## `PoolRow.tsx`
@@ -77,9 +77,9 @@ error.
 One row per pool, showing exactly:
 
 ```
-SOL / USDC · Orca                      TVL $2,4 jt
-24j volume $1,1 jt · 4.812 tx · umur 214 hari
-fee tier 0,30% (dari default DEX) · riwayat 183 hari
+SOL / USDC Â· Orca                      TVL $2,4 jt
+24j volume $1,1 jt Â· 4.812 tx Â· umur 214 hari
+fee tier 0,30% (dari default DEX) Â· riwayat 183 hari
 ```
 
 Rules:
@@ -89,7 +89,7 @@ Rules:
 - The fee tier always shows its source, in parentheses.
 - If history is under 30 days, the row is visibly marked and the pool cannot be selected for
   a long lookback. Disabled with a reason, not silently omitted.
-- Missing values render `—` with a title attribute giving the reason. Never `0`.
+- Missing values render `â€”` with a title attribute giving the reason. Never `0`.
 
 ## `Attribution.tsx`
 
@@ -116,7 +116,7 @@ Examples of the tone:
 
 - Empty state: `Belum ada snapshot. Jalankan npm run snapshot untuk mengambil data.`
 - History warning: `Riwayat hanya 18 hari. Pilih lookback yang lebih pendek.`
-- Missing value: `—` with reason `TVL tidak tersedia dari API.`
+- Missing value: `â€”` with reason `TVL tidak tersedia dari API.`
 
 ## Do not
 
@@ -127,7 +127,7 @@ Examples of the tone:
 ## Finish
 
 ```bash
-npm run lint && npm run typecheck && npm run test && npm run check:arch
+npm run lint; npm run typecheck; npm run test; npm run check:arch; npm run check:guards
 npm run build
 ```
 

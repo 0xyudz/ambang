@@ -1,4 +1,4 @@
-# Session 23 — methodology page and judge lab
+﻿# Session 23 â€” methodology page and judge lab
 
 Read: `docs/brief/04-features.md` sections 4, 5 and 6, and `docs/brief/05-delivery.md`
 section 7.
@@ -20,10 +20,10 @@ Six files. This session is what turns a good tool into a credible one.
 
 Sections, in this order:
 
-1. **What Ambang computes** — one paragraph, plain. The formulas for CP IL, CLMM IL,
+1. **What Ambang computes** â€” one paragraph, plain. The formulas for CP IL, CLMM IL,
    fraction in range, fee revenue, cost model, and the score. Render with `Formula.tsx`, which
    renders text plus a small SVG for the CLMM piecewise curve.
-2. **What Ambang assumes** — a table. Every assumption with the reason it exists:
+2. **What Ambang assumes** â€” a table. Every assumption with the reason it exists:
 
    | Asumsi | Kenapa | Dampak kalau salah |
    |---|---|---|
@@ -33,7 +33,7 @@ Sections, in this order:
    | Slippage memakai model kedalaman sederhana | bukan kutipan bursa | biaya bisa lebih besar pada posisi besar |
    | Fee tier dari nama pool atau default DEX kalau API kosong | `pool_fee_percentage` sering null di Solana | fee bisa berbeda beberapa basis poin |
 
-3. **What Ambang does not do** — no routing, no signing, no token verdicts, no price
+3. **What Ambang does not do** â€” no routing, no signing, no token verdicts, no price
    prediction, no APR aggregation.
 4. **Counts.** Computed at build time from the actual repo, not typed by hand:
 
@@ -57,19 +57,19 @@ The honest list, in Indonesian. Each item names the consequence, not just the ga
 
 If gate G3 failed, add the history limitation with the actual number of days available. If
 gate G2 failed, add the fee-tier limitation with the actual non-null rate. The gates file has
-the numbers — use them, do not restate them loosely.
+the numbers â€” use them, do not restate them loosely.
 
 ## Judge lab
 
 One button, six checks, each green or red with the actual computed value beside it:
 
 ```
-1. IL constant product, k=2          -5,72%     ✓
-2. IL CLMM, wide range → CP          -5,70%     ✓
-3. Fee = 0 when all days outside      $0,00     ✓
-4. Costs flip net sign               +$12 → -$4 ✓
-5. Snapshot hash matches             sha256:…   ✓
-6. Recompute produces same hash      sha256:…   ✓
+1. IL constant product, k=2          -5,72%     âœ“
+2. IL CLMM, wide range â†’ CP          -5,70%     âœ“
+3. Fee = 0 when all days outside      $0,00     âœ“
+4. Costs flip net sign               +$12 â†’ -$4 âœ“
+5. Snapshot hash matches             sha256:â€¦   âœ“
+6. Recompute produces same hash      sha256:â€¦   âœ“
 ```
 
 `checks.ts` exports an array of check definitions, each with `name`, `run()`, and an
@@ -79,7 +79,7 @@ Rules:
 
 - Every check runs against the committed snapshot and the real engine. No stubs, no
   precomputed answers.
-- Check 4 must construct its case from real data — find a real pool and width where the sign
+- Check 4 must construct its case from real data â€” find a real pool and width where the sign
   flips, and print both numbers. If no such case exists in the committed snapshots, the check
   reports `tidak ada kasus` rather than passing.
 - Check 5 and 6 recompute hashes in the browser using WebCrypto, so a judge sees the
@@ -95,7 +95,7 @@ Rules:
 ## Finish
 
 ```bash
-npm run lint && npm run typecheck && npm run test && npm run check:arch
+npm run lint; npm run typecheck; npm run test; npm run check:arch; npm run check:guards
 npm run build
 ```
 

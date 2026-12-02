@@ -147,11 +147,14 @@ that check. Otherwise session 2 cannot finish green.
 
 ## Finish
 
-```bash
-npm run lint && npm run typecheck && npm run check:arch
+```powershell
+npm run lint; npm run typecheck; npm run check:arch; npm run check:guards
 ```
 
 `typecheck` was failing with `TS18003` before this session because no `.ts` file existed. It
 must pass now. Paste the full output.
+
+`check:guards` must report `All 13 guards held, 5 controls clean.` If it does not, you changed
+something in `eslint.config.js` that you should not have. Revert it.
 
 Suggested commit: `session-2: scaffold, domain types, architecture checker`

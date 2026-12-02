@@ -83,9 +83,13 @@ Do **not** start session 9 (the IL engine) until G1 has a verdict. That is the o
 
 ## What you check yourself, every time
 
-```bash
-npm run lint && npm run typecheck && npm run test && npm run check:arch
+```powershell
+npm run lint; npm run typecheck; npm run test; npm run check:arch; npm run check:guards
 ```
+
+`check:guards` is the important one. It verifies that `eslint.config.js` has not been
+loosened. If it fails, the agent edited the fence to get its own code through — revert
+`eslint.config.js` from git before doing anything else.
 
 And once the app exists, `npm install && npm run dev` in a clean clone with **no `.env`**.
 A judge will do exactly that.

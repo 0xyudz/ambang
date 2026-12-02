@@ -1,4 +1,4 @@
-# Session 11 — fee revenue and the TVL sensitivity band
+﻿# Session 11 â€” fee revenue and the TVL sensitivity band
 
 Read: `docs/brief/03-engine.md` section 5, and `docs/brief/04-features.md` T4.
 
@@ -17,8 +17,8 @@ TVL history does not exist in the Coingecko API. `reserve_in_usd` is a single cu
 snapshot. So a fee projection over 90 days has to assume today's TVL held for 90 days, and
 that assumption is wrong often enough that presenting one number would be misleading.
 
-The answer is not to hide it. It is to always present three numbers — TVL × 0.5, TVL × 1,
-TVL × 2 — and never let a single figure reach the screen alone.
+The answer is not to hide it. It is to always present three numbers â€” TVL Ã— 0.5, TVL Ã— 1,
+TVL Ã— 2 â€” and never let a single figure reach the screen alone.
 
 ## `share-of-pool.ts`
 
@@ -29,12 +29,12 @@ export function shareOfPool(sizeUsd: number, tvlUsd: number): number;
 `sizeUsd / (tvlUsd + sizeUsd)`.
 
 - Throws when `tvlUsd < 0` or `sizeUsd <= 0`.
-- Returns `1` when `tvlUsd === 0` — the pool is empty, so you are the entire pool. That is
+- Returns `1` when `tvlUsd === 0` â€” the pool is empty, so you are the entire pool. That is
   mathematically correct and practically a warning sign the UI must surface.
 - Add a comment stating the known upper bound: on a CLMM pool, not all TVL is active inside
   your range, so this share overstates the fee. The methodology page must say it too.
 
-Tests: `1000 / (10000 + 1000)` → `0.0909...`; `tvlUsd = 0` → `1`; negative TVL throws.
+Tests: `1000 / (10000 + 1000)` â†’ `0.0909...`; `tvlUsd = 0` â†’ `1`; negative TVL throws.
 
 ## `daily-fee.ts`
 
@@ -54,7 +54,7 @@ export function computeDailyFee(input: DailyFeeInput): number;
 - Any negative input throws.
 - A non-finite input throws.
 - Returns `0` when any factor is `0`. Test 5: all days outside the range means
-  `fractionInRange = 0` for every day, so total fee is exactly `0` — not "approximately 0",
+  `fractionInRange = 0` for every day, so total fee is exactly `0` â€” not "approximately 0",
   exactly `0`. Assert `=== 0`.
 
 Add the series function in the same file:
@@ -67,7 +67,7 @@ export function computeFeeSeries(
 ): { readonly total: number; readonly daily: readonly number[] };
 ```
 
-It calls `fractionInRange` per candle. This file may import from `core/engine/range/` — same
+It calls `fractionInRange` per candle. This file may import from `core/engine/range/` â€” same
 layer, allowed.
 
 ## `sensitivity-band.ts`
@@ -93,7 +93,7 @@ Recomputes the fee series at `tvlUsd * factors.low` and `tvlUsd * factors.high` 
 all three. Factors come from `config.tvlBand` (0.5 and 2 by default).
 
 Important: `low` must actually be the smaller number. Compute all three, sort, and return
-them in order — do not assume the factor order produces the sorted order, because a larger
+them in order â€” do not assume the factor order produces the sorted order, because a larger
 TVL means a smaller share and therefore *less* fee. Halving TVL *increases* your share and
 therefore *increases* the fee. Get this right, and assert it in a test.
 
@@ -118,7 +118,7 @@ Tests:
 ## Finish
 
 ```bash
-npm run lint && npm run typecheck && npm run test && npm run check:arch
+npm run lint; npm run typecheck; npm run test; npm run check:arch; npm run check:guards
 ```
 
 Paste the full output. Test 5 must pass by name.

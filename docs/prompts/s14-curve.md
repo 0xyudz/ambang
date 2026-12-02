@@ -1,4 +1,4 @@
-# Session 14 — range curve
+﻿# Session 14 â€” range curve
 
 Read: `docs/brief/03-engine.md` section 8.
 
@@ -12,7 +12,7 @@ tests/unit/curve/range-curve.test.ts
 
 ## Why this is the headline feature
 
-The curve answers the product's actual question — "how wide should my range be" — as a
+The curve answers the product's actual question â€” "how wide should my range be" â€” as a
 picture instead of a number. And it produces the strongest demo moment: **adding costs moves
 the optimum outward.** A tight range earns more fee per dollar but exits constantly, and
 each exit costs. Once you price the exits, the best width is wider than the fee-only curve
@@ -47,10 +47,10 @@ Sweeps `widthPct` from `config.curve.minWidthPct` to `config.curve.maxWidthPct` 
 `config.curve.stepPct` steps, calling `simulate()` for each and extracting the summary.
 
 - Reuse the same `SimulateInput` construction for every point. Do not duplicate the
-  parameter assembly — write one small helper and call it.
+  parameter assembly â€” write one small helper and call it.
 - Points where `simulate` throws (for example a width that makes the entry price fall
   outside the range) are **skipped and counted**, not silently dropped. Return the curve plus
-  a `skipped` count. If more than 10% of points fail, throw — something is wrong upstream.
+  a `skipped` count. If more than 10% of points fail, throw â€” something is wrong upstream.
 
 Change the return to `{ points, skipped }` to carry that count. A curve with invisible holes
 is a misleading curve.
@@ -80,13 +80,13 @@ judge who understands LP will notice the difference.
 ## Tests
 
 `range-curve.test.ts`, using a synthetic but *realistic-shaped* candle series built from a
-recorded fixture — not invented prices. If the fixture is too short, use it anyway and
+recorded fixture â€” not invented prices. If the fixture is too short, use it anyway and
 document the limitation in the test name.
 
 - The curve is U-shaped or at least has an interior minimum in `netUsd`'s negative
   counterpart: the optimum is not at either end of the sweep, for a pool with meaningful
   volume. If the fixture cannot show this, assert the weaker property and say so in a
-  comment — do not tune the fixture until it passes. That would be fabricating a result.
+  comment â€” do not tune the fixture until it passes. That would be fabricating a result.
 - `findOptimum` returns `null` for `[]`.
 - A flat curve of equal values returns a plateau spanning the whole range.
 - A single sharp peak returns `plateau: null`.
@@ -102,7 +102,7 @@ document the limitation in the test name.
 ## Finish
 
 ```bash
-npm run lint && npm run typecheck && npm run test && npm run check:arch
+npm run lint; npm run typecheck; npm run test; npm run check:arch; npm run check:guards
 ```
 
 Paste the full output.

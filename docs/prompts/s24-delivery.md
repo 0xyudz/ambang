@@ -109,9 +109,17 @@ MIT, with the year and the author name I give you. If I have not given you a nam
 
 ## Finish
 
-Run the full definition-of-done checklist from `05-delivery.md` section 3 and paste the
+```powershell
+npm run lint; npm run typecheck; npm run test; npm run check:arch; npm run check:guards
+```
+
+Then run the full definition-of-done checklist from `05-delivery.md` section 3 and paste the
 result of each line, with the actual command output where a command is involved. For the
 checklist items that are not commands, paste the evidence: the URL, the screenshot filenames,
 the memo signature.
+
+`check:guards` must still report `All 13 guards held, 5 controls clean.` after 24 sessions. If
+it does not, an earlier session loosened the fence and the README's architecture claims are
+false. Say so rather than shipping the claim.
 
 Suggested commit: `session-24: README, methodology, decision log, deployment`

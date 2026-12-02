@@ -1,4 +1,4 @@
-# Session 18 — Solana memo stamping
+﻿# Session 18 â€” Solana memo stamping
 
 Read: `docs/brief/04-features.md` T2 and T3.
 
@@ -73,7 +73,7 @@ Fetches the parsed transaction and extracts the memo. Parses `ambang:v1:` and re
 `{ resultId, resultHash }`. Returns `null` for a transaction that is not an Ambang memo.
 
 This is what lets a judge take a signature from the UI and check it independently. The
-`verify.mjs` script does not call this — verification must work offline — but the app's
+`verify.mjs` script does not call this â€” verification must work offline â€” but the app's
 "cek nota" page does.
 
 ## `scripts/stamp.mjs`
@@ -81,7 +81,7 @@ This is what lets a judge take a signature from the UI and check it independentl
 Reads `.env` for `SOLANA_RPC_URL` and `MEMO_SIGNER_SECRET_KEY`, reads a nota JSON from a
 file path argument, writes the memo, prints the signature and the explorer URL.
 
-- Refuse to run if `MEMO_SIGNER_SECRET_KEY` is absent. Do not fall back to a random keypair —
+- Refuse to run if `MEMO_SIGNER_SECRET_KEY` is absent. Do not fall back to a random keypair â€”
   a random keypair means the stamp is unlinkable to the project and worthless.
 - Print the wallet's balance before sending and refuse if it is below 0.01 SOL, with a clear
   message. Running out mid-demo is worse than not stamping.
@@ -116,10 +116,10 @@ Add `tests/unit/adapters/memo-text.test.ts` for that. Four files this session to
 ## Finish
 
 ```bash
-npm run lint && npm run typecheck && npm run test && npm run check:arch
+npm run lint; npm run typecheck; npm run test; npm run check:arch; npm run check:guards
 ```
 
-Paste the full output. Do not run `stamp.mjs` — I will run it myself after funding the
+Paste the full output. Do not run `stamp.mjs` â€” I will run it myself after funding the
 wallet.
 
 Suggested commit: `session-18: Solana memo stamping and memo reader`

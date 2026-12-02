@@ -148,9 +148,13 @@ error to hide.
 
 ## Finish
 
-```bash
-npm run lint
+```powershell
+npm run lint; npm run check:guards
 ```
+
+`check:guards` must print `All 13 guards held, 5 controls clean.` This session creates no
+TypeScript, so `typecheck` still fails with `TS18003` — that is expected and will resolve in
+session 2.
 
 Paste the full output. Do not run `npm run gates` — I run it myself because the key is in my
 `.env`.
