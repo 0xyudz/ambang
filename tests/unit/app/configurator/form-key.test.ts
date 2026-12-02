@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { formKey } from "../../../../app/src/pages/configurator/ConfiguratorPage.js";
+import { formKey } from "../../../../app/src/pages/configurator/form-key.js";
 import type { Snapshot } from "../../../../core/types/snapshot.js";
 
 /**

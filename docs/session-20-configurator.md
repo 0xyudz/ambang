@@ -18,7 +18,8 @@ without running the engine sixty times a second.
 |---|---|---|
 | `config/parse-config.ts` | 44 | browser-safe validator, no `node:fs` |
 | `config/load-config.ts` | 35 | disk read + deep freeze; the Node boundary |
-| `app/src/pages/configurator/ConfiguratorPage.tsx` | 36 | route shell, three load states, `formKey` |
+| `app/src/pages/configurator/ConfiguratorPage.tsx` | 33 | route shell, three load states |
+| `app/src/pages/configurator/form-key.ts` | 4 | the remount key, in its own module |
 | `app/src/pages/configurator/ConfiguratorForm.tsx` | 115 | the form; the only caller of `fieldBounds` |
 | `app/src/pages/configurator/SizeInput.tsx` | 57 | size, and the share of the pool it buys |
 | `app/src/pages/configurator/WidthInput.tsx` | 107 | slider + number field on one value |
@@ -163,6 +164,19 @@ place. Re-verified in the browser after the fix: PancakeSwap → Orca in-app now
 shows `0.3` / `Pre-filled from the DEX default.` with the run button enabled and
 zero console errors.
 
+It lives in `form-key.ts`, not beside the component, because a `.tsx` file that
+exports anything other than components cannot be hot-reloaded. Measured in the dev
+server log on every edit:
+
+```
+[vite] hmr invalidate /app/src/pages/configurator/ConfiguratorPage.tsx
+       Could not Fast Refresh ("formKey" export is incompatible).
+```
+
+That is not cosmetic: every save forced a full page reload, which is how the stale
+`$1.00` and the empty fee field both went unnoticed for a while. After the move the
+same touch produces `hmr update` with zero invalidations.
+
 ## `$1.00` was not a bug
 
 The bounds preview rendered `$1.00` once during development. It was a stale
@@ -191,7 +205,8 @@ way in would pass all of them — both sides would be wrong together.
 4. **Leaf inputs take `bounds` as a required prop**, so render tests can prove the
    value is followed rather than matching a literal.
 5. **`formKey` is an addition** that the contract did not anticipate; it came from a
-   browser measurement, not from review.
+   browser measurement, not from review. It is a separate module because a
+   non-component export breaks Fast Refresh in a `.tsx` file.
 6. **The run button is a link, not a submit.** All parameters ride in the URL
    (`#/result?pool&date&size&width&lookback&fee&costs`), so a result is linkable and
    a judge can re-run the same question.
@@ -205,13 +220,13 @@ way in would pass all of them — both sides would be wrong together.
 lint        clean
 typecheck   clean
 test        1124 passed (64 files)   — 1024 before this session
-check:arch  layer purity 62 files / file size 162 files, largest 322 /
+check:arch  layer purity 63 files / file size 163 files, largest 322 /
             test coverage 46 source files, 40 tested, 6 exempt (types)
 check:guards  13 held, 5 controls clean
-build       66 modules
+build       67 modules
             dist/index.html                0.55 kB │ gzip:  0.35 kB
             dist/assets/index-BC-ZvK7t.css 8.59 kB │ gzip:  2.19 kB
-            dist/assets/index-CXBQXKlN.js 259.24 kB │ gzip: 80.66 kB
+            dist/assets/index-CmQFqa2t.js 259.24 kB │ gzip: 80.66 kB
             dist/engine.mjs preserved, dist/data 5 files
 ```
 
@@ -274,9 +289,9 @@ files. Every case kills at least one test.
 | Width slider takes the shipped `99` instead of its bound | `WidthInput.tsx` | **1** |
 | Preview echoes the requested width instead of the realised offset | `bounds-preview.ts` | **1** |
 | Fee display bound forgets the fraction→percent conversion | `param-fields.ts` | **4** |
-| `formKey` ignores the pool | `ConfiguratorPage.tsx` | **2** |
-| `formKey` ignores the snapshot | `ConfiguratorPage.tsx` | **1** |
-| `formKey` unstable, remounting every render | `ConfiguratorPage.tsx` | **1** |
+| `formKey` ignores the pool | `form-key.ts` | **2** |
+| `formKey` ignores the snapshot | `form-key.ts` | **1** |
+| `formKey` unstable, remounting every render | `form-key.ts` | **1** |
 
 Two cases were rewritten after surviving, and both were real findings:
 
