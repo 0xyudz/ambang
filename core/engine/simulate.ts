@@ -42,6 +42,7 @@ import { constantProductIl } from "./il/constant-product.js";
 import { selectModel } from "./il/select-model.js";
 import { computeBounds } from "./range/bounds.js";
 import { countExits } from "./range/exit-count.js";
+import { computePositionHealth } from "./score/position-health.js";
 import { buildDailyRows } from "./series.js";
 import { parseReserve, sliceWindow } from "./window.js";
 import type { Bounds } from "./range/bounds.js";
@@ -102,6 +103,20 @@ function buildOutput(parts: OutputInput): SimulateOutput {
   const { input, params, candles, bounds, model, entryPrice, spot } = parts;
   const ilUsd = parts.ilPct * params.size;
 
+  const summary = assembleSummary({
+    params,
+    candles,
+    bounds,
+    fee: parts.feeSeries.band,
+    feeDailyMid: parts.feeSeries.daily.map((day) => day.mid),
+    ilPct: parts.ilPct,
+    ilUsd,
+    costs: parts.costs,
+    spot,
+    entryPrice,
+    model: model.model,
+  });
+
   return {
     engineVersion: input.config.version,
     spot,
@@ -117,21 +132,8 @@ function buildOutput(parts: OutputInput): SimulateOutput {
       sizeUsd: params.size,
       feeDaily: parts.feeSeries.daily,
     }),
-    summary: assembleSummary({
-      params,
-      candles,
-      bounds,
-      fee: parts.feeSeries.band,
-      feeDailyMid: parts.feeSeries.daily.map((day) => day.mid),
-      ilPct: parts.ilPct,
-      ilUsd,
-      costs: parts.costs,
-      spot,
-      entryPrice,
-      model: model.model,
-    }),
-    health: null,
-    scorePending: true,
+    summary,
+    health: computePositionHealth(summary, input.config),
   };
 }
 

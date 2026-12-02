@@ -4,6 +4,7 @@ import type { EngineConfig, SimParams } from "./sim-params.js";
 import type { FeeBand } from "../engine/fees/sensitivity-band.js";
 import type { ModelChoice } from "../engine/il/select-model.js";
 import type { Bounds } from "../engine/range/bounds.js";
+import type { HealthResult } from "../engine/score/position-health.js";
 
 /**
  * Everything one simulation needs, and nothing it does not.
@@ -101,14 +102,12 @@ export type SimulateOutput = {
   readonly series: readonly DailyRow[];
   readonly summary: Summary;
   /**
-   * Always `null` until session 16 adds the position health score.
+   * The position health score, computed from `summary` and nothing else.
    *
-   * Typed as `null` rather than `HealthResult | null` on purpose: `HealthResult`
-   * does not exist yet, and declaring it here would mean inventing the score's
-   * shape before the module that owns it, which is how two competing definitions
-   * of one type start.
+   * The subject is the position, not the token: every input is simulation
+   * output, and the label *"Computed by Ambang from simulation output. Not a
+   * Coingecko field."* travels with it. `band` is `"incomplete"` whenever a
+   * component had no data, so a missing value is never presented as a bad score.
    */
-  readonly health: null;
-  /** True until session 16 wires the score in. Removed then. */
-  readonly scorePending: boolean;
+  readonly health: HealthResult;
 };

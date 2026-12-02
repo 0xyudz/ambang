@@ -314,12 +314,14 @@ describe("a stable pool exercises the quiet path", () => {
   });
 });
 
-describe("the output carries no health score yet", () => {
-  it("returns null and flags it as pending", () => {
+describe("the output carries the position health score", () => {
+  it("computes a complete score from the simulation output", () => {
     const output = simulate(makeInput());
 
-    expect(output.health).toBeNull();
-    expect(output.scorePending).toBe(true);
+    expect(output.health.band).not.toBe("incomplete");
+    expect(output.health.isComplete).toBe(true);
+    expect(output.health.components).toHaveLength(4);
+    expect(output.health.total).toBeLessThanOrEqual(output.health.max);
   });
 
   it("reports the engine version from config", () => {
