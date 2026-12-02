@@ -14,7 +14,7 @@
     "test": "vitest run --passWithNoTests",
     "gates": "node scripts/gates.mjs",
     "snapshot": "node --import ./scripts/lib/ts-resolve.mjs scripts/snapshot.mjs",
-    "stamp": "node scripts/stamp.mjs",
+    "stamp": "node --import ./scripts/lib/ts-resolve.mjs scripts/stamp.mjs",
     "check:arch": "node scripts/check-arch.mjs",
     "check:guards": "node scripts/check-guards.mjs",
     "verify": "node scripts/verify.mjs"
@@ -31,6 +31,9 @@
     "vitest": "^2.1.8"
   },
   "dependencies": {
+    "@solana/spl-memo": "^0.3.1",
+    "@solana/web3.js": "^1.99.0",
+    "bs58": "^6.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   }

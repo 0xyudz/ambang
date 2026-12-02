@@ -47,5 +47,6 @@
       "fluxbeam"
     ]
   },
-  "quota": { "maxCallsPerRun": 400, "requestsPerSecond": 5 }
+  "quota": { "maxCallsPerRun": 400, "requestsPerSecond": 5 },
+  "solana": { "memoPrefix": "ambang:v1", "commitment": "confirmed", "minBalanceSol": 0.01 }
 }

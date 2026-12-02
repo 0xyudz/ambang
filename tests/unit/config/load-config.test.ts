@@ -21,6 +21,12 @@ describe("parseConfig accepts the shipped config", () => {
     expect(config.clamps.lookbackDays.max).toBe(730);
     expect(config.feeTier.dexDefaults.orca).toBe(0.003);
   });
+
+  it("parses the solana section", () => {
+    const config = parseConfig(VALID());
+    expect(config.solana.memoPrefix).toBe("ambang:v1");
+    expect(config.solana.commitment).toBe("confirmed");
+  });
 });
 
 describe("parseConfig rejects a typo instead of defaulting", () => {

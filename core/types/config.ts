@@ -95,6 +95,28 @@ export type QuotaConfig = {
   readonly requestsPerSecond: number;
 };
 
+/**
+ * How long the memo transaction waits before the writer stops waiting for a
+ * confirmation. The value is the RPC commitment level, not a timeout: a timed
+ * out confirmation is still a sent transaction, and `writeMemo` says so.
+ */
+export type SolanaCommitment = "processed" | "confirmed" | "finalized";
+
+/**
+ * The on-chain receipt settings.
+ *
+ * `memoPrefix` lives here rather than in `memo.ts` so the writer and the reader
+ * cannot drift: both are handed the same string, and changing the on-chain
+ * format is a config edit with one obvious place. `minBalanceSol` is a refusal
+ * threshold, not a target — running out of SOL mid-demo is worse than not
+ * stamping at all.
+ */
+export type SolanaConfig = {
+  readonly memoPrefix: string;
+  readonly commitment: SolanaCommitment;
+  readonly minBalanceSol: number;
+};
+
 export type AmbangConfig = {
   readonly version: string;
   readonly feeTier: FeeTierConfig;
@@ -106,4 +128,5 @@ export type AmbangConfig = {
   readonly tvlBand: TvlBandConfig;
   readonly poolTypeByDex: PoolTypeByDexConfig;
   readonly quota: QuotaConfig;
+  readonly solana: SolanaConfig;
 };

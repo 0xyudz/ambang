@@ -32,6 +32,7 @@ import {
   parseTvlBand,
 } from "./parse-sections.js";
 import { parsePoolTypeByDex } from "./parse-pool-types.js";
+import { parseSolana } from "./parse-solana.js";
 
 const CONFIG_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "config.json");
 
@@ -47,6 +48,7 @@ const TOP_LEVEL_KEYS = [
   "tvlBand",
   "poolTypeByDex",
   "quota",
+  "solana",
 ] as const;
 
 function deepFreeze<T>(value: T): T {
@@ -71,6 +73,7 @@ export function parseConfig(raw: unknown): AmbangConfig {
     tvlBand: parseTvlBand(record.tvlBand),
     poolTypeByDex: parsePoolTypeByDex(record.poolTypeByDex),
     quota: parseQuota(record.quota),
+    solana: parseSolana(record.solana),
   };
 }
 
