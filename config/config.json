@@ -1,0 +1,35 @@
+{
+  "version": "1.0.0",
+  "feeTier": {
+    "dexDefaults": {
+      "raydium": 0.0025,
+      "orca": 0.003,
+      "meteora": 0.003,
+      "pumpswap": 0.0025
+    },
+    "min": 0,
+    "max": 0.1
+  },
+  "costs": {
+    "swapFee": 0.0025,
+    "gasUsd": 0.02,
+    "slippageCoefficient": 0.5,
+    "slippageCap": 0.05
+  },
+  "clamps": {
+    "widthPct": { "min": 1, "max": 100 },
+    "size": { "min": 10, "max": 10000000 },
+    "lookbackDays": { "min": 7, "max": 730 },
+    "feeTier": { "min": 0, "max": 0.1 },
+    "slippage": { "min": 0, "max": 0.5 },
+    "gasUsd": { "min": 0, "max": 100 }
+  },
+  "score": {
+    "weights": { "timeInRange": 35, "feeCoversCost": 30, "drawdown": 20, "costRatio": 15 },
+    "bands": { "safe": 70, "borderline": 40 }
+  },
+  "curve": { "minWidthPct": 1, "maxWidthPct": 100, "stepPct": 1, "plateauTolerance": 0.01 },
+  "rolling": { "horizonDays": 30, "minEntryDates": 10 },
+  "tvlBand": { "lowFactor": 0.5, "highFactor": 2 },
+  "quota": { "maxCallsPerRun": 400, "requestsPerSecond": 5 }
+}

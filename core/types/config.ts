@@ -1,0 +1,87 @@
+/**
+ * The domain type for configuration. The values live in `config/config.json`;
+ * this file only declares the shape they must have.
+ *
+ * Nothing here is optional. A missing tunable is a bug, not a default: silently
+ * falling back to a number hidden in code is how "no hardcoded values" quietly
+ * stops being true.
+ */
+
+export type Clamp = {
+  readonly min: number;
+  readonly max: number;
+};
+
+export type FeeTierConfig = {
+  /** Documented DEX defaults, not live values. See docs/methodology.md. */
+  readonly dexDefaults: Readonly<Record<string, number>>;
+  readonly min: number;
+  readonly max: number;
+};
+
+export type CostsConfig = {
+  readonly swapFee: number;
+  readonly gasUsd: number;
+  readonly slippageCoefficient: number;
+  readonly slippageCap: number;
+};
+
+export type ClampsConfig = {
+  readonly widthPct: Clamp;
+  readonly size: Clamp;
+  readonly lookbackDays: Clamp;
+  readonly feeTier: Clamp;
+  readonly slippage: Clamp;
+  readonly gasUsd: Clamp;
+};
+
+export type ScoreWeights = {
+  readonly timeInRange: number;
+  readonly feeCoversCost: number;
+  readonly drawdown: number;
+  readonly costRatio: number;
+};
+
+export type ScoreBands = {
+  readonly safe: number;
+  readonly borderline: number;
+};
+
+export type ScoreConfig = {
+  readonly weights: ScoreWeights;
+  readonly bands: ScoreBands;
+};
+
+export type CurveConfig = {
+  readonly minWidthPct: number;
+  readonly maxWidthPct: number;
+  readonly stepPct: number;
+  readonly plateauTolerance: number;
+};
+
+export type RollingConfig = {
+  readonly horizonDays: number;
+  readonly minEntryDates: number;
+};
+
+export type TvlBandConfig = {
+  readonly lowFactor: number;
+  readonly highFactor: number;
+};
+
+export type QuotaConfig = {
+  readonly maxCallsPerRun: number;
+  readonly requestsPerSecond: number;
+};
+
+export type AmbangConfig = {
+  readonly version: string;
+  readonly feeTier: FeeTierConfig;
+  readonly costs: CostsConfig;
+  readonly clamps: ClampsConfig;
+  readonly score: ScoreConfig;
+  readonly curve: CurveConfig;
+  readonly rolling: RollingConfig;
+  readonly tvlBand: TvlBandConfig;
+  readonly quota: QuotaConfig;
+};
