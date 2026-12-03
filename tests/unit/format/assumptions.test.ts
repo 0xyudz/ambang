@@ -5,6 +5,7 @@ import {
   ilAssumption,
   netAssumption,
 } from "../../../core/format/assumptions.js";
+import { LABEL_COLUMN } from "../../../core/format/labelled-line.js";
 import type { AssumptionInput } from "../../../core/format/assumptions.js";
 
 /**
@@ -18,10 +19,12 @@ import type { AssumptionInput } from "../../../core/format/assumptions.js";
 function input(overrides: Partial<AssumptionInput> = {}): AssumptionInput {
   return {
     feeTier: { value: 0.0025, source: "dex-default" },
-    tvlBand: { low: 280, mid: 435, high: 590 },
+    feeBand: { low: 280, mid: 435, high: 590 },
+    entryPrice: 435,
     model: "clmm",
     isConservative: false,
     slippagePct: 0.1,
+    costsIncluded: true,
     entryCost: 3,
     exitCost: 3,
     rebalanceCount: 3,
@@ -32,7 +35,7 @@ function input(overrides: Partial<AssumptionInput> = {}): AssumptionInput {
 describe("feeAssumption", () => {
   it("names the fee tier, the source, the constant-TVL assumption and the band", () => {
     expect(feeAssumption(input())).toBe(
-      "Fee      fee tier 0.25% \u2014 a typical tier for this venue, not your pool's tier " +
+      "Fee       fee tier 0.25% \u2014 a typical tier for this venue, not your pool's tier " +
         "\u00b7 TVL assumed constant \u00b7 band $280\u2013$590",
     );
   });
@@ -40,7 +43,7 @@ describe("feeAssumption", () => {
   it("omits the caveat only when the value really came from the API", () => {
     const line = feeAssumption(input({ feeTier: { value: 0.0025, source: "api" } }));
     expect(line).toBe(
-      "Fee      fee tier 0.25% \u2014 measured by Coingecko \u00b7 TVL assumed constant " +
+      "Fee       fee tier 0.25% \u2014 measured by Coingecko \u00b7 TVL assumed constant " +
         "\u00b7 band $280\u2013$590",
     );
     expect(line).not.toContain("estimate");
@@ -49,7 +52,7 @@ describe("feeAssumption", () => {
   it("marks a user-supplied fee as an estimate", () => {
     const line = feeAssumption(input({ feeTier: { value: 0.003, source: "user" } }));
     expect(line).toBe(
-      "Fee      fee tier 0.30% \u2014 from your input \u00b7 TVL assumed constant \u00b7 " +
+      "Fee       fee tier 0.30% \u2014 from your input \u00b7 TVL assumed constant \u00b7 " +
         "band $280\u2013$590 \u00b7 estimate, not from the API",
     );
   });
@@ -84,28 +87,49 @@ describe("feeAssumption", () => {
 
 describe("ilAssumption", () => {
   it("states the model and the entry price", () => {
-    expect(ilAssumption(input())).toBe("IL       CLMM model \u00b7 entry $435.00");
+    expect(ilAssumption(input())).toBe("IL        CLMM model \u00b7 entry $435.00");
   });
 
   it("says CP when the constant-product model was used", () => {
-    expect(ilAssumption(input({ model: "cp" }))).toBe("IL       CP model \u00b7 entry $435.00");
+    expect(ilAssumption(input({ model: "cp" }))).toBe("IL        CP model \u00b7 entry $435.00");
   });
 
   it("appends the conservative caveat when the estimate is conservative", () => {
     expect(ilAssumption(input({ isConservative: true }))).toBe(
-      "IL       CLMM model \u00b7 entry $435.00 \u00b7 conservative estimate",
+      "IL        CLMM model \u00b7 entry $435.00 \u00b7 conservative estimate",
     );
   });
 
   it("does not append the caveat when it is false", () => {
     expect(ilAssumption(input({ isConservative: false }))).not.toContain("conservative");
   });
+
+  it("prints the entry price, not a number borrowed from the fee band", () => {
+    // The bug this replaced: `ilAssumption` read `tvlBand.mid` and printed a TVL
+    // as `entry $435.00`. A pool with $5.5M of TVL entered at $104 must say
+    // $104.12, and the fee band must not be able to move it.
+    const line = ilAssumption(
+      input({
+        entryPrice: 104.12072280825339,
+        feeBand: { low: 260.09, mid: 520.14, high: 1040.08 },
+      }),
+    );
+
+    expect(line).toBe("IL        CLMM model \u00b7 entry $104.12");
+    expect(line).not.toContain("520.14");
+  });
+
+  it("throws when the entry price is not a price", () => {
+    for (const entryPrice of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => ilAssumption(input({ entryPrice }))).toThrow(RangeError);
+    }
+  });
 });
 
 describe("netAssumption", () => {
   it("sums entry and exit cost and names the rebalance count and slippage", () => {
     expect(netAssumption(input())).toBe(
-      "Net      including entry/exit cost $6.00 \u00b7 3 rebalance \u00b7 slippage 0.10%",
+      "Net       including entry/exit cost $6.00 \u00b7 3 rebalance \u00b7 slippage 0.10%",
     );
   });
 
@@ -125,9 +149,29 @@ describe("netAssumption", () => {
     expect(line).toContain("slippage 0.10%");
     expect(line).not.toContain("slippage 10.00%");
   });
+
+  it("says excluding when the net figure does not contain the costs", () => {
+    // The toggle exists so a user can see the fee and IL without the cost model.
+    // A line that still said "including" would describe a number that is not on
+    // the screen, and the figure and its assumption would disagree.
+    const line = netAssumption(input({ costsIncluded: false }));
+
+    expect(line).toBe(
+      "Net       excluding entry/exit cost $6.00 \u00b7 3 rebalance \u00b7 slippage 0.10%",
+    );
+    expect(line).not.toContain("including");
+  });
+
+  it("still reports the cost amounts when they are excluded from the net", () => {
+    // Excluded from the total, not hidden from the user: the cost is what the
+    // toggle lets them ignore, so they must still be able to see it.
+    const line = netAssumption(input({ costsIncluded: false, entryCost: 2.5, exitCost: 4.5 }));
+
+    expect(line).toContain("$7.00");
+  });
 });
 
-describe("a missing TVL band throws rather than degrading", () => {
+describe("a missing fee band throws rather than degrading", () => {
   const brokenBands = [
     { label: "NaN in the low edge", band: { low: Number.NaN, mid: 435, high: 590 } },
     { label: "Infinity in the high edge", band: { low: 280, mid: 435, high: Number.POSITIVE_INFINITY } },
@@ -136,24 +180,36 @@ describe("a missing TVL band throws rather than degrading", () => {
 
   for (const { label, band } of brokenBands) {
     it(`throws for ${label}`, () => {
-      expect(() => feeAssumption(input({ tvlBand: band }))).toThrow(RangeError);
-      expect(() => ilAssumption(input({ tvlBand: band }))).toThrow(RangeError);
-      expect(() => netAssumption(input({ tvlBand: band }))).toThrow(RangeError);
+      expect(() => feeAssumption(input({ feeBand: band }))).toThrow(RangeError);
+      expect(() => ilAssumption(input({ feeBand: band }))).toThrow(RangeError);
+      expect(() => netAssumption(input({ feeBand: band }))).toThrow(RangeError);
     });
   }
 
   it("states why the band is required", () => {
     const band = { low: Number.NaN, mid: 435, high: 590 };
-    expect(() => feeAssumption(input({ tvlBand: band }))).toThrow(/TVL band must be three finite/);
+    expect(() => feeAssumption(input({ feeBand: band }))).toThrow(/fee band must be three finite/);
+  });
+
+  it("rejects the inverted TVL band that the fee band is easily confused with", () => {
+    // The real `summary.fee.tvlAssumed` from the committed Raydium snapshot. It
+    // is ordered high-TVL-first, so it is descending. Passing it here is the
+    // exact bug the ordering guard exists to catch: three finite, plausible
+    // numbers that would render as `band $11,173,055–$2,793,264`.
+    const tvlAssumed = { low: 11_173_054.659, mid: 5_586_527.3295, high: 2_793_263.66475 };
+
+    expect(() => feeAssumption(input({ feeBand: tvlAssumed }))).toThrow(/ordered low <= mid <= high/);
   });
 });
 
 describe("the three lines share one shape", () => {
-  it("pads each label to the same column", () => {
+  it("pads each label to the column the shared helper defines", () => {
+    // Not a hardcoded 9: the column is `LABEL_COLUMN`, and the point of the
+    // assertion is that all five assumption lines in the product agree with it.
     const lines = [feeAssumption(input()), ilAssumption(input()), netAssumption(input())];
     for (const line of lines) {
-      // "Fee      ", "IL       ", "Net      " — nine characters before the text.
-      expect(line.slice(0, 9)).toMatch(/^(Fee|IL|Net) +$/);
+      expect(line.slice(0, LABEL_COLUMN)).toMatch(/^(Fee|IL|Net) +$/);
+      expect(line[LABEL_COLUMN]).not.toBe(" ");
     }
   });
 

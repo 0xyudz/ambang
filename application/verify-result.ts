@@ -17,7 +17,7 @@
  */
 import { simulate } from "../core/engine/simulate.js";
 import { digestWith } from "../core/hash/digest.js";
-import { snapshotHashPayload } from "../adapters/storage/snapshot-reader.js";
+import { snapshotHashPayload } from "../core/hash/snapshot-payload.js";
 import { buildReceipt } from "./build-receipt.js";
 import type { Receipt } from "./build-receipt.js";
 import type { Hasher } from "../core/hash/digest.js";

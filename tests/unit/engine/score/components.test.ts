@@ -206,6 +206,17 @@ describe("the component contract", () => {
     }
   });
 
+  it("carries the id of the thing it measured, so a bar cannot be labelled from its position", () => {
+    // The breakdown pairs four bars with four components. Pairing by array index
+    // would make the labels depend on the order of a list in another file, so a
+    // reordering would print "drawdown" next to the time-in-range score and no
+    // test would notice.
+    expect(scoreTimeInRange(1, TIME_WEIGHT).id).toBe("timeInRange");
+    expect(scoreFeeCoversCost(10, 5, FEE_WEIGHT).id).toBe("feeCoversCost");
+    expect(scoreDrawdown(0, DRAWDOWN_WEIGHT).id).toBe("drawdown");
+    expect(scoreCostRatio(1, 10, RATIO_WEIGHT).id).toBe("costRatio");
+  });
+
   it("marks only the null time-in-range case as missing", () => {
     const missing = [scoreTimeInRange(null, TIME_WEIGHT), ...cases];
 

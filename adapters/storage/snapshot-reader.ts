@@ -2,14 +2,12 @@
  * Reads a snapshot back and checks the one claim that makes it evidence.
  *
  * The snapshot format is only worth something if a stranger can take the file,
- * delete one field, hash the rest, and get the stored hash back. So that
- * operation is written down once, here, and both the builder and the verifier
- * use it: `snapshotHashPayload` defines **what the hash covers**.
- *
- * It lives in the reader rather than the writer because the reader is where the
- * definition is load-bearing. The writer attaches a hash; the reader is what
- * decides whether the attachment is honest, and a judge re-running verification
- * is doing the reader's job.
+ * delete one field, hash the rest, and get the stored hash back. That definition
+ * — `snapshotHashPayload`, **what the hash covers** — lives in
+ * `core/hash/snapshot-payload.ts` and is re-exported here so the reader's own
+ * callers did not have to move. It had to leave this file because this file
+ * imports `node:fs`, and the browser needs the same definition to verify a
+ * fetched snapshot before simulating it.
  *
  * Two deliberate choices:
  *
@@ -26,23 +24,17 @@ import { readFileSync } from "node:fs";
 import type { Snapshot } from "../../core/types/snapshot.js";
 import type { Hasher } from "../../core/hash/digest.js";
 import { digestWith } from "../../core/hash/digest.js";
+import { snapshotHashPayload } from "../../core/hash/snapshot-payload.js";
 import { snapshotFilePath } from "./snapshot-writer.js";
 
 /**
- * Everything the hash covers: the snapshot minus `canonicalHash`.
+ * Re-exported from `core/` so there is one definition of the payload, not two.
  *
- * Including `canonicalHash` would make the hash depend on itself, which no one
- * could ever satisfy. Excluding it is the entire reason this function exists
- * rather than two call sites each writing `const { canonicalHash, ...rest }`.
+ * The definition is load-bearing for the reader — it is what decides whether a
+ * stored hash is honest — which is why it is surfaced here rather than only
+ * imported. Nothing about the behaviour changed when it moved.
  */
-export function snapshotHashPayload(snapshot: Snapshot): Omit<Snapshot, "canonicalHash"> {
-  // `delete` on a shallow copy rather than rest destructuring: the rest form
-  // needs a throwaway binding for the dropped key, which reads as an unused
-  // variable and invites someone to "fix" it by keeping the field.
-  const payload: Record<string, unknown> = { ...snapshot };
-  delete payload.canonicalHash;
-  return payload as Omit<Snapshot, "canonicalHash">;
-}
+export { snapshotHashPayload };
 
 /**
  * Reads `{dataDir}/snapshots/{pool}/{date}.json` and validates its shape.

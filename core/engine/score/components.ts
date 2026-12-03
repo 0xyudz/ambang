@@ -21,10 +21,22 @@
  * to the UI layer; this module states what was measured, not how to phrase it.
  */
 
+/**
+ * Which of the four things a component measured.
+ *
+ * An `id` rather than a display label: the label is UI vocabulary and belongs to
+ * the UI, but *which component this is* is a fact about the score. Without it the
+ * breakdown has to pair bars to components by array position, and the only thing
+ * keeping that correct would be the order of a list in another file — so a
+ * reordering would silently label drawdown as time in range.
+ */
+export type ComponentId = "timeInRange" | "feeCoversCost" | "drawdown" | "costRatio";
+
 export type Component = {
+  readonly id: ComponentId;
   readonly points: number;
   readonly max: number;
-  /** What the component measured, in English. The UI owns the Indonesian surface. */
+  /** What the component measured, in English. The UI owns the surface wording. */
   readonly detail: string;
   /** True when the input was absent. The total must then be reported incomplete. */
   readonly isMissing: boolean;
@@ -41,13 +53,14 @@ export function scoreTimeInRange(timeInRange: number | null, weight: number): Co
   assertWeight(weight);
 
   if (timeInRange === null) {
-    return { points: 0, max: weight, detail: "no data", isMissing: true };
+    return { id: "timeInRange", points: 0, max: weight, detail: "no data", isMissing: true };
   }
 
   assertFinite(timeInRange, "timeInRange");
   const fraction = clamp01(timeInRange);
 
   return {
+    id: "timeInRange",
     points: fraction * weight,
     max: weight,
     detail: `time in range ${(fraction * 100).toFixed(2)}%`,
@@ -68,11 +81,18 @@ export function scoreFeeCoversCost(fee: number, costs: number, weight: number): 
   assertNonNegative(costs, "costs");
 
   if (costs === 0) {
-    return { points: weight, max: weight, detail: "no costs to cover", isMissing: false };
+    return {
+      id: "feeCoversCost",
+      points: weight,
+      max: weight,
+      detail: "no costs to cover",
+      isMissing: false,
+    };
   }
 
   if (fee >= costs) {
     return {
+      id: "feeCoversCost",
       points: weight,
       max: weight,
       detail: `fee ${fee.toFixed(2)} covers costs ${costs.toFixed(2)}`,
@@ -81,6 +101,7 @@ export function scoreFeeCoversCost(fee: number, costs: number, weight: number): 
   }
 
   return {
+    id: "feeCoversCost",
     points: (weight * fee) / costs,
     max: weight,
     detail: `fee covers ${((fee / costs) * 100).toFixed(2)}% of costs`,
@@ -104,6 +125,7 @@ export function scoreDrawdown(ilPct: number, weight: number): Component {
 
   if (ilPct >= 0) {
     return {
+      id: "drawdown",
       points: weight,
       max: weight,
       detail: `no impermanent loss (${(ilPct * 100).toFixed(2)}%)`,
@@ -113,6 +135,7 @@ export function scoreDrawdown(ilPct: number, weight: number): Component {
 
   if (ilPct <= -0.5) {
     return {
+      id: "drawdown",
       points: 0,
       max: weight,
       detail: `impermanent loss ${(ilPct * 100).toFixed(2)}%`,
@@ -121,6 +144,7 @@ export function scoreDrawdown(ilPct: number, weight: number): Component {
   }
 
   return {
+    id: "drawdown",
     points: weight * (1 + ilPct / 0.5),
     max: weight,
     detail: `impermanent loss ${(ilPct * 100).toFixed(2)}%`,
@@ -143,6 +167,7 @@ export function scoreCostRatio(cost: number, fee: number, weight: number): Compo
 
   if (fee === 0) {
     return {
+      id: "costRatio",
       points: 0,
       max: weight,
       detail: cost === 0 ? "nothing to compare" : "no fee to compare against",
@@ -154,6 +179,7 @@ export function scoreCostRatio(cost: number, fee: number, weight: number): Compo
 
   if (ratio >= 0.5) {
     return {
+      id: "costRatio",
       points: 0,
       max: weight,
       detail: `cost/fee ${(ratio * 100).toFixed(2)}%`,
@@ -162,6 +188,7 @@ export function scoreCostRatio(cost: number, fee: number, weight: number): Compo
   }
 
   return {
+    id: "costRatio",
     points: weight * (1 - ratio / 0.5),
     max: weight,
     detail: `cost/fee ${(ratio * 100).toFixed(2)}%`,

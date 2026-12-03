@@ -147,18 +147,21 @@ export function fieldDisplayBounds(name: FieldName): Clamp {
  * it is what makes this the same rule the engine applies rather than a copy of
  * it. `ClampError` is the expected rejection; anything else is a bug and is
  * re-thrown instead of being shown to the user as a typo.
+ *
+ * `convert` is passed in rather than read from the spec so a caller holding a
+ * value that is already in engine units can skip the conversion instead of
+ * round-tripping through the display unit. See `readFeeFraction`.
  */
-export function readField(name: FieldName, raw: string): FieldRead {
-  const spec = SPECS[name];
+function readSpec(spec: FieldSpec, raw: string, convert: (typed: number) => number): FieldRead {
   const trimmed = raw.trim();
   if (trimmed === "") return { value: null, error: `${spec.label} is required.` };
 
-  const display = Number(trimmed);
-  if (!Number.isFinite(display)) {
+  const typed = Number(trimmed);
+  if (!Number.isFinite(typed)) {
     return { value: null, error: `${spec.label} must be a number.` };
   }
 
-  const engineValue = spec.toEngine(display);
+  const engineValue = convert(typed);
   try {
     spec.clamp(engineValue, spec.bounds.min, spec.bounds.max);
   } catch (error) {
@@ -171,6 +174,33 @@ export function readField(name: FieldName, raw: string): FieldRead {
   return { value: engineValue, error: null };
 }
 
+export function readField(name: FieldName, raw: string): FieldRead {
+  const spec = SPECS[name];
+  return readSpec(spec, raw, spec.toEngine);
+}
+
+/**
+ * The fee tier read from a value that is **already a fraction**.
+ *
+ * `RunButton` sends `fee=0.0025` — the unit `SimParams` holds — so a link
+ * reproduces the run byte for byte. Passing that to `readField("feeTier", …)`
+ * would be a factor-of-100 error, not a rounding one: `readField` treats its input
+ * as percent and divides by 100, so `0.0025` would come back as `0.000025`.
+ *
+ * There is a second, smaller hazard behind the same door. Going through percent
+ * means multiplying by 100 and dividing back, and that round trip is not exact for
+ * every legal tier: `String(0.0007 * 100)` is `"0.06999999999999999"`, so 0.07%
+ * would return as `0.0006999999999999999`. A fee that moved in the last place
+ * hashes differently, and `scripts/verify.mjs` would tell a judge that a correct
+ * run did not match.
+ *
+ * The clamp and the message are still the field's own, so a URL cannot name a tier
+ * the form would have refused, and the rejection is stated in the unit the form
+ * labels it in.
+ */
+export function readFeeFraction(raw: string): FieldRead {
+  return readSpec(SPECS.feeTier, raw, identity);
+}
 export type BuildParamsInput = {
   readonly values: Readonly<Record<FieldName, number | null>>;
   readonly includeCosts: boolean;

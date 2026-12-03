@@ -1,0 +1,345 @@
+/* Result page styles. Tokens live in `tokens.css`, shell styles in `app.css`. */
+
+.result {
+  max-width: 860px;
+}
+
+.result h1 {
+  margin: 0 0 var(--space-4);
+  font-size: clamp(1.5rem, 3.5vw, 2.1rem);
+  letter-spacing: -0.03em;
+}
+
+.result-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+/* The verdict line: range on the left, band on the right. */
+.verdict__headline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: baseline;
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.verdict__range {
+  letter-spacing: -0.01em;
+}
+
+.verdict__arrow {
+  color: var(--text-faint);
+}
+
+.verdict__band {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+}
+
+.verdict__band--safe {
+  color: var(--accent);
+}
+
+.verdict__band--borderline {
+  color: var(--warning);
+}
+
+.verdict__band--out {
+  color: var(--danger);
+}
+
+.verdict__band--incomplete {
+  color: var(--text-muted);
+}
+
+.verdict__bounds {
+  margin: var(--space-2) 0 0;
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.verdict__range-note {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.verdict__risks {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+
+.verdict__risks--none {
+  color: var(--text-faint);
+}
+
+/* The figures: label and value on one line, the assumption beneath in mono. */
+.figures {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.figure__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.figure__label {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.figure__value {
+  font-size: 1.25rem;
+  font-weight: 600;
+  text-align: right;
+}
+
+.figure__missing {
+  color: var(--text-faint);
+  cursor: help;
+}
+
+/*
+ * The assumption line. Monospace and `pre-wrap` are both load-bearing: the label
+ * column is padded inside the string (`core/format/labelled-line.ts`), so a
+ * proportional font or collapsed whitespace would destroy the alignment that
+ * makes the five lines scannable as a block.
+ */
+.assumption {
+  margin: var(--space-1) 0 0;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The fee band, which is never shown as a single number. */
+.band {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+}
+
+.band__value {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.band__note {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.band--unavailable .band__note {
+  max-width: 42ch;
+  color: var(--warning);
+  text-align: right;
+}
+
+/* The health breakdown: four bars, each with its points and its scale. */
+.health {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.health__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: baseline;
+}
+
+.health__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.health__total {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.health__total--muted {
+  color: var(--text-muted);
+}
+
+.health__max {
+  color: var(--text-faint);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.health__verdict {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.health__bars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.health-bar__row {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.health-bar__label {
+  font-size: 0.9rem;
+}
+
+.health-bar__points {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.health-bar__track {
+  height: 6px;
+  margin-top: var(--space-1);
+  border-radius: 999px;
+  background: var(--surface-raised);
+  overflow: hidden;
+}
+
+.health-bar__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent-strong);
+}
+
+.health-bar[data-missing="true"] .health-bar__fill {
+  background: var(--border-strong);
+}
+
+.health-bar__detail {
+  margin: var(--space-1) 0 0;
+  color: var(--text-faint);
+  font-size: 0.78rem;
+}
+
+.health__disclosure {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: 0.78rem;
+  font-style: italic;
+}
+
+/* The receipt footer: hash, file, command. */
+.receipt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.receipt__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.receipt__label {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.receipt__hash {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--accent);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.receipt__command {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.receipt__copy {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.receipt__copy:hover,
+.receipt__hash:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.receipt__note {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: 0.78rem;
+}
+
+.result-card__blocked {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px dashed var(--warning);
+  border-radius: var(--radius-md);
+  color: var(--warning);
+}
+
+@media (max-width: 640px) {
+  .result-card {
+    padding: var(--space-4);
+  }
+
+  .verdict__bounds {
+    font-size: 1.3rem;
+  }
+}

@@ -16,18 +16,60 @@
  * a percentage. So `api` is a source the product supports and, in practice, will
  * almost never see. When the source is weaker, the line has to say so — a fee the
  * user typed must never read as if Coingecko measured it.
+ *
+ * ## `feeBand` is the fee band, and it is not the TVL band
+ *
+ * This input used to be called `tvlBand` and was fed `Summary.fee.tvlAssumed`.
+ * That is a different thing with the same shape, and the two are ordered in
+ * **opposite directions**: `tvlAssumed.low` is the high-TVL assumption, because a
+ * larger TVL means a smaller share and therefore a smaller fee. Handing one to a
+ * function that expects the other produced
+ * `[11173054.66, 5586527.33, 2793263.66]`, which the ordering guard rejected — a
+ * guard that only fired once real simulation output was wired in, because the
+ * unit tests had used three hand-typed ascending numbers.
+ *
+ * So the parameter is the **fee band in USD**: `Summary.fee.low/mid/high`, which
+ * `computeFeeBandSeries` sorts ascending by construction. `FeeBand.tvlAssumed`
+ * stays where it belongs, in the methodology page, where its inversion is the
+ * point being explained.
  */
 import type { FeeTier } from "../types/pool-meta.js";
 import { FEE_SOURCE_CLAIM } from "./fee-source.js";
+import { labelledLine } from "./labelled-line.js";
 import { formatPct, formatPctPoints } from "./pct.js";
+import { assertPrice } from "./price-bounds.js";
 import { formatUsd, formatUsdWhole } from "./usd.js";
+
+/** Three fee values in USD, ordered low to high. Never one number. */
+export type FeeBandInput = {
+  readonly low: number;
+  readonly mid: number;
+  readonly high: number;
+};
 
 export type AssumptionInput = {
   readonly feeTier: FeeTier;
-  readonly tvlBand: { readonly low: number; readonly mid: number; readonly high: number };
+  readonly feeBand: FeeBandInput;
+  /**
+   * The price the position was entered at.
+   *
+   * The IL line needs it, because an IL figure without the price it was measured
+   * from is not checkable: the same `-$180` means different things from an entry
+   * of $72 and an entry of $104.
+   */
+  readonly entryPrice: number;
   readonly model: "cp" | "clmm";
   readonly isConservative: boolean;
   readonly slippagePct: number;
+  /**
+   * Whether the cost terms were folded into `netUsd`.
+   *
+   * The net figure changes meaning with this flag and the assumption line is the
+   * only place that can say so. A cost-free net presented as a real one is the
+   * single most misleading number this product could print, so the flag is part
+   * of the input rather than something the caller is trusted to remember.
+   */
+  readonly costsIncluded: boolean;
   readonly entryCost: number;
   readonly exitCost: number;
   readonly rebalanceCount: number;
@@ -56,29 +98,29 @@ const MODEL_LABEL: Readonly<Record<AssumptionInput["model"], string>> = {
  * already say the number is unmeasured — otherwise the line says it twice.
  */
 export function feeAssumption(input: AssumptionInput): string {
-  assertTvlBand(input.tvlBand);
+  assertFeeBand(input.feeBand);
 
   const fee = formatPct(input.feeTier.value);
   const source = SOURCE_LABEL[input.feeTier.source];
-  const band = `band ${formatUsdWhole(input.tvlBand.low)}\u2013${formatUsdWhole(input.tvlBand.high)}`;
+  const band = `band ${formatUsdWhole(input.feeBand.low)}\u2013${formatUsdWhole(input.feeBand.high)}`;
 
   const parts = [`fee tier ${fee} \u2014 ${source}`, "TVL assumed constant", band];
   if (input.feeTier.source === "user") {
     parts.push("estimate, not from the API");
   }
 
-  return `Fee      ${parts.join(" \u00b7 ")}`;
+  return labelledLine("Fee", parts.join(" \u00b7 "));
 }
 
-/** States the model, because an IL figure without a model is not a figure. */
+/** States the model and the entry price, because an IL figure without either is not a figure. */
 export function ilAssumption(input: AssumptionInput): string {
-  assertTvlBand(input.tvlBand);
+  assertFeeBand(input.feeBand);
+  assertPrice(input.entryPrice, "entry price");
 
-  const entry = formatUsd(input.tvlBand.mid);
-  const parts = [MODEL_LABEL[input.model], `entry ${entry}`];
+  const parts = [MODEL_LABEL[input.model], `entry ${formatUsd(input.entryPrice)}`];
   if (input.isConservative) parts.push("conservative estimate");
 
-  return `IL       ${parts.join(" \u00b7 ")}`;
+  return labelledLine("IL", parts.join(" \u00b7 "));
 }
 
 /**
@@ -88,34 +130,46 @@ export function ilAssumption(input: AssumptionInput): string {
  * with costs silently removed is the single most misleading number this product
  * could show, so the line says what was charged and how many rebalances it
  * assumes.
+ *
+ * When `costsIncluded` is false the line must **not** say "including": the costs
+ * were computed and are reported beside the figure, but `netUsd` does not contain
+ * them. Saying otherwise would describe a different number than the one on
+ * screen, and the difference is the whole reason the toggle exists.
  */
 export function netAssumption(input: AssumptionInput): string {
-  assertTvlBand(input.tvlBand);
+  assertFeeBand(input.feeBand);
 
   const total = input.entryCost + input.exitCost;
-  const costs = `including entry/exit cost ${formatUsd(total)}`;
+  const costs = input.costsIncluded
+    ? `including entry/exit cost ${formatUsd(total)}`
+    : `excluding entry/exit cost ${formatUsd(total)}`;
   const rebalances = `${input.rebalanceCount} rebalance`;
   const slippage = `slippage ${formatPctPoints(input.slippagePct)}`;
 
-  return `Net      ${[costs, rebalances, slippage].join(" \u00b7 ")}`;
+  return labelledLine("Net", [costs, rebalances, slippage].join(" \u00b7 "));
 }
 
 /**
- * A fee assumption without a TVL band is a single number presented as if it were
+ * A fee figure without its band is a single number presented as if it were
  * exact. The band is the whole point of the fee line, so its absence is a bug to
  * surface, not a case to degrade gracefully.
+ *
+ * The ordering check is not decoration. It is what caught `tvlAssumed` being
+ * passed in as a fee band: the values were finite, plausible and in the wrong
+ * order, and no rendering test would have noticed until a user saw
+ * `band $11,173,055–$2,793,264`.
  */
-function assertTvlBand(band: AssumptionInput["tvlBand"]): void {
+function assertFeeBand(band: FeeBandInput): void {
   const values = [band.low, band.mid, band.high];
   if (values.some((value) => !Number.isFinite(value))) {
     throw new RangeError(
-      "assumption: the TVL band must be three finite numbers. " +
+      "assumption: the fee band must be three finite numbers. " +
         "A fee shown without its band claims a precision the data does not have.",
     );
   }
   if (band.low > band.mid || band.mid > band.high) {
     throw new RangeError(
-      `assumption: the TVL band must be ordered low <= mid <= high, got ` +
+      `assumption: the fee band must be ordered low <= mid <= high, got ` +
         `[${band.low}, ${band.mid}, ${band.high}].`,
     );
   }
