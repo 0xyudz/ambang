@@ -29,5 +29,5 @@ export const BUILD_FACTS: BuildFacts = {
   clampFunctions: 6,
   layers: 4,
   coreModules: 50,
-  testFiles: 123,
+  testFiles: 126,
 };

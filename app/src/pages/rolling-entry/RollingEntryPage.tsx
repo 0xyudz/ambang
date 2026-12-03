@@ -26,18 +26,15 @@
  * evidence.
  */
 import { RollingCard } from "./RollingCard.js";
-import { defaultPosition } from "../position/position-defaults.js";
-import { parsePositionQuery } from "../position/position-link.js";
-import { usePositionSnapshot } from "../position/usePositionSnapshot.js";
+import { lookupForRef } from "../position/catalogue-lookup.js";
+import { parsePositionQuery, requestRef } from "../position/position-link.js";
+import { positionParams } from "../position/position-params.js";
+import { useSnapshotLookup } from "../position/useSnapshotLookup.js";
 import { APP_CONFIG } from "../../state/app-config.js";
-import { resultParams } from "../result/result-params.js";
-import type { SimulationRequest } from "../result/result-params.js";
-import type { SimParams } from "../../../../core/types/sim-params.js";
-import type { Snapshot } from "../../../../core/types/snapshot.js";
 
 export function RollingEntryPage({ query }: { readonly query: string }) {
   const parsed = parsePositionQuery(query);
-  const load = usePositionSnapshot(parsed.ok ? parsed.request : null);
+  const load = useSnapshotLookup(lookupForRef(parsed.ok ? requestRef(parsed.request) : null));
 
   if (!parsed.ok) return <Blocked message={parsed.reason} />;
   if (load.status === "loading") {
@@ -49,7 +46,7 @@ export function RollingEntryPage({ query }: { readonly query: string }) {
   }
   if (load.status === "error") return <Blocked message={load.message} />;
 
-  const params = paramsFor(load.snapshot, parsed.request);
+  const params = positionParams(load.snapshot, parsed.request);
   if (params === null) {
     return (
       <Blocked message="This pool has no known fee tier, so the distribution cannot be built. Size the position first and type one in." />
@@ -67,18 +64,6 @@ export function RollingEntryPage({ query }: { readonly query: string }) {
       />
     </Shell>
   );
-}
-
-/**
- * The parameters to run: the link's own, or the product's defaults.
- *
- * Both paths end in `buildParams`, so the gas price and the manual-deposit fraction
- * are decided once. The difference is only where the four typed values come from.
- */
-function paramsFor(snapshot: Snapshot, request: SimulationRequest | null): SimParams | null {
-  if (request === null) return defaultPosition(snapshot);
-
-  return resultParams(request, snapshot.pool.type);
 }
 
 function Shell({ children }: { readonly children: React.ReactNode }) {

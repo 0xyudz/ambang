@@ -1,46 +1,18 @@
-import { ConfiguratorForm } from "./ConfiguratorForm.js";
-import { formKey } from "./form-key.js";
-import { useSnapshotForPool } from "./useSnapshotForPool.js";
+import { ConfiguratorScreen } from "./ConfiguratorScreen.js";
+import { lookupForPool } from "../position/catalogue-lookup.js";
+import { useSnapshotLookup } from "../position/useSnapshotLookup.js";
 
 /**
  * The route shell for `#/size?pool=...`.
  *
- * Its only job is to turn three load states into three screens. The form itself
- * lives in `ConfiguratorForm.tsx`, because a component that both fetches and
- * renders the whole form is a component that cannot be rendered in a test without
- * a network stub.
+ * Its only job is to load a snapshot and hand it to `ConfiguratorScreen`. The split
+ * is not ceremony: `useSnapshotLookup` is a hook, so a page that rendered its own
+ * states could only be tested by stubbing `fetch` and waiting for a second render
+ * pass, and the state that needs pinning — "a ready load renders a form" — would be
+ * the hardest one to reach.
  */
 export function ConfiguratorPage({ pool }: { readonly pool: string | null }) {
-  const load = useSnapshotForPool(pool);
+  const load = useSnapshotLookup(lookupForPool(pool));
 
-  if (pool === null) {
-    return (
-      <section className="configurator">
-        <h1>Size the position</h1>
-        <p className="state">
-          Pick a pool first on the <a href="#/pools">Find Pool</a> screen.
-        </p>
-      </section>
-    );
-  }
-
-  if (load.status === "loading") {
-    return (
-      <section className="configurator">
-        <h1>Size the position</h1>
-        <p className="state">Loading the snapshot…</p>
-      </section>
-    );
-  }
-
-  if (load.status === "error") {
-    return (
-      <section className="configurator">
-        <h1>Size the position</h1>
-        <p className="state state--error">Could not load the snapshot: {load.message}</p>
-      </section>
-    );
-  }
-
-  return <ConfiguratorForm key={formKey(pool, load.snapshot)} snapshot={load.snapshot} pool={pool} />;
+  return <ConfiguratorScreen load={load} />;
 }

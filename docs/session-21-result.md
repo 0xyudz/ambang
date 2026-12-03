@@ -175,18 +175,27 @@ reader, the use cases, the browser and the verifier.
 
 ## The link's date, not the newest snapshot
 
-The configurator's `useSnapshotForPool` loads the **newest** snapshot for a pool,
-which is right for configuring today's decision and wrong for a result link: the
-receipt records a `date`, and running a newer file would produce a card that is
-correct about a question nobody asked. `useSnapshotAt` takes the pair the link
-names, and `resultLocation` turns a parsed link into that pair — or `null` for an
-unparseable one, so the page never invents a date.
+A result link that names a pool and a date is evidence: the receipt records both,
+and running a newer file would produce a card that is correct about a question nobody
+asked. So an exact pair is loaded exactly and never widened — `lookupForRef` turns it
+into an `exact` lookup, and the loader does not consult the index at all.
+
+A link that names *nothing* is a different state. The nav links to `#/result` with an
+empty query, and that means "the newest snapshot at the product's default position",
+which is what `#/curve` and `#/rolling` had always done.
+
+**Session 26 correction.** The first version of this screen refused the bare route
+outright, so clicking `Result` in the main nav rendered "This link does not name a
+pool and a snapshot date" — a sentence about a link nobody wrote. `#/size` had the
+same defect in its own words. Both now fall back through one shared rule; see
+`app/src/pages/position/catalogue-lookup.ts` and the session 26 note.
 
 ## Files
 
 | File | Claim |
 |---|---|
-| `ResultPage.tsx` | Route shell: parse, load the named snapshot, build params, run |
+| `ResultPage.tsx` | Route shell: parse the link, load what it means |
+| `ResultScreen.tsx` | The states, as a pure function of the load |
 | `ResultCard.tsx` | Layout; withholds figures when an assumption cannot be built |
 | `RangeVerdict.tsx` | The verdict, the bounds, the centring note, the risks |
 | `result-figures.ts` | The seven figures as data, each with a required assumption |
@@ -197,7 +206,7 @@ unparseable one, so the page never invents a date.
 | `ReceiptFooter.tsx` | Short hash, full hash, download, verify command |
 | `result-params.ts` | The URL contract: writer and reader in one file |
 | `useRunSimulation.ts` | The evidence chain: fetch, verify, simulate, receipt |
-| `useSnapshotAt.ts` | The link's pool **and date** |
+| `position/useSnapshotLookup.ts` | Which file to load, for all four screens |
 
 Supporting `core/` modules: `core/format/assumption-lines.ts` (the union, the fee
 provenance chain, slippage re-derived by calling the engine's own function),
@@ -246,7 +255,7 @@ leftover `__bk` files. Every case kills at least one test.
 | `resultQuery` renames a key the reader expects | `result-params.ts` | **2** |
 | `BandDisplay` treats a one-value band as usable | `BandDisplay.tsx` | **1** |
 | `labelledLine` column changed to 8 | `core/format/labelled-line.ts` | **6** |
-| `resultLocation` drops the link's date | `result-params.ts` | **1** |
+| `requestRef` drops the link's date | `position-link.ts` | **2** |
 
 ## Browser check — `vite preview`, production bundle
 
@@ -289,6 +298,12 @@ Dead ends, each naming the thing the user can fix:
 | no `date` | `This link does not name a pool and a snapshot date. Pick a pool on the Find Pool screen and size the position again.` |
 | `width=100` | `The link's width is not usable. Width must be between 1% and 99%.` |
 | unknown pool | `Snapshot NoSuchPool…/2026-12-02 is not available (HTTP 404).` |
+
+A **bare** `#/result` is not a dead end. It is the nav's own href, and it renders the
+newest snapshot at the product's default position — the same fallback `#/curve` and
+`#/rolling` use, through the same `lookupForRef` rule. The refusal above is for a link
+that *names* something unusable, which is a different state. (This was a real bug:
+until session 26 the nav's `#/result` and `#/size` both rendered an empty state.)
 
 The receipt footer's hash toggle expands `sha256:161e…` to the full 64-character
 digest, and the download button produces `<resultId>.json` — the exact filename the

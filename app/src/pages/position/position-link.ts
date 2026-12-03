@@ -23,6 +23,7 @@
  */
 import { parseResultQuery, resultQuery } from "../result/result-params.js";
 import type { SimulationRequest } from "../result/result-params.js";
+import type { SnapshotRef } from "./catalogue-lookup.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
 
 export type PositionLink =
@@ -37,6 +38,20 @@ export function parsePositionQuery(query: string): PositionLink {
   if (!parsed.ok) return parsed;
 
   return { ok: true, request: parsed.request };
+}
+
+/**
+ * The pair a position request names, or `null` when it names none.
+ *
+ * `parsePositionQuery` answers `request: null` for a blank query — the nav's own
+ * href — and every screen that loads a snapshot needs that as a `SnapshotRef`. It
+ * is written here rather than in each page because three pages need it, and the
+ * distinction it preserves is the one the bug turned on: "names nothing" is not
+ * "names something unusable".
+ */
+export function requestRef(request: SimulationRequest | null): SnapshotRef | null {
+  if (request === null) return null;
+  return { pool: request.pool, date: request.date };
 }
 
 /**

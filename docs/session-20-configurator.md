@@ -29,7 +29,7 @@ without running the engine sixty times a second.
 | `app/src/pages/configurator/CostToggle.tsx` | 25 | include costs, or do not |
 | `app/src/pages/configurator/RunButton.tsx` | 51 | the link, or the reason there is none |
 | `app/src/pages/configurator/useSimulationParams.ts` | 100 | raw string state, validation, first blocker |
-| `app/src/pages/configurator/useSnapshotForPool.ts` | 38 | one snapshot, as a load state |
+| `app/src/pages/position/useSnapshotLookup.ts` | 88 | one snapshot, as a load state (shared by four screens) |
 | `app/src/pages/configurator/param-fields.ts` | 119 | field specs, bounds, `SimParams` assembly |
 | `app/src/pages/configurator/bounds-preview.ts` | 88 | `previewBounds`, `lookbackOptions`, the 99 cap |
 | `app/src/pages/configurator/width-context.ts` | 41 | the measured time-in-range line |
@@ -198,7 +198,8 @@ way in would pass all of them — both sides would be wrong together.
 ## Deviations from the contract
 
 1. **Sixteen files, not six.** `param-fields.ts`, `bounds-preview.ts`,
-   `width-context.ts`, `useSnapshotForPool.ts`, `RunButton.tsx`, `CostToggle.tsx`,
+   `width-context.ts`, `useSnapshotLookup.ts` (originally `useSnapshotForPool.ts`),
+   `RunButton.tsx`, `CostToggle.tsx`,
    `FeeTierField.tsx` and `configurator.css` are additions; `parse-config.ts` /
    `load-config.ts` were split so the browser can validate config without `node:fs`.
 2. **The contract's Indonesian error string became an English one.** It now reads

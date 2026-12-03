@@ -2,10 +2,10 @@ import { describe, it, expect } from "vitest";
 
 import {
   parseResultQuery,
-  resultLocation,
   resultParams,
   resultQuery,
 } from "../../../../app/src/pages/result/result-params.js";
+import { requestRef } from "../../../../app/src/pages/position/position-link.js";
 import { readFeeFraction } from "../../../../app/src/pages/configurator/param-fields.js";
 
 /**
@@ -240,33 +240,27 @@ describe("resultQuery", () => {
   });
 });
 
-describe("resultLocation", () => {
-  it("returns the pool and the date the link names", () => {
-    expect(resultLocation(parseResultQuery(queryOf()))).toEqual({ pool: POOL, date: DATE });
-  });
-
-  it("returns the link's date, never a newer one", () => {
-    // The configurator loads the newest snapshot for a pool, which is right for
-    // configuring today's decision and wrong here: the receipt records a date, and
-    // running a newer file would print a hash for a question nobody asked. This is
-    // the regression the hook exists to prevent, so it is pinned as a value.
+describe("the pair a result link names", () => {
+  it("is the link's own pool and date, never a newer one", () => {
+    // Running a newer file would print a hash for a question nobody asked. The
+    // receipt records both as locators, so the pair has to survive intact.
     const parsed = parseResultQuery(queryOf({ date: "2026-01-15" }));
-    const location = resultLocation(parsed);
 
-    expect(location?.date).toBe("2026-01-15");
-    expect(location?.date).not.toBe("2026-12-02");
+    if (!parsed.ok) throw new Error(parsed.reason);
+    expect(requestRef(parsed.request)).toEqual({ pool: POOL, date: "2026-01-15" });
+    expect(requestRef(parsed.request)?.date).not.toBe(DATE);
   });
 
   it("keeps the pool address byte-identical, since the hash covers it", () => {
     const parsed = parseResultQuery(queryOf());
-    expect(resultLocation(parsed)?.pool).toBe(POOL);
+
+    if (!parsed.ok) throw new Error(parsed.reason);
+    expect(requestRef(parsed.request)?.pool).toBe(POOL);
   });
 
-  it("returns null for a link that cannot be parsed, rather than inventing a date", () => {
-    // A hook cannot be called conditionally, so the page passes `null` here and
-    // renders the rejection. A fallback date would fetch a file the link never
-    // mentioned.
-    expect(resultLocation(parseResultQuery(queryOf({ date: "" })))).toBeNull();
-    expect(resultLocation(parseResultQuery(queryOf({ width: "100" })))).toBeNull();
+  it("is null for a link that names no position, rather than an invented date", () => {
+    // `null` is `parsePositionQuery`'s "the nav's own href". It must not be
+    // confused with a refusal: the pages fall back to the newest snapshot.
+    expect(requestRef(null)).toBeNull();
   });
 });

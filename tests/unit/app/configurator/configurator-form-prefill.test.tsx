@@ -56,7 +56,7 @@ function snapshot(overrides: {
 }
 
 function render(snap: Snapshot): string {
-  return renderToStaticMarkup(<ConfiguratorForm snapshot={snap} pool={POOL} />);
+  return renderToStaticMarkup(<ConfiguratorForm snapshot={snap} pool={POOL} date="2026-12-02" />);
 }
 
 /** The `value` attribute of the fee input, as the browser would receive it. */

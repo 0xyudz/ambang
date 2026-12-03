@@ -215,6 +215,10 @@ A missing value renders as `—` with a reason. Never `0`.
 `#/result`, `#/curve` and `#/rolling` all carry the same seven parameters in the URL,
 so a result is linkable and the chart you open from it describes the same position.
 
+A bare route — the nav's own href — opens the newest committed snapshot at the
+product's default position, and the screen prints which pool and date it chose. Only a
+link that *names* something unusable is refused, and the refusal names the query key.
+
 ---
 
 ## Verification gates

@@ -137,26 +137,6 @@ export function resultParams(
   });
 }
 
-/** The file a result link names: one pool, one date, no fallback. */
-export type SnapshotRef = { readonly pool: string; readonly date: string };
-
-/**
- * The snapshot a link asks for — which is a pair, not "the newest one for this pool".
- *
- * This exists because the configurator's hook answers a different question. It
- * loads the **newest** snapshot, which is right for configuring today's decision
- * and wrong for a result link: the receipt records a `date`, and running a newer
- * file would produce a card that is correct about a question nobody asked, with a
- * hash that does not match the date it claims.
- *
- * Returning `null` for an unparseable link keeps the caller from having to invent
- * a date, and the page never renders a result from it.
- */
-export function resultLocation(parsed: ParsedQuery): SnapshotRef | null {
-  if (!parsed.ok) return null;
-  return { pool: parsed.request.pool, date: parsed.request.date };
-}
-
 type Located =
   | { readonly ok: true; readonly pool: string; readonly date: string }
   | { readonly ok: false; readonly reason: string };

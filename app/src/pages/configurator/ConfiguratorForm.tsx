@@ -27,9 +27,12 @@ const DEFAULT_LOOKBACK_DAYS = 90;
 export function ConfiguratorForm({
   snapshot,
   pool,
+  date,
 }: {
   readonly snapshot: Snapshot;
   readonly pool: string;
+  /** `YYYY-MM-DD`, resolved by the loader. Never re-derived from `fetchedAt`. */
+  readonly date: string;
 }) {
   const candles = snapshot.series.day;
   const form = useSimulationParams({
@@ -41,22 +44,21 @@ export function ConfiguratorForm({
 
   return (
     <section className="configurator">
-      <Header snapshot={snapshot} />
+      <Header snapshot={snapshot} date={date} />
       <div className="configurator__grid">
         <InputColumn form={form} candles={candles} tvlUsd={readTvl(snapshot)} />
-        <PreviewColumn form={form} candles={candles} pool={pool} snapshot={snapshot} />
+        <PreviewColumn form={form} candles={candles} pool={pool} date={date} />
       </div>
     </section>
   );
 }
 
-function Header({ snapshot }: { readonly snapshot: Snapshot }) {
+function Header({ snapshot, date }: { readonly snapshot: Snapshot; readonly date: string }) {
   return (
     <header className="configurator__header">
       <h1>Size the position</h1>
       <p>
-        {snapshot.pool.name} · {snapshot.pool.dex ?? "unknown DEX"} · snapshot{" "}
-        {snapshot.fetchedAt.slice(0, 10)}
+        {snapshot.pool.name} · {snapshot.pool.dex ?? "unknown DEX"} · snapshot {date}
       </p>
     </header>
   );
@@ -105,20 +107,15 @@ function PreviewColumn({
   form,
   candles,
   pool,
-  snapshot,
-}: ColumnProps & { readonly pool: string; readonly snapshot: Snapshot }) {
+  date,
+}: ColumnProps & { readonly pool: string; readonly date: string }) {
   const widthPct = Number(form.fields.widthPct.raw);
 
   return (
     <div className="configurator__preview">
       <h2>Absolute bounds</h2>
       <BoundsPreview preview={previewBounds(candles, widthPct, lookbackOf(form))} />
-      <RunButton
-        params={form.params}
-        blocker={form.blocker}
-        pool={pool}
-        date={snapshot.fetchedAt.slice(0, 10)}
-      />
+      <RunButton params={form.params} blocker={form.blocker} pool={pool} date={date} />
     </div>
   );
 }
