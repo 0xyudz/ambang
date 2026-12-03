@@ -3,6 +3,7 @@
   "feeTier": {
     "dexDefaults": {
       "raydium": 0.0025,
+      "raydium-clmm": 0.0025,
       "orca": 0.003,
       "meteora": 0.003,
       "pumpswap": 0.0025

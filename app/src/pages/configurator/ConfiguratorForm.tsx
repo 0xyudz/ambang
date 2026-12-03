@@ -1,3 +1,4 @@
+import { prefillFeeTier } from "../../state/fee-prefill.js";
 import { BoundsPreview } from "./BoundsPreview.js";
 import { CostToggle } from "./CostToggle.js";
 import { FeeTierField } from "./FeeTierField.js";
@@ -33,7 +34,7 @@ export function ConfiguratorForm({
   const candles = snapshot.series.day;
   const form = useSimulationParams({
     poolType: snapshot.pool.type,
-    feeTier: snapshot.pool.feeTier,
+    feeTier: prefillFeeTier(snapshot),
     defaultLookbackDays: Math.min(DEFAULT_LOOKBACK_DAYS, candles.length),
     defaultSizeUsd: DEFAULT_SIZE_USD,
   });

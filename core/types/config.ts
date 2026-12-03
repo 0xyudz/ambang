@@ -13,7 +13,22 @@ export type Clamp = {
 };
 
 export type FeeTierConfig = {
-  /** Documented DEX defaults, not live values. See docs/methodology.md. */
+  /**
+   * One commonly-used tier per DEX id, as a **starting point** for the user, never
+   * a claim about a specific pool.
+   *
+   * It cannot be a claim about a pool, and that is a documented fact rather than a
+   * limitation of this table: Raydium CLMM publishes four tiers (0.01%, 0.05%,
+   * 0.25%, 1%) bound to an `AmmConfig` chosen at pool creation, Orca publishes
+   * tiers from 0.01% to 2% and states that each tier for a pair is a *separate
+   * pool*, and PancakeSwap v3 on Solana lists seventeen. So "the DEX default" does
+   * not exist, and the UI says "a typical tier for this venue, not your pool's
+   * tier" instead. See `core/format/fee-source.ts` and `docs/methodology.md`.
+   *
+   * Keys are Coingecko DEX ids, which are not the same namespace as a venue's
+   * brand name: `raydium` is the constant-product venue and `raydium-clmm` the
+   * concentrated one, so both need an entry.
+   */
   readonly dexDefaults: Readonly<Record<string, number>>;
   readonly min: number;
   readonly max: number;

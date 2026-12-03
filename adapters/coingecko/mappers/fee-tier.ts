@@ -5,6 +5,11 @@
  *   2. a caller-supplied override                             -> source "user"
  *   3. `config.feeTier.dexDefaults[dex]`                      -> source "dex-default"
  *
+ * Step 3 is delegated to `core/fee/typical-tier.ts`, which the browser also calls
+ * at read time to pre-fill the form. A snapshot records what the API said — `null`
+ * for every Solana pool sampled — and that `null` is hashed evidence, so the
+ * pre-fill cannot be baked into the file. One definition, used at both ends.
+ *
  * ## Why the override comes before the DEX default
  *
  * The brief describes the chain as api -> dex-default -> override, and in the
@@ -34,6 +39,7 @@
  * engine wants a **fraction** (`0.0025`). Converting anywhere else means two
  * places know the unit, and one of them will eventually be wrong.
  */
+import { typicalTier } from "../../../core/fee/typical-tier.js";
 import type { FeeTier } from "../../../core/types/pool-meta.js";
 
 export type FeeTierConfigLike = {
@@ -61,10 +67,7 @@ export function resolveFeeTier(input: ResolveFeeTierInput): FeeTier | null {
   const fromOverride = readOverride(input.override);
   if (fromOverride !== null) return { value: fromOverride, source: "user" };
 
-  const fromDex = input.dex === null ? null : readDexDefault(input.config, input.dex);
-  if (fromDex !== null) return { value: fromDex, source: "dex-default" };
-
-  return null;
+  return typicalTier(input.dex, input.config);
 }
 
 /**
@@ -83,12 +86,6 @@ function readApiFee(raw: unknown): number | null {
   if (percentage < 0) return null;
 
   return percentage / 100;
-}
-
-function readDexDefault(config: FeeTierConfigLike, dex: string): number | null {
-  const value = config.dexDefaults[dex];
-  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) return null;
-  return value;
 }
 
 /** The override is already a fraction, because it is a parameter the user typed. */

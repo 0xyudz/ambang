@@ -18,6 +18,7 @@
  * user typed must never read as if Coingecko measured it.
  */
 import type { FeeTier } from "../types/pool-meta.js";
+import { FEE_SOURCE_CLAIM } from "./fee-source.js";
 import { formatPct, formatPctPoints } from "./pct.js";
 import { formatUsd, formatUsdWhole } from "./usd.js";
 
@@ -32,12 +33,11 @@ export type AssumptionInput = {
   readonly rebalanceCount: number;
 };
 
-/** How each provenance is described. There are exactly three sources. */
-const SOURCE_LABEL: Readonly<Record<FeeTier["source"], string>> = {
-  api: "from the API",
-  "dex-default": "from the DEX default",
-  user: "from your input",
-};
+/**
+ * How each provenance is described. There are exactly three sources, and the
+ * wording lives in `fee-source.ts` so the three places that print it agree.
+ */
+const SOURCE_LABEL = FEE_SOURCE_CLAIM;
 
 const MODEL_LABEL: Readonly<Record<AssumptionInput["model"], string>> = {
   cp: "CP model",
@@ -48,6 +48,12 @@ const MODEL_LABEL: Readonly<Record<AssumptionInput["model"], string>> = {
  * `feeTier.value` is a fraction (0.0025 means 0.25%), so it is formatted with
  * `formatPct`, not `formatPctPoints`. Passing a fraction to the points function
  * would print `0.00%` and nobody would notice.
+ *
+ * The source clause is joined with an em dash rather than a space, because the
+ * `dex-default` clause is a full phrase ("a typical tier for this venue, not your
+ * pool's tier") and a space would read as though the figure were part of it. The
+ * trailing "estimate, not from the API" is added only when the clause does not
+ * already say the number is unmeasured — otherwise the line says it twice.
  */
 export function feeAssumption(input: AssumptionInput): string {
   assertTvlBand(input.tvlBand);
@@ -56,8 +62,8 @@ export function feeAssumption(input: AssumptionInput): string {
   const source = SOURCE_LABEL[input.feeTier.source];
   const band = `band ${formatUsdWhole(input.tvlBand.low)}\u2013${formatUsdWhole(input.tvlBand.high)}`;
 
-  const parts = [`fee tier ${fee} ${source}`, "TVL assumed constant", band];
-  if (input.feeTier.source !== "api") {
+  const parts = [`fee tier ${fee} \u2014 ${source}`, "TVL assumed constant", band];
+  if (input.feeTier.source === "user") {
     parts.push("estimate, not from the API");
   }
 

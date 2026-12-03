@@ -28,6 +28,17 @@ describe("parseConfig accepts the shipped config", () => {
     expect(config.feeTier.dexDefaults.orca).toBe(0.003);
   });
 
+  it("keys the fee table by Coingecko DEX id, so both Raydium venues resolve", () => {
+    // `raydium` is the constant-product venue and `raydium-clmm` the concentrated
+    // one; the API reports the latter for the tracked SOL/USDC pool. A table with
+    // only the brand name left that pool with no fee at all — measured in session
+    // 19, where 2 of 3 pools rendered `fee tier —`.
+    const { dexDefaults } = parseConfig(VALID()).feeTier;
+
+    expect(dexDefaults["raydium-clmm"]).toBe(0.0025);
+    expect(dexDefaults.raydium).toBe(0.0025);
+  });
+
   it("parses the solana section", () => {
     const config = parseConfig(VALID());
     expect(config.solana.memoPrefix).toBe("ambang:v1");

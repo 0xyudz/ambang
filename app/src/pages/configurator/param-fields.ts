@@ -17,8 +17,7 @@
  * in the field spec (`toEngine`) so it happens once, at the boundary, and the
  * message states the limit in the same unit the user is typing in.
  */
-import rawConfig from "../../../../config/config.json";
-import { parseConfig } from "../../../../config/parse-config.js";
+import { APP_CONFIG } from "../../state/app-config.js";
 import {
   ClampError,
   clampFeeTier,
@@ -34,12 +33,11 @@ import type { PoolType } from "../../../../core/types/pool-meta.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
 
 /**
- * The shipped configuration, parsed in the browser by the same validator the
- * scripts use. It is bundled rather than fetched: it holds no secret, and a form
- * that could not render its own limits because a request failed would be worse
- * than one whose limits arrived with the bundle.
+ * The shipped configuration is imported from `state/app-config.ts`, which parses
+ * it once. It is re-exported here because the configurator's tests and callers
+ * already reach for it through this module, and the bounds below are built from it.
  */
-export const APP_CONFIG: AmbangConfig = parseConfig(rawConfig);
+export { APP_CONFIG };
 
 /**
  * A manual two-token deposit, so half the position is swapped on entry.

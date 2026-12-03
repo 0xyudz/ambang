@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 
-import type { FeeTierSource } from "../../../../core/types/pool-meta.js";
 import type { Snapshot, SnapshotIndexEntry } from "../../../../core/types/snapshot.js";
+import { FEE_SOURCE_SHORT } from "../../../../core/format/fee-source.js";
 import { formatPct } from "../../../../core/format/pct.js";
+import { prefillFeeTier } from "../../state/fee-prefill.js";
 import {
   formatMissing,
   formatUsdCompact,
@@ -38,11 +39,7 @@ const DEX_LABELS: Readonly<Record<string, string>> = {
   pumpswap: "PumpSwap",
 };
 
-const FEE_SOURCE: Readonly<Record<FeeTierSource, string>> = {
-  api: "from the API",
-  "dex-default": "from the DEX default",
-  user: "from your input",
-};
+const FEE_SOURCE = FEE_SOURCE_SHORT;
 
 export function PoolRow({ entry, snapshot }: PoolRowProps) {
   const content = <PoolRowContent entry={entry} snapshot={snapshot} />;
@@ -120,8 +117,13 @@ function ageFigure(snapshot: Snapshot | null): Figure {
 
 function feeFigure(snapshot: Snapshot | null): Figure {
   if (snapshot === null) return missing("Snapshot not loaded yet.");
-  const fee = snapshot.pool.feeTier;
-  if (fee === null) return missing("No fee tier from the API and no DEX default for this venue.");
+  const fee = prefillFeeTier(snapshot);
+  if (fee === null) {
+    return missing(
+      "No fee tier from the API and no typical tier recorded for this venue. " +
+        "Open the pool to enter its tier.",
+    );
+  }
   return `${formatPct(fee.value)} (${FEE_SOURCE[fee.source]})`;
 }
 

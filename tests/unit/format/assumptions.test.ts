@@ -32,15 +32,16 @@ function input(overrides: Partial<AssumptionInput> = {}): AssumptionInput {
 describe("feeAssumption", () => {
   it("names the fee tier, the source, the constant-TVL assumption and the band", () => {
     expect(feeAssumption(input())).toBe(
-      "Fee      fee tier 0.25% from the DEX default \u00b7 TVL assumed constant \u00b7 " +
-        "band $280\u2013$590 \u00b7 estimate, not from the API",
+      "Fee      fee tier 0.25% \u2014 a typical tier for this venue, not your pool's tier " +
+        "\u00b7 TVL assumed constant \u00b7 band $280\u2013$590",
     );
   });
 
   it("omits the caveat only when the value really came from the API", () => {
     const line = feeAssumption(input({ feeTier: { value: 0.0025, source: "api" } }));
     expect(line).toBe(
-      "Fee      fee tier 0.25% from the API \u00b7 TVL assumed constant \u00b7 band $280\u2013$590",
+      "Fee      fee tier 0.25% \u2014 measured by Coingecko \u00b7 TVL assumed constant " +
+        "\u00b7 band $280\u2013$590",
     );
     expect(line).not.toContain("estimate");
   });
@@ -48,13 +49,25 @@ describe("feeAssumption", () => {
   it("marks a user-supplied fee as an estimate", () => {
     const line = feeAssumption(input({ feeTier: { value: 0.003, source: "user" } }));
     expect(line).toBe(
-      "Fee      fee tier 0.30% from your input \u00b7 TVL assumed constant \u00b7 " +
+      "Fee      fee tier 0.30% \u2014 from your input \u00b7 TVL assumed constant \u00b7 " +
         "band $280\u2013$590 \u00b7 estimate, not from the API",
     );
   });
 
-  it("marks a DEX-default fee as an estimate", () => {
-    expect(feeAssumption(input())).toContain("estimate, not from the API");
+  it("does not call a venue-typical tier a default", () => {
+    // The wording is the product claim. Raydium CLMM publishes four tiers, Orca
+    // nine and PancakeSwap v3 seventeen, so no venue here has one default fee.
+    // Saying "the DEX default" told the user their number was the pool's number.
+    const line = feeAssumption(input());
+    expect(line).not.toContain("the DEX default");
+    expect(line).toContain("not your pool's tier");
+  });
+
+  it("does not repeat the estimate caveat when the clause already says it", () => {
+    // "a typical tier for this venue" is already a disclosure. Appending
+    // "estimate, not from the API" would say it twice in one line.
+    const line = feeAssumption(input());
+    expect(line).not.toContain("estimate, not from the API");
   });
 
   it("formats the tier as a fraction, not as percentage points", () => {

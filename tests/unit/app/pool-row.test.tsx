@@ -26,6 +26,7 @@ const ENTRY: SnapshotIndexEntry = {
 
 function snapshot(overrides: {
   feeTier?: Snapshot["pool"]["feeTier"];
+  dex?: string | null;
   poolCreatedAt?: string | null;
   reserveInUsd?: string;
   day?: Snapshot["series"]["day"];
@@ -36,7 +37,7 @@ function snapshot(overrides: {
     pool: {
       address: ENTRY.pool,
       name: ENTRY.name,
-      dex: "raydium-clmm",
+      dex: overrides.dex === undefined ? "raydium-clmm" : overrides.dex,
       type: "clmm",
       reserveInUsd: overrides.reserveInUsd ?? "5586527.3295",
       poolCreatedAt:
@@ -79,7 +80,8 @@ describe("PoolRow", () => {
     const html = render(ENTRY, snapshot({ feeTier: { value: 0.003, source: "dex-default" } }));
 
     expect(html).toContain("0.30%");
-    expect(html).toContain("(from the DEX default)");
+    expect(html).toContain("(a typical tier for this venue)");
+    expect(html).not.toContain("DEX default");
   });
 
   it("says the fee came from the API when it did", () => {
@@ -88,8 +90,29 @@ describe("PoolRow", () => {
     expect(html).toContain("(from the API)");
   });
 
-  it("renders a missing fee tier as a dash with a reason, never as 0%", () => {
+  it("pre-fills a venue-typical tier when the snapshot recorded none", () => {
+    // The tracked Raydium snapshot has `feeTier: null` frozen inside its hash.
+    // The row must still show a starting point, resolved at read time from the
+    // same config table the snapshot builder used — and it must say it is typical
+    // rather than claiming this pool charges it.
     const html = render(ENTRY, snapshot({ feeTier: null }));
+    const feeLine = html.split("fee tier ")[1] ?? "";
+
+    expect(feeLine).toContain("0.25%");
+    expect(feeLine).toContain("(a typical tier for this venue)");
+    // The dash must not appear where the fee belongs. Asserted on the fee segment
+    // only: the row's transaction count is legitimately a dash.
+    expect(feeLine.split(" · ")[0]).not.toContain("—");
+  });
+
+  it("renders a missing fee tier as a dash with a reason, never as 0%", () => {
+    // PancakeSwap v3 publishes seventeen tiers and this pool's is pair-specific,
+    // so no typical tier is recorded for the venue. `null` is the honest answer,
+    // and it must reach the screen as a dash that says so.
+    const html = render(
+      ENTRY,
+      snapshot({ feeTier: null, dex: "pancakeswap-v3-solana" }),
+    );
 
     expect(html).toContain("—");
     expect(html).toContain("No fee tier from the API");

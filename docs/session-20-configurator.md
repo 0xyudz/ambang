@@ -164,6 +164,10 @@ place. Re-verified in the browser after the fix: PancakeSwap → Orca in-app now
 shows `0.3` / `Pre-filled from the DEX default.` with the run button enabled and
 zero console errors.
 
+> Superseded in session 21a: the note now reads "Pre-filled with a typical tier for
+> this venue. Check your pool: it may charge a different one." No venue here has a
+> single default fee. See `docs/session-21a-fee-provenance.md`.
+
 It lives in `form-key.ts`, not beside the component, because a `.tsx` file that
 exports anything other than components cannot be hot-reloaded. Measured in the dev
 server log on every edit:
@@ -316,3 +320,8 @@ decision (two of three pools render `fee tier —` because `dexDefaults` keys
 `raydium-clmm`/`pancakeswap-v3-solana`) is session 21's first task, alongside how
 the result page presents a fee figure whose source is a documented default rather
 than a measurement.
+
+> Resolved in session 21a. The key was the smaller half of the defect: the fee is
+> inside the snapshot hash, so adding `raydium-clmm` to the config changed nothing
+> on screen until the pre-fill moved to read time. The word "default" is also gone,
+> because no venue here has one. See `docs/session-21a-fee-provenance.md`.
