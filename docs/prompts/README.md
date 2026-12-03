@@ -27,7 +27,7 @@ Do **not** start session 9 (the IL engine) until G1 has a verdict. That is the o
 
 | # | Session | Produces | You verify |
 |---|---|---|---|
-| 1 | `s01-gates.md` | `scripts/gates.mjs` | `npm run gates` → `docs/gates.json` |
+| 1 | `s01-gates.md` | `scripts/gates.mjs` | `npm run gates -- --run` → `docs/gates.json` |
 | 2 | `s02-scaffold.md` | dir tree, `core/types/*`, `scripts/check-arch.mjs` | `npm run check:arch` |
 | 3 | `s03-clamps.md` | `core/validation/clamps.ts` + test 10 | `npm test` |
 | 4 | `s04-hash.md` | `core/hash/*`, `adapters/storage/sha256.ts` | `npm test` |

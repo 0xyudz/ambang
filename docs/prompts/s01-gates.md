@@ -165,7 +165,7 @@ npm run lint; npm run check:guards
 TypeScript, so `typecheck` still fails with `TS18003` — that is expected and will resolve in
 session 2.
 
-Paste the full output. Do not run `npm run gates` — I run it myself because the key is in my
-`.env`.
+Paste the full output. Do not run `npm run gates -- --run` — I run it myself because the key
+is in my `.env`.
 
 Suggested commit: `session-1: phase 0 gate script`

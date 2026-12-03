@@ -63,7 +63,7 @@ function Before() {
       <p>
         Pressing the button runs six checks against the snapshots committed in{" "}
         <code>data/snapshots/</code>, using the same engine module that{" "}
-        <code>npx ambang verify</code> imports. Nothing is precomputed and no value is
+        <code>npm run verify</code> imports. Nothing is precomputed and no value is
         stored: every number below is produced by this click.
       </p>
       <p className="lab__note">

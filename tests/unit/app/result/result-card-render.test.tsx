@@ -275,11 +275,55 @@ describe("the receipt footer", () => {
   it("prints a verify command naming the downloaded file", () => {
     const html = render();
 
-    expect(html).toContain("node scripts/verify.mjs 3f0e1c9a-0000-4000-8000-000000000000.json");
+    expect(html).toContain(
+      "npm run verify -- 3f0e1c9a-0000-4000-8000-000000000000.json",
+    );
   });
 
   it("offers a download, because the verifier takes a file", () => {
     expect(render()).toContain("Download receipt");
+  });
+});
+
+describe("the links out of the card", () => {
+  it("offers the curve, the rolling screen and the methodology page", () => {
+    const html = render();
+
+    expect(html).toContain('href="#/curve?');
+    expect(html).toContain('href="#/rolling?');
+    expect(html).toContain('href="#/methodology"');
+  });
+
+  it("sends the two chart links to this position, not to a fresh default", () => {
+    // The card renders the position it ran, so the charts must open that one. A
+    // link without the query would silently describe a different position.
+    const html = render();
+
+    expect(html).toContain(`pool=${SNAPSHOT.pool.address}`);
+    expect(html).toContain("date=2026-12-02");
+    expect(html).toContain("width=10");
+  });
+
+  it("places the links before the receipt, so the receipt stays last", () => {
+    const html = render();
+
+    expect(html.indexOf("next-steps")).toBeLessThan(html.indexOf('class="receipt"'));
+  });
+
+  it("renders the links even when the figures are withheld", () => {
+    // The figures depend on an assumption; the routes out of the card do not. A
+    // blocked card that trapped the reader would be worse than a blocked one.
+    const html = renderToStaticMarkup(
+      <ResultCard
+        output={output()}
+        receipt={RECEIPT}
+        snapshot={{ ...SNAPSHOT, pool: { ...SNAPSHOT.pool, reserveInUsd: "" } }}
+        params={PARAMS}
+      />,
+    );
+
+    expect(html).toContain('href="#/curve?');
+    expect(html).toContain("Where to go next");
   });
 });
 

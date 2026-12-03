@@ -50,11 +50,12 @@ Requirements for the agent:
 Run it yourself:
 
 ```bash
-npm run gates
+npm run gates -- --run
 ```
 
-Do not run it through the agent. The key is in your `.env` and you need to read the raw
-output to make the decision.
+The `--run` flag is required; without it the script is a dry run that prints the plan and
+spends nothing. Do not run it through the agent. The key is in your `.env` and you need to
+read the raw output to make the decision.
 
 Budget: under 60 calls. Analyst plan allows 500,000 per month.
 

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Attribution } from "./Attribution.js";
+import { VERIFY_COMMAND } from "../verify-command.js";
 
 /**
  * The shell: wordmark, tagline, five-screen nav, attribution and the verifier
@@ -39,7 +40,7 @@ export function Layout({ children }: { readonly children: ReactNode }) {
       <footer className="site-footer">
         <Attribution />
         <span className="site-footer__verify">
-          verify a receipt: <code>npx ambang verify &lt;receipt&gt;</code>
+          verify a receipt: <code>{VERIFY_COMMAND}</code>
         </span>
         <a href="#/methodology">Methodology</a>
         <a href="#/judge-lab">Judge Lab</a>

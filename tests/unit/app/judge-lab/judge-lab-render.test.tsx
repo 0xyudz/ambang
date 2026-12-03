@@ -85,7 +85,9 @@ describe("before the first run", () => {
   });
 
   it("names the engine the checks use, so the row is not anonymous arithmetic", () => {
-    expect(BEFORE_TEXT).toContain("npx ambang verify");
+    // The prose refers to the command by name, not to a specific file, so it says
+    // `npm run verify` without the `--` separator a pasteable invocation needs.
+    expect(BEFORE_TEXT).toContain("npm run verify");
     expect(BEFORE_TEXT).toContain("data/snapshots/");
   });
 

@@ -21,9 +21,17 @@
  * A judge who has to guess the invocation has not been given a verification path.
  * The command names the script and the downloaded file, in the order the script
  * requires.
+ *
+ * It is `npm run verify -- <file>`, not the published-package form. The package is
+ * private and unpublished, so an `npx` invocation asks the registry for a package
+ * that is not there and the command never starts. The command a reader is told to
+ * run has to be one that runs in the checkout they have;
+ * `app/src/verify-command.ts` holds it so the footer, this line and the README
+ * cannot drift apart.
  */
 import { useState } from "react";
 
+import { verifyCommandFor } from "../../verify-command.js";
 import type { Receipt } from "../../../../application/build-receipt.js";
 
 /** `sha256:` plus four hex characters: enough to recognise a hash in a list. */
@@ -36,7 +44,7 @@ export function receiptFileName(receipt: Receipt): string {
 
 /** The command, built once so the copy button and the text cannot disagree. */
 export function verifyCommand(receipt: Receipt): string {
-  return `node scripts/verify.mjs ${receiptFileName(receipt)}`;
+  return verifyCommandFor(receiptFileName(receipt));
 }
 
 /** The digest, abbreviated but never rounded: a prefix of the real value. */

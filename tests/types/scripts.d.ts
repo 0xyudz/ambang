@@ -71,3 +71,114 @@ declare module "*/arch-rules.mjs" {
   export function isTypeOnlyPath(relativePath: string): boolean;
   export function expectedTestPath(sourceRelativePath: string): string;
 }
+
+declare module "*/gate-verdicts.mjs" {
+  export const THRESHOLDS: {
+    readonly g1RatioMin: number;
+    readonly g1RatioMax: number;
+    readonly g2SampleSize: number;
+    readonly g2MinShare: number;
+    readonly g3MinPools: number;
+    readonly g3MinDepthDays: number;
+    readonly g4MinPools: number;
+    readonly g4MinTvlUsd: number;
+    readonly g4MinCandles: number;
+    readonly g5MinTrades: number;
+  };
+
+  export type Verdict = {
+    readonly id: string;
+    readonly pass: boolean;
+    readonly evidence: string;
+  };
+
+  export type Summary = {
+    readonly passed: number;
+    readonly failed: number;
+    readonly allPassed: boolean;
+  };
+
+  export function volumeRatio(volumeUsd: number, windowUsd: number): number | null;
+  export function tokenAlternative(basePriceUsd: number): number | null;
+  export function formatEvidenceNumber(value: number | null, decimals?: number): string;
+
+  export function verdictG1(reading: {
+    ratio: number | null;
+    tokenAlternative: number | null;
+  }): Verdict;
+  export function verdictG2(sample: {
+    nonNull: number;
+    total: number;
+    dexes: number;
+  }): Verdict;
+  export function verdictG3(
+    depths: readonly { candles: number }[],
+    poolsScanned?: number | null,
+  ): Verdict;
+  export function verdictG4(
+    pools: readonly { reserveUsd: number; candles: number }[],
+  ): Verdict;
+  export function verdictG5(reading: { usable: number; total: number }): Verdict;
+  export function summarise(
+    verdicts: readonly { readonly id: string; readonly pass: boolean }[],
+  ): Summary;
+}
+
+declare module "*/gate-report.mjs" {
+  import type { Summary, Verdict } from "*/gate-verdicts.mjs";
+
+  export function renderTable(verdicts: readonly Verdict[]): string;
+  export function renderSummary(summary: Summary, calls: number): string;
+}
+
+declare module "*/gate-extract.mjs" {
+  export const G1_MIN_RESERVE_USD: number;
+  export const G1_PRICE_LOW: number;
+  export const G1_PRICE_HIGH: number;
+  export const G2_MAX_PER_DEX: number;
+
+  export function readNumber(value: unknown): number | null;
+  export function readString(value: unknown): string | null;
+  export function readList(response: unknown): readonly Record<string, unknown>[];
+
+  export function selectReferencePool(
+    pools: readonly unknown[],
+  ): { address: string; name: string | null; reserveUsd: number; basePriceUsd: number } | null;
+
+  export type Candle = {
+    readonly timestamp: number;
+    readonly open: number;
+    readonly high: number;
+    readonly low: number;
+    readonly close: number;
+    readonly volume: number;
+  };
+
+  export function selectCompleteCandle(rows: unknown): Candle | null;
+  export function readWindowVolume(detail: unknown): number | null;
+  export function readBasePrice(detail: unknown): number | null;
+  export function readReserve(detail: unknown): number | null;
+  export function hasFeePercentage(detail: unknown): boolean;
+
+  export function selectFeeSample(
+    pools: readonly unknown[],
+    wanted: number,
+  ): { address: string; dex: string; name: string | null }[];
+
+  export function describeDepth(rows: readonly unknown[]): {
+    candles: number;
+    oldest: string | null;
+    newest: string | null;
+  };
+
+  export function solanaMints(issuer: unknown): string[];
+  export function poolsFromTokenMulti(
+    response: unknown,
+  ): { address: string; reserveUsd: number | null }[];
+  export function chunk<T>(items: readonly T[], size: number): T[][];
+  export function describeTrades(trades: readonly unknown[]): {
+    usable: number;
+    total: number;
+    anomalous: number;
+  };
+}

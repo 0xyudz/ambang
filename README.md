@@ -1,0 +1,278 @@
+# Ambang
+
+**Know your threshold before you enter.**
+
+Ambang is an LP range planner for Solana pools. It answers one question:
+
+> Is the range I am about to enter a good range for this pool, over this window?
+
+It does not predict prices, it does not tell you which token to buy, and it does not
+score tokens. Every number it prints is about the **position** — the range you drew —
+and every one of them comes with the assumption it was computed under.
+
+Built for the Superteam × CoinGecko **Long Tail** hackathon,
+track `long-tail-trading-and-financial-markets-with-coingecko-data`.
+
+---
+
+## The claim, and how to check it
+
+The result card ends with a receipt: a JSON file containing the pool, the date, the
+seven parameters, the snapshot hash and a `resultHash`. The verifier re-derives that
+hash from the committed snapshot, on your machine, offline, with no API key:
+
+```
+npm run build:engine
+npm run verify -- tests/fixtures/receipt-sample.json
+```
+
+```
+Ambang verifier — offline, no key, no network
+receipt          receipt-sample-2026-12-03 (3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv/2026-12-02)
+engine        1.0.0 (verifier 1.0.0)
+snapshotHash  stored   sha256:cf751e6a738c4f04dab8261a981ddf48c1833a4f37e16a2ad6d1d237b84e88fc
+              computed sha256:cf751e6a738c4f04dab8261a981ddf48c1833a4f37e16a2ad6d1d237b84e88fc
+resultHash    stored   sha256:9c3774d4673be5d2692c854ee8b588f930d633b9c8b30060b55a2c605d837848
+              computed sha256:9c3774d4673be5d2692c854ee8b588f930d633b9c8b30060b55a2c605d837848
+MATCH
+```
+
+Exit codes: `0` match, `1` mismatch, `2` malformed or unverifiable input. A tampered
+receipt exits `1` and says which hash disagreed.
+
+`bin/ambang.mjs` also exposes the same verifier as a command after `npm link`:
+
+```
+npm link
+ambang verify <receipt>
+```
+
+The npm-script form is the one printed in the product, because it works in a fresh
+checkout with no extra step. (The package is private and unpublished, so an `npx`
+invocation would ask the registry for a package that is not there.)
+
+---
+
+## What it computes
+
+| Step | What it does |
+|---|---|
+| **Snapshot** | Reads CoinGecko Onchain OHLCV for one pool, one date, and records it as a file with a canonical hash |
+| **Range** | Centres the range on the **entry price** — the first close of the window — not on today's price |
+| **Impermanent loss** | Constant-product closed form, or the concentrated-liquidity value function for CLMM pools |
+| **Fees** | Daily fee revenue from volume, the fee tier, and the position's share of the pool |
+| **Costs** | Entry and exit swap cost, plus rebalance cost for every exit from range |
+| **Net** | Fees minus IL minus costs, against holding the same value |
+| **Health** | Four components — time in range, fee covers cost, drawdown, cost ratio — weighted into one score |
+
+The published formulas are on the methodology page (`#/methodology`) in the order the
+computation runs.
+
+### What it refuses to do
+
+- **No price prediction.** Every figure is historical. There is no forecast anywhere.
+- **No APR comparison.** A snapshot records candles, a reserve and a volume — not an
+  APR. The block is omitted entirely rather than estimated from a trailing window.
+- **No invented fee.** Solana's API returns `pool_fee_percentage: null` for **0 of 12**
+  pools across **7** DEXes. The fee comes from a recorded tier, else a *typical tier
+  for the venue* (explicitly labelled as such, never "the DEX default"), else your
+  input. A venue with no configured tier is skipped with a reason, not guessed.
+
+A missing value renders as `—` with a reason. Never `0`.
+
+---
+
+## Screens
+
+| Route | Question it answers |
+|---|---|
+| `#/pools` | Which pool am I looking at? |
+| `#/size` | How big, how wide, over what window? |
+| `#/result` | Is this range right? Verdict, figures, assumptions, receipt |
+| `#/curve` | What does every other width do? Swept ±1% to ±99%, with and without costs |
+| `#/rolling` | What if I had entered on each date in the window? |
+| `#/methodology` | What is computed, assumed, refused, and out of reach |
+| `#/judge-lab` | Six claims, one button, six live numbers |
+
+`#/result`, `#/curve` and `#/rolling` all carry the same seven parameters in the URL,
+so a result is linkable and the chart you open from it describes the same position.
+
+---
+
+## Quick start
+
+```bash
+npm install
+npm run dev            # http://localhost:5173
+```
+
+The app reads the committed snapshots in `data/snapshots/`, so it runs with no API key
+and no network.
+
+To record fresh snapshots you need a CoinGecko Analyst key. The script snapshots every
+pool listed in `config/pools.json` — one file per pool per day:
+
+```bash
+cp .env.example .env   # then fill COINGECKO_API_KEY
+npm run snapshot       # add --force to overwrite today's files
+```
+
+All CoinGecko calls live in `scripts/` and `adapters/coingecko/`. The browser bundle
+cannot import them — `check:guards` fails the build if it tries — because the API key
+must never reach a client.
+
+---
+
+## Verification gates
+
+Every gate was run against live API responses on 2026-12-02. Full evidence in
+[`docs/gates.md`](docs/gates.md).
+
+| Gate | Verdict | Evidence |
+|---|---|---|
+| G1 — OHLCV volume is USD | **PASS** | ratio `candle[1] / volume_usd.h24` = 1.0340; the token-denominated alternative is 74× off |
+| G2 — `pool_fee_percentage` populated | **FAIL** | 0 of 12 pools non-null, across 7 DEXes |
+| G3 — OHLCV depth ≥ 730 days | **FAIL** | best depth 625 candles; only 2 old pools hold >$100k TVL |
+| G4 — tokenized-stock pools usable | **PASS** | 20 pools with TVL >$50k and ≥90 candles |
+| G5 — `trades/range` usable | **PASS** | 300/300 trades with `volume_in_usd` |
+
+Only G1 could have changed the product category, and it passed. G2 and G3 narrow the
+product's scope, and the methodology page states both limits rather than hiding them.
+
+---
+
+## The judge lab
+
+`#/judge-lab` runs six checks against the committed snapshots on a button click and
+prints what the engine produced, what it was compared against, and how long it took.
+Nothing is precomputed — the elapsed column is what a screenshot of stored answers
+could not fake.
+
+| # | Claim |
+|---|---|
+| 1 | Impermanent loss at `k = 2` matches the closed form `2√2/3 − 1` |
+| 2 | The concentrated value function converges to constant-product as the range widens |
+| 3 | A position that is never in range earns **exactly** zero |
+| 4 | Costs flip the sign of net — searched, not looked up |
+| 5 | The snapshot hashes to its own recorded digest |
+| 6 | Re-running the verifier reproduces the receipt's `resultHash` |
+
+Check 4 is a real search across every width on every snapshot. On the committed data
+exactly one width flips: a 2% half-width on Raydium SOL/USDC, `+$8.96` without costs
+and `-$15.51` with them. If no such case existed the row would say `no such case` and
+**fail** — a pass with nothing demonstrated is a claim nobody measured.
+
+---
+
+## Architecture
+
+```
+core/          pure domain: types, clamps, hash, format, engine. No I/O, no clock, no randomness
+adapters/      the outside world: CoinGecko client, snapshot storage, Solana memo + RPC
+application/   use cases: build a receipt, run a simulation, verify a result
+app/           React UI. Cannot import adapters/coingecko/ — that is where the key lives
+config/        JSON config and the validators that decide whether every number is trustworthy
+scripts/       gates, snapshotting, stamping, verification, architecture checks
+```
+
+Dependencies point one way only, and `npm run check:arch` fails the build if they do
+not. `npm run check:guards` enforces thirteen more fences: `core/` may not import node
+built-ins, read a clock, use `Math.random`, call `fetch`, or reach upward into
+`adapters/`, `application/` or `app/`.
+
+Limits, enforced by ESLint and the arch scan:
+
+| Limit | Value |
+|---|---|
+| File length | 150 lines (400 for tests and scripts) |
+| Function length | 40 lines |
+| Parameters | 4 |
+| Statements | 15 |
+| Cyclomatic complexity | 8 |
+| Nesting depth | 3 |
+
+---
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Vite dev server |
+| `npm run build` | Production bundle into `dist/` (keeps `dist/engine.mjs`) |
+| `npm run build:engine` | Bundles the engine into `dist/engine.mjs` for the verifier |
+| `npm run preview` | Serve the production bundle |
+| `npm test` | Vitest |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run lint` | ESLint over `app scripts core` |
+| `npm run check:arch` | Layer purity, file size, core test coverage |
+| `npm run check:guards` | The thirteen architecture fences, plus five positive controls |
+| `npm run verify -- <receipt>` | Offline receipt verification |
+| `npm run facts` | Re-scan the repository and regenerate the published counts |
+| `npm run gates -- --run` | Re-run the five Phase 0 gates against the live API (needs a key; ~55 calls) |
+| `npm run snapshot` | Record a snapshot for every tracked pool (needs an API key) |
+
+### Why the counts on the methodology page are scanned
+
+`app/src/state/build-facts.ts` is generated by `npm run facts` from a directory walk,
+not typed. A test re-runs the scan and fails if a published figure is stale, so the
+page cannot drift from the repository it describes. Test **files** are published;
+test *cases* are not, because `describe.each` expands one table into many cases that no
+regex can count exactly.
+
+---
+
+## Verification of this repository
+
+```
+typecheck     tsc --noEmit                                    clean
+lint          eslint .                                        clean
+test          2016 tests / 123 files                          passed
+check:arch    layer purity 126 files / file size 327 files /
+              test coverage 64 source files, 58 tested, 6 exempt (types)
+check:guards  13 guards held, 5 controls clean
+build         202 modules
+```
+
+Every session ends with a sabotage pass: each case patches one real source file by exact
+anchor replacement, asserts the relevant tests go red, and restores the file. A green
+suite after a sabotage means the test was decoration. The sabotage runs are not committed
+as tests — they are recorded in the session notes, because a sabotage test that lives in
+the suite can be satisfied by the very code it is meant to distrust.
+
+---
+
+## Data
+
+All pool data comes from the **CoinGecko Onchain API** (`pro-api.coingecko.com`,
+`/onchain/networks/solana/…`). Endpoint behaviour was verified against the official
+documentation and live responses; the measured results are in
+[`docs/gates.md`](docs/gates.md).
+
+Attribution is rendered in the footer of every screen, as the API terms require.
+
+---
+
+## Limits, stated plainly
+
+- **History is shallow.** G3 measured a best depth of 625 daily candles. A 365-day
+  window is not available for most pools.
+- **The fee share is a conservative estimate, not an upper bound.**
+  `reserve_in_usd` includes idle capital, so dividing by it understates the share.
+- **Daily volume is assumed to be spread evenly inside each candle.** OHLC does not
+  record intraday distribution, so time-in-range is an approximation.
+- **TVL is assumed constant over the window.** The API does not provide TVL history,
+  which is why fees are shown as a band rather than a single number.
+- **No tick-level liquidity.** The model has no capital-efficiency term, which is why
+  a wider range looks better on the curve screen. That is a property of range
+  coverage, not a recommendation.
+- **Slippage is a model estimate**, not a quote.
+- **No price prediction.** None.
+
+---
+
+## Docs
+
+- [`docs/language.md`](docs/language.md) — why the surface is English and the name is not
+- [`docs/gates.md`](docs/gates.md) — every Phase 0 gate, with live evidence
+- [`docs/RUNBOOK.md`](docs/RUNBOOK.md) — setup, from a clean machine to a passing gate
+- `docs/session-*.md` — one record per build session, including the defects found

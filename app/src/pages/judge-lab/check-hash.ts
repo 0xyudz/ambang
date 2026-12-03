@@ -17,7 +17,7 @@
  *
  * ## Why check 6 goes through `verifyResult` rather than rebuilding the hash itself
  *
- * `verifyResult` is the use case `npx ambang verify` runs: it hashes the snapshot,
+ * `verifyResult` is the use case `npm run verify` runs: it hashes the snapshot,
  * re-simulates from the receipt's params, rebuilds the receipt and compares. Calling
  * it means this row exercises the verification path rather than a second
  * implementation of it. If the row is green, the terminal command is green.
@@ -110,7 +110,7 @@ function fixedReceipt(context: JudgeContext, target: JudgeTarget): Receipt {
  * `verifyResult` checks two things: that the snapshot still hashes to its recorded
  * digest, and that recomputation reproduces the receipt's `resultHash`. The verdict
  * here is `verifyResult`'s own, because the row's claim is "this is the path
- * `npx ambang verify` runs" — and that command fails if either check does.
+ * `npm run verify` runs" - and that command fails if either check does.
  *
  * But the row used to print the result-hash pair unconditionally, so a snapshot
  * mismatch produced a red row showing two *identical* hashes and nothing to explain
@@ -176,7 +176,7 @@ export const HASH_CHECKS: readonly JudgeCheck[] = [
   {
     id: "recompute-hash",
     name: "Recomputation produces the same result hash",
-    why: "This is the path `npx ambang verify` runs, executed in the browser.",
+    why: "This is the path `npm run verify` runs, executed in the browser.",
     run: checkRecompute,
   },
 ];

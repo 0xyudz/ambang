@@ -326,6 +326,61 @@
   font-size: 0.78rem;
 }
 
+/* The three doors out of a result. */
+.next-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.next-steps__heading {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.next-steps__list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+}
+
+.next-steps__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.next-steps__link {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.next-steps__link:hover,
+.next-steps__link:focus-visible {
+  text-decoration: underline;
+}
+
+.next-steps__detail {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
 .result-card__blocked {
   margin: 0;
   padding: var(--space-4);

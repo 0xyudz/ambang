@@ -1,23 +1,23 @@
-# Runbook — dari nol sampai gate lulus
+# Runbook — from zero to a passing gate
 
-Ikuti berurutan. Setiap langkah punya perintah yang bisa Anda jalankan dan hasil yang harus
-Anda lihat. Jangan lanjut kalau hasilnya tidak sesuai.
+Follow these in order. Every step has a command you can run and a result you should see.
+Do not continue if the result is not what is described.
 
-Semua perintah dijalankan di PowerShell, dari `D:\Hackathon Project\ambang`.
+All commands run in PowerShell, from `D:\Hackathon Project\ambang`.
 
 ---
 
-## Langkah 0 — Isi kunci API
+## Step 0 — Fill in the API key
 
-File `.env` sudah dibuat dengan `COINGECKO_API_KEY=` kosong. Buka dan isi:
+The file `.env` was created with an empty `COINGECKO_API_KEY=`. Open it and fill it in:
 
 ```
 COINGECKO_API_KEY=CG-xxxxxxxxxxxxxxxxxxxxxxxx
 ```
 
-Tanpa tanda kutip, tanpa spasi setelah `=`.
+No quotes, no space after the `=`.
 
-Verifikasi bahwa kunci terbaca dan file tidak akan ter-commit:
+Verify that the key is readable and that the file cannot be committed:
 
 ```powershell
 cd "D:\Hackathon Project\ambang"
@@ -25,203 +25,218 @@ node -e "process.loadEnvFile('.env'); const k = process.env.COINGECKO_API_KEY; c
 git check-ignore -v .env
 ```
 
-Harus keluar: `key length: <panjang>` (bukan 0), dan `.gitignore:4:.env  .env`.
+Expected: `key length: <length>` (not 0), and `.gitignore:4:.env  .env`.
 
-Kalau panjangnya 0, kuncinya belum tersimpan. Kalau `git check-ignore` kosong, **berhenti** —
-jangan pernah `git add -A` sebelum itu benar.
+If the length is 0, the key was not saved. If `git check-ignore` prints nothing, **stop** —
+never run `git add -A` before that check is right.
 
 ---
 
-## Langkah 1 — Pasang resource resmi Coingecko
+## Step 1 — Install the official Coingecko resources
 
-Dua hal, keduanya dari dokumentasi resmi:
+Two things, both from the official documentation:
 
-**1a. Agent Skill** — mengajari agen membaca docs live setiap kali, sehingga endpoint dan
-parameter selalu terbaru.
+**1a. Agent Skill** — teaches the agent to read the live docs every time, so endpoints and
+parameters are always current.
 
 ```powershell
 npm install -g skills
 npx skills add coingecko/skills -g -y
 ```
 
-**1b. MCP server docs** — supaya agen bisa mencari dokumentasi tanpa menebak.
+**1b. MCP docs server** — so the agent can search the documentation instead of guessing.
 
-Repo sudah punya `opencode.jsonc` yang hanya mendaftarkan server docs. Alasannya tertulis di
-file itu: semua panggilan API terjadi di `scripts/`, jadi server data tidak diperlukan dan
-hanya memakan konteks.
+The repository already has an `opencode.jsonc` that registers only the docs server. The reason
+is written in that file: every API call happens in `scripts/`, so a data server is not needed
+and would only consume context.
 
-Kalau `opencode` tidak dikenali di terminal Anda, tambahkan dulu ke PATH. Binernya biasanya
-di `~\.bun\bin` atau `%APPDATA%\npm`. Lalu:
+If `opencode` is not recognised in your terminal, add it to PATH first. The binary is usually in
+`~\.bun\bin` or `%APPDATA%\npm`. Then:
 
 ```powershell
 opencode mcp list
 ```
 
-Kalau statusnya `needs authentication`, buka opencode, jalankan `/mcps`, pilih
-`coingecko-docs`, dan login.
+If the status is `needs authentication`, open opencode, run `/mcps`, select `coingecko-docs`,
+and log in.
 
-Verifikasi MCP hidup: di dalam opencode, minta `"cari dokumentasi endpoint pool ohlcv"`. Kalau
-agen mengutip `docs.coingecko.com/reference/pool-ohlcv-contract-address`, MCP bekerja.
+Verify the MCP server is live: inside opencode, ask `"find the docs for the pool ohlcv
+endpoint"`. If the agent quotes `docs.coingecko.com/reference/pool-ohlcv-contract-address`, the
+MCP server is working.
 
 ---
 
-## Langkah 2 — Sesi 1: skrip gate
+## Step 2 — Session 1: the gate script
 
-Buka sesi **baru** di opencode, working directory `D:\Hackathon Project\ambang`.
+Open a **new** session in opencode, working directory `D:\Hackathon Project\ambang`.
 
-Tempel berurutan:
+Paste, in order:
 
-1. Isi `docs/prompts/PRELUDE.md`
-2. Isi `docs/prompts/s01-gates.md`
+1. The contents of `docs/prompts/PRELUDE.md`
+2. The contents of `docs/prompts/s01-gates.md`
 
-Agen akan mengumumkan daftar file sebelum membuatnya. Yang benar: **satu file**,
-`scripts/gates.mjs`. Kalau ia menyebut lebih dari satu file, hentikan dan tanya kenapa.
+The agent will announce its file list before creating anything. The correct list is **one file**,
+`scripts/gates.mjs`. If it names more than one file, stop it and ask why.
 
-Setelah selesai, agen wajib menempel output `npm run lint` mentah. Bukan ringkasan.
+When it finishes, the agent must paste the raw output of `npm run lint`. Not a summary.
 
-Verifikasi sendiri:
+Verify it yourself:
 
 ```powershell
 npm run lint
 ```
 
-Harus `exit 0`.
+Expected: `exit 0`.
 
 ---
 
-## Langkah 3 — Jalankan gate (Anda, bukan agen)
+## Step 3 — Run the gates (you, not the agent)
 
 ```powershell
-npm run gates
+npm run gates -- --run
 ```
 
-Baca outputnya. Yang harus Anda cari:
+The `--run` flag is required. Without it the script is a dry run: it prints the plan and the
+call budget and requests nothing. That default exists because a key in `.env` means every
+accidental invocation spends real quota.
 
-| Gate | Yang menentukan lulus | Hasil terukur 2 Des 2026 |
+Read the output. What you are looking for:
+
+| Gate | What decides a pass | Measured 2 Dec 2026 |
 |---|---|---|
-| G1 | `ratio` antara 0,3 dan 3,0 — volume OHLCV memang USD | **PASS**, ratio 1,0340 |
-| G2 | minimal 5 dari 10 pool punya `pool_fee_percentage` tidak null | **FAIL**, 0 dari 12 pool di 7 DEX |
-| G3 | minimal 3 pool punya ≥730 candle harian | **FAIL**, terdalam 625 candle |
-| G4 | minimal 3 pool saham tokenized dengan TVL >$50k dan ≥90 hari | **PASS**, 20 pool |
-| G5 | minimal 100 trade dalam 30 hari | **PASS**, 300 trade |
+| G1 | `ratio` between 0.3 and 3.0 — OHLCV volume really is USD | **PASS**, ratio 1.0340 |
+| G2 | at least 5 of 10 pools have a non-null `pool_fee_percentage` | **FAIL**, 0 of 12 pools across 7 DEXes |
+| G3 | at least 3 pools have ≥730 daily candles | **FAIL**, deepest 625 candles |
+| G4 | at least 3 tokenized-stock pools with TVL >$50k and ≥90 days | **PASS**, 20 pools |
+| G5 | at least 100 trades in 30 days | **PASS**, 300 trades |
 
-File `docs/gates.json` akan berisi semua angka mentahnya. Itu bukti, bukan ringkasan.
+`docs/gates.json` will contain every raw number. That is evidence, not a summary.
 
-Kelima gate sudah saya jalankan sendiri dan verdict-nya ada di `docs/gates.md`. Skrip
-`scripts/gates.mjs` tetap ditulis di sesi 1 supaya bisa dijalankan ulang kalau API berubah —
-tapi kalau hasil ulangannya berbeda dari tabel di atas, itu temuan, bukan alasan mengubah
-kriteria.
+All five gates have been run, and the verdicts are in `docs/gates.md`. `scripts/gates.mjs`
+exists so they can be re-run after any API change — but if a re-run disagrees with the table
+above, that is a finding, not a reason to change the criterion.
 
-**Berhenti di sini kalau G1 gagal.** Fee engine tidak valid, dan seluruh narasi produk harus
-ditulis ulang sebagai IL-only planner sebelum sesi 9. Jangan lewati ini — G1 adalah satu-satunya
-gate yang mengubah kategori produk. G1 sudah PASS.
+Two numbers in a re-run will legitimately differ from the recorded ones, and neither changes a
+verdict:
 
----
+- **G1's ratio** moves because `volume_usd.h24` is a rolling window. The recorded run measured
+  1.0340; a later run measured 0.5470. Both are inside the window, which is the whole point of
+  the window being wide.
+- **G3's best depth** depends on how many pools were scanned. The recorded run scanned 240 pools
+  to find a 625-candle maximum; the script scans two pages. The evidence line states how many
+  pools it measured, so the two numbers are not in conflict — they are different samples, and
+  neither reaches 730.
 
-## Langkah 4 — `docs/gates.md` sudah ditulis
-
-Sudah selesai, dengan angka konkret dan URL persis. Yang perlu Anda lakukan: baca, dan
-pastikan Anda setuju dengan dua konsekuensi desainnya.
-
-- **G2 gagal** → fee tier bukan hasil pengukuran API, tapi input yang sudah terisi dan bisa
-  diedit. Setiap angka fee menyebut sumbernya: `dari default DEX` atau `dari input Anda`.
-  Tidak pernah `dari API`.
-- **G3 gagal** → jendela analisis sekitar 6 bulan, bukan multi-tahun. Semua klaim "5 tahun"
-  atau "multi-regime" dihapus. `lookbackDays` maksimum 730 di config, dan hampir selalu
-  dibatasi `availableDays` yang jauh lebih kecil.
-
-Kalau ada gate yang gagal, tulis apa adanya. Di track ini, mengakui batasan menaikkan
-kredibilitas; menyembunyikannya menghancurkannya.
+**Stop here if G1 fails.** The fee engine is not valid, and the whole product narrative must be
+rewritten as an IL-only planner before session 9. Do not skip this — G1 is the only gate that
+changes the product category. G1 passed.
 
 ---
 
-## Langkah 5 — Sesi 2: scaffold + penjaga arsitektur
+## Step 4 — `docs/gates.md` is already written
 
-Tempel `PRELUDE.md`, lalu `docs/prompts/s02-scaffold.md`.
+It is done, with concrete numbers and exact URLs. All you need to do is read it and make sure you
+agree with the two design consequences:
 
-Hasilnya sembilan file: `config/config.json`, `config/load-config.ts`, enam file di
-`core/types/`, dan `scripts/check-arch.mjs`.
+- **G2 failed** → the fee tier is not an API measurement but a pre-filled, editable input. Every
+  fee figure names its source: `from the venue's typical tier` or `from your input`. Never
+  `from the API`.
+- **G3 failed** → the analysis window is about six months, not multi-year. Every "5-year" or
+  "multi-regime" claim is deleted. `lookbackDays` maxes out at 730 in config, and is almost
+  always capped much lower by `availableDays`.
 
-Ini sesi yang menegakkan **clean code** secara mekanis, bukan lewat niat baik:
+If a gate fails, write it down as it is. On this track, admitting a limit raises credibility;
+hiding one destroys it.
+
+---
+
+## Step 5 — Session 2: scaffold + architecture guards
+
+Paste `PRELUDE.md`, then `docs/prompts/s02-scaffold.md`.
+
+The result is nine files: `config/config.json`, `config/load-config.ts`, six files under
+`core/types/`, and `scripts/check-arch.mjs`.
+
+This is the session that enforces **clean code** mechanically rather than by good intentions:
 
 ```powershell
 npm run check:arch
 ```
 
-Harus lulus dengan output seperti `core files: 0, tested: 0, exempt: 6`.
+Expected: a pass with output like `core files: 0, tested: 0, exempt: 6`.
 
 ---
 
-## Langkah 6 — Sesi 3 sampai 16: mesin
+## Step 6 — Sessions 3 to 16: the engine
 
-Satu sesi per modul, urut sesuai `docs/prompts/README.md`. Jangan gabung, jangan lompat.
+One session per module, in the order given by `docs/prompts/README.md`. Do not combine them, do
+not skip any.
 
-Setiap sesi diakhiri dengan:
+Every session ends with:
 
 ```powershell
 npm run lint; npm run typecheck; npm run test; npm run check:arch; npm run check:guards
 ```
 
-Kelima-limanya harus hijau sebelum lanjut. Kalau satu merah, perbaiki dulu — jangan menumpuk
-utang ke sesi berikutnya.
+All five must be green before continuing. If one is red, fix it first — do not carry debt into
+the next session.
 
-`check:guards` yang merah adalah alarm paling serius: artinya agen melonggarkan
-`eslint.config.js` supaya kodenya lolos. Periksa `git diff eslint.config.js` sebelum melakukan
-apa pun yang lain.
+A red `check:guards` is the most serious alarm: it means the agent loosened `eslint.config.js`
+so its own code would pass. Check `git diff eslint.config.js` before doing anything else.
 
 ---
 
-## Cara clean code ditegakkan (dan cara memeriksanya sendiri)
+## How clean code is enforced (and how to check it yourself)
 
-Ini bukan sekadar konvensi. Ada lima lapis penegakan:
+This is not merely a convention. There are five layers of enforcement:
 
-| Lapis | Menangkap | Perintah |
+| Layer | What it catches | Command |
 |---|---|---|
-| `eslint.config.js` | file >150 baris, fungsi >40 baris, >4 parameter, kompleksitas >8, kedalaman >3, impor terlarang | `npm run lint` |
-| `scripts/check-arch.mjs` | impor antar-lapis, file kebesaran, file `core/` tanpa test | `npm run check:arch` |
-| `scripts/check-guards.mjs` | **konfigurasi itu sendiri** — memastikan pagar belum dilonggarkan | `npm run check:guards` |
+| `eslint.config.js` | files >150 lines, functions >40 lines, >4 parameters, complexity >8, depth >3, forbidden imports | `npm run lint` |
+| `scripts/check-arch.mjs` | cross-layer imports, oversized files, `core/` files without a test | `npm run check:arch` |
+| `scripts/check-guards.mjs` | **the configuration itself** — proving the fences have not been loosened | `npm run check:guards` |
 | `tsconfig.json` | `strict`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax` | `npm run typecheck` |
-| Test | perilaku yang salah | `npm run test` |
+| Tests | behaviour that is wrong | `npm run test` |
 
-### Kenapa ada `check:guards`
+### Why `check:guards` exists
 
-`npm run lint` membuktikan kode Anda mematuhi aturan. `check:guards` membuktikan **aturannya
-masih ada dan masih menggigit**. Itu dua klaim berbeda.
+`npm run lint` proves your code obeys the rules. `check:guards` proves **the rules still exist
+and still bite**. Those are two different claims.
 
-Agen yang mentok bisa mengubah `eslint.config.js` — menaikkan `maxParams: 4` jadi `9`,
-menurunkan `max-lines` dari `error` ke `warn`, atau menghapus blok `core/` sama sekali. Setelah
-itu setiap `npm run lint` tetap hijau, dan arsitektur membusuk tanpa satu pun sinyal.
+An agent that gets stuck can edit `eslint.config.js` — raise `maxParams: 4` to `9`, downgrade
+`max-lines` from `error` to `warn`, or delete the `core/` block entirely. After that, every
+`npm run lint` is still green and the architecture rots without a single signal.
 
-`check:guards` menutup celah itu. Ia menjalankan 13 snippet yang **harus** ditolak, masing-masing
-menuntut rule ID yang spesifik, plus 5 kontrol positif yang **harus** lolos.
+`check:guards` closes that gap. It runs 13 snippets that **must** be rejected, each demanding a
+specific rule ID, plus 5 positive controls that **must** pass.
 
-Yang saya buktikan sendiri, dengan menyabotase konfigurasi:
+What I proved myself, by sabotaging the configuration:
 
-| Sabotase | Hasil |
+| Sabotage | Result |
 |---|---|
 | `max-lines` error → warn | `OPEN limit-max-lines — max-lines is not firing` |
-| Nama rule dibuat tidak ada | `OPEN — eslint.config.js could not be loaded` |
-| Hapus aturan `Date.now` di `core/` | `OPEN core-no-clock — no-restricted-properties is not firing` |
+| Rule name changed to one that does not exist | `OPEN — eslint.config.js could not be loaded` |
+| Remove the `Date.now` rule in `core/` | `OPEN core-no-clock — no-restricted-properties is not firing` |
 | `maxParams` 4 → 9 | `OPEN limit-max-params — max-params is not firing` |
-| Hapus seluruh blok `core/` | `OPEN core-no-node-imports — no-restricted-imports is not firing` |
+| Delete the entire `core/` block | `OPEN core-no-node-imports — no-restricted-imports is not firing` |
 
-Kelima-limanya exit 1 tanpa stack trace. Guard yang selalu hijau tidak membuktikan apa pun;
-yang ini terbukti bisa gagal.
+All five exit 1 without a stack trace. A guard that is always green proves nothing; these are
+proven able to fail.
 
-Biaya menjalankannya 3,7 detik. Saya pakai ESLint Node API, bukan spawn CLI, karena spawn
-memakan ~5 detik per panggilan dan membuat suite ini butuh 90 detik — cukup lambat untuk
-membuat orang berhenti menjalankannya.
+It costs 3.7 seconds to run. I use the ESLint Node API rather than spawning the CLI, because a
+spawn costs ~5 seconds per call and would make this suite take 90 seconds — slow enough that
+people stop running it.
 
-### Menjalankan semuanya
+### Running everything
 
 ```powershell
 npm run lint; npm run typecheck; npm run test; npm run check:arch; npm run check:guards
 ```
 
-Kelima-limanya harus hijau sebelum lanjut ke sesi berikutnya.
+All five must be green before continuing to the next session.
 
-Kalau `check:guards` merah, **jangan lanjut menulis kode**. Kembalikan `eslint.config.js` ke
-versi commit terakhir:
+If `check:guards` is red, **do not write more code**. Restore `eslint.config.js` to the last
+committed version:
 
 ```powershell
 git diff eslint.config.js
@@ -231,13 +246,13 @@ npm run check:guards
 
 ---
 
-## Yang tidak boleh Anda lewatkan
+## What you must not skip
 
-1. **Jangan jalankan `npm run gates` lewat agen.** Kunci ada di `.env` Anda, dan keputusan
-   G1 adalah keputusan Anda.
-2. **Jangan `git add -A` sebelum `git check-ignore .env` terbukti.** Satu kebocoran kunci
-   mendiskualifikasi submission.
-3. **Jangan mulai sesi 9 sebelum `docs/gates.md` ada lima verdict.**
-4. **Jangan terima "semua tes lulus" tanpa output mentah.** Minta selalu output penuh.
-5. **Jangan biarkan sesi melebihi 6 file.** Kalau daftarnya lebih panjang, sesi itu terlalu
-   besar — pecah.
+1. **Do not run `npm run gates -- --run` through the agent.** The key is in your `.env`, and the
+   G1 decision is yours.
+2. **Do not `git add -A` before `git check-ignore .env` is proven.** One leaked key disqualifies
+   the submission.
+3. **Do not start session 9 before `docs/gates.md` has all five verdicts.**
+4. **Do not accept "all tests pass" without raw output.** Always ask for the full output.
+5. **Do not let a session exceed 6 files.** If the list is longer, the session is too big — split
+   it.

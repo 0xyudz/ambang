@@ -27,6 +27,7 @@ import { assumptionLines } from "../../../../core/format/assumption-lines.js";
 import { APP_CONFIG } from "../../state/app-config.js";
 import { FigureList } from "./figure-list.js";
 import { HealthBreakdown } from "./HealthBreakdown.js";
+import { NextSteps } from "./NextSteps.js";
 import { RangeVerdict } from "./RangeVerdict.js";
 import { ReceiptFooter } from "./ReceiptFooter.js";
 import { resultFigures } from "./result-figures.js";
@@ -62,6 +63,13 @@ export function ResultCard({ output, receipt, snapshot, params }: ResultCardProp
       )}
 
       <HealthBreakdown health={output.health} />
+
+      {/*
+        The links are built from the receipt's own pool and date, not from the URL
+        that produced the card. The receipt is what the card claims to have run, and
+        a chart opened from it then describes the same file the hash covers.
+      */}
+      <NextSteps request={{ pool: receipt.pool, date: receipt.date, params }} />
 
       <ReceiptFooter receipt={receipt} />
     </section>
