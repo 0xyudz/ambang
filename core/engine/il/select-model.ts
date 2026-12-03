@@ -12,7 +12,7 @@
  * When the venue's curve is unknown, `cp` is used. That is not because `cp` is
  * more accurate for an unknown pool — nobody knows that — but because the choice
  * is then *labelled*. `isConservative` is what the UI turns into
- * "estimasi konservatif", and a labelled estimate is honest while an unlabelled
+ * "conservative estimate", and a labelled estimate is honest while an unlabelled
  * guess is not.
  *
  * ## Why a CLMM pool can still be asked for `cp`
@@ -23,7 +23,7 @@
  * mark it.
  *
  * `reason` is English because it is a code-level string surfaced in the
- * methodology page and the logs. The Indonesian label is derived from
+ * methodology page and the logs. The conservative label is derived from
  * `isConservative` in the component, never stored here.
  */
 import type { PoolType } from "../../types/pool-meta.js";

@@ -86,7 +86,7 @@ diagnoses.*
 - Technical artifacts: English (code, identifiers, comments, commits, README, docs, tests).
 - Never mix. No Indonesian strings in the UI, no Indonesian identifiers in code.
 - Exceptions, because they are proper nouns rather than copy: the wordmark
-  **Ambang** and the CLI `npx ambang`. See `docs/language.md`.
+  **Ambang** and the memo prefix `ambang:v1`. See `docs/language.md`.
 
 ## 5. Brand vocabulary
 
@@ -103,18 +103,23 @@ the UI renders them in English.
 | Position health bands | Safe / At the threshold / Far from the threshold |
 | A simulation result | receipt |
 | Verify a result | verify a receipt |
-| CLI | `npx ambang verify <receipt>` |
+| CLI | `npm run verify -- <receipt>` (or `ambang verify <receipt>` after `npm link`) |
+
+The CLI row was `npx ambang verify <receipt>` in the first draft, and that command does not
+work: the package is `private: true` and unpublished, so `npx` asks the registry for a package
+that does not exist and hangs. The printed command is now the npm-script form, held in one
+module (`app/src/verify-command.ts`).
 
 Example result block, as rendered in the UI:
 
 ```
 Ambang +-10%
-  Fee          $412   (estimate - fee tier 0.25% from the DEX default)
+  Fee          $412   (estimate - fee tier 0.25% - a typical tier for this venue)
   IL          -$180   (CLMM model - entry $72.38 - end $68.10)
   Net         $184    (including entry/exit cost $6 - 3 rebalance)
-  Safe        71%     (time in range)
+  In range    71%     (time in range)
 
-  Receipt: sha256:9c21... - check it yourself -> npx ambang verify 01HX...
+  Receipt: sha256:9c21... - check it yourself -> npm run verify -- 01HX...
 ```
 
 ## 6. Hero claims, and what backs each one
@@ -123,7 +128,7 @@ Every claim in the README and video must map to something concrete.
 
 | Claim | Backed by |
 |---|---|
-| The numbers are right | 10 unit tests, judge lab with 6 checks, `npm run test` output |
-| You can check them yourself | `npx ambang verify <receipt>` recomputes on the judge's machine |
+| The numbers are right | the unit test suite, judge lab with 6 checks, `npm test` output |
+| You can check them yourself | `npm run verify -- <receipt>` recomputes on the judge's machine |
 | The risk is visible | time in range, rolling entry p5, cost model, TVL band |
 | It is not a screener | one-question contract, and the README statement |

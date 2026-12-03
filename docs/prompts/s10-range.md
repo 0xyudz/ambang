@@ -1,4 +1,4 @@
-﻿# Session 10 â€” range bounds, fraction in range, exit counting
+# Session 10 — range bounds, fraction in range, exit counting
 
 Read: `docs/brief/03-engine.md` sections 2 and 8.
 
@@ -20,16 +20,16 @@ export type Bounds = { readonly lower: number; readonly upper: number };
 export function computeBounds(spot: number, widthPct: number): Bounds;
 ```
 
-- `widthPct` is a **half-width**: `widthPct = 10` means spot Â±10%.
+- `widthPct` is a **half-width**: `widthPct = 10` means spot ±10%.
 - `lower = spot * (1 - widthPct / 100)`, `upper = spot * (1 + widthPct / 100)`.
 - Throws when `spot <= 0`, `widthPct <= 0`, or `widthPct >= 100` (a 100% half-width gives a
   lower bound of zero, which is not a valid price).
 
 Tests:
 
-- `spot = 100, widthPct = 10` â†’ `{ lower: 90, upper: 110 }`
-- `widthPct = 1` â†’ `{ 99, 101 }`
-- `widthPct = 99` â†’ `{ 1, 199 }`
+- `spot = 100, widthPct = 10` → `{ lower: 90, upper: 110 }`
+- `widthPct = 1` → `{ 99, 101 }`
+- `widthPct = 99` → `{ 1, 199 }`
 - `widthPct = 100` throws
 - `spot = 0` throws
 - symmetric around spot for any valid width
@@ -51,7 +51,7 @@ outside gives exactly `0`; a candle half in gives `0.5`.
 
 Also test:
 
-- A candle that straddles the entire range (low below lower, high above upper) gives `1` â€”
+- A candle that straddles the entire range (low below lower, high above upper) gives `1` —
   price was inside the whole time it was inside, and the approximation says the range was
   fully traversed. State this in a comment: this is where the uniform-distribution
   approximation is most wrong, and the methodology page must say so.
@@ -64,8 +64,8 @@ Add a companion function in the same file:
 export function fractionInRangeSeries(candles: readonly Candle[], bounds: Bounds): number;
 ```
 
-returning the mean over the series, and returning `0` for an empty series â€” with a comment
-that `0` here means "no data", and the caller must render `â€”` rather than `0%`. Better:
+returning the mean over the series, and returning `0` for an empty series — with a comment
+that `0` here means "no data", and the caller must render `—` rather than `0%`. Better:
 return `null` for empty. Do that. `null` is honest; `0` is a lie.
 
 ## `exit-count.ts`
@@ -80,16 +80,16 @@ rebalance decision, not thirty.
 
 - "Inside" for a candle means its close is within `[lower, upper]`. Using close rather than
   the fraction keeps the definition unambiguous and testable.
-- A series that starts outside counts an exit at index 0? No â€” the position was entered
+- A series that starts outside counts an exit at index 0? No — the position was entered
   inside by construction, so starting outside is a data problem. Throw if the first candle
   is outside, with a message naming the first close and the bounds.
 
 Tests:
 
-- Inside for 5 candles then outside for 5 â†’ `1`
-- Inside, outside, inside, outside â†’ `2`
-- Always inside â†’ `0`
-- First candle outside â†’ throws
+- Inside for 5 candles then outside for 5 → `1`
+- Inside, outside, inside, outside → `2`
+- Always inside → `0`
+- First candle outside → throws
 - A candle exactly at the boundary counts as inside
 
 ## Do not

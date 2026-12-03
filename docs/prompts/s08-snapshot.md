@@ -1,4 +1,4 @@
-﻿# Session 8 â€” snapshot pipeline
+# Session 8 — snapshot pipeline
 
 Read: `docs/brief/02-architecture.md` sections 5 and 6, and `docs/brief/05-delivery.md`
 section 1.
@@ -51,7 +51,7 @@ Critical detail: `canonicalHash` is computed over the snapshot **without** the
 Implement it as: build the object, canonicalize and hash it, then attach the hash. In the
 reader, strip the field before recomputing. Test both directions.
 
-`fetchedAt` is inside the hashed payload. That is deliberate â€” it pins the data to a moment.
+`fetchedAt` is inside the hashed payload. That is deliberate — it pins the data to a moment.
 It also means a re-fetch produces a different hash, which is correct: the data changed.
 
 ## `snapshot-writer.ts`
@@ -75,7 +75,7 @@ export function verifySnapshotHash(snapshot: Snapshot, hasher: Hasher): boolean;
 ```
 
 `verifySnapshotHash` strips `canonicalHash`, recomputes, compares. Returns a boolean, and the
-caller reports it. Never throw on a mismatch â€” a mismatch is a finding.
+caller reports it. Never throw on a mismatch — a mismatch is a finding.
 
 ## `snapshot-index.ts`
 
@@ -99,10 +99,10 @@ export async function buildSnapshot(deps: {
 
 Steps:
 
-1. `getPool` â†’ `mapPool` â†’ `resolveFeeTier`. If the pool 404s, throw with the address.
+1. `getPool` → `mapPool` → `resolveFeeTier`. If the pool 404s, throw with the address.
 2. `fetchOhlcvRange` for `targetDays`, paging with `before_timestamp`.
 3. `mapCandles`.
-4. If fewer candles than requested, record it in the snapshot rather than failing â€” a pool
+4. If fewer candles than requested, record it in the snapshot rather than failing — a pool
    with 90 days of history is still usable, and the UI warns about short history. But if
    there are fewer than 30 candles, throw: a simulation on 29 days is not a simulation.
 5. Assemble, hash, return.

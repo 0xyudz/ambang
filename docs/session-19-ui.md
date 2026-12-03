@@ -124,10 +124,11 @@ What changed:
   `#/result`, `#/kurva` → `#/curve`, `#/bergulir` → `#/rolling`,
   `#/metodologi` → `#/methodology`, `#/lab-juri` → `#/judge-lab`.
 
-What deliberately did **not** change: the wordmark **Ambang**, the CLI
-`npx ambang`, and the on-chain memo prefix `ambang:v1`. The first two are proper
-nouns; the third is a wire format, and changing it would invalidate any receipt
-already stamped.
+What deliberately did **not** change: the wordmark **Ambang** and the on-chain
+memo prefix `ambang:v1`. The first is a proper noun; the second is a wire format,
+and changing it would invalidate any receipt already stamped. (The verify command
+was later changed from `npx ambang verify` to `npm run verify --`, because the
+package is private and unpublished — see `docs/session-24-delivery.md`.)
 
 ## The rename `nota` → `receipt`
 

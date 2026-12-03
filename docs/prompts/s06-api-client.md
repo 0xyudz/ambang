@@ -1,4 +1,4 @@
-﻿# Session 6 â€” Coingecko client and rate limiter
+# Session 6 — Coingecko client and rate limiter
 
 Read: `docs/brief/02-architecture.md` and `docs/brief/05-delivery.md` section 1.
 
@@ -75,11 +75,11 @@ reaches for a global.
 
 Behaviour:
 
-- Header `x-cg-pro-api-key`. Never put the key in the query string â€” it ends up in logs.
+- Header `x-cg-pro-api-key`. Never put the key in the query string — it ends up in logs.
 - On 429: wait 2,000ms, retry **once**. If the retry also 429s, return `ok: false` with
   status 429.
 - On 5xx: retry once with the same 2,000ms wait. Return the failure if it repeats.
-- On any other non-2xx: return `ok: false` immediately. Do not retry â€” every 4xx counts
+- On any other non-2xx: return `ok: false` immediately. Do not retry — every 4xx counts
   against the monthly quota, and a 401 will not fix itself.
 - Parse JSON. If the body is not JSON, return `ok: false` with the first 200 characters of
   the raw body.
@@ -93,14 +93,14 @@ whole run.
 
 ## Tests
 
-`rate-limit.test.ts` â€” with a fake clock and a fake sleep:
+`rate-limit.test.ts` — with a fake clock and a fake sleep:
 
 - 10 takes at 5 rps consume at least 2,000ms of fake time in total.
 - The 401st take throws `QuotaExceededError` when `maxCalls` is 400.
 - `count()` matches the number of successful takes.
 - Concurrent `take()` calls do not exceed the rate.
 
-`client.test.ts` â€” with a stub `fetchImpl`:
+`client.test.ts` — with a stub `fetchImpl`:
 
 - A 200 returns `ok: true` and the parsed body.
 - A 401 returns `ok: false`, status 401, and **does not retry** (assert the stub was called

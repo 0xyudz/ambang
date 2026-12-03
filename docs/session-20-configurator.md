@@ -201,9 +201,9 @@ way in would pass all of them — both sides would be wrong together.
    `width-context.ts`, `useSnapshotForPool.ts`, `RunButton.tsx`, `CostToggle.tsx`,
    `FeeTierField.tsx` and `configurator.css` are additions; `parse-config.ts` /
    `load-config.ts` were split so the browser can validate config without `node:fs`.
-2. **The contract's Indonesian strings are English.** `Lebar harus antara 1% dan
-   100%` became `Width must be between 1% and 99%.` — and the upper number changed
-   with the cap, not just the language.
+2. **The contract's Indonesian error string became an English one.** It now reads
+   `Width must be between 1% and 99%.` — and the upper number changed with the
+   `MAX_SIMULATABLE_WIDTH_PCT` cap, not just the language.
 3. **The preview is centred on the entry price, not on spot**, for the reason above.
    This contradicts the contract's sketch deliberately.
 4. **Leaf inputs take `bounds` as a required prop**, so render tests can prove the

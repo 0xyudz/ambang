@@ -1,6 +1,6 @@
-﻿# Session 17 â€” use cases, receipt, and the judge-runnable verifier
+# Session 17 — use cases, receipt, and the judge-runnable verifier
 
-Read: `docs/brief/02-architecture.md` sections 7 and 9, and `docs/brief/04-features.md` T1â€“T3.
+Read: `docs/brief/02-architecture.md` sections 7 and 9, and `docs/brief/04-features.md` T1–T3.
 
 Create six files:
 
@@ -25,7 +25,7 @@ snapshot (hashed) + params  ->  simulate (pure)  ->  result
                                           scripts/verify.mjs recomputes it
 ```
 
-A judge runs `npx ambang verify <receipt>` or `node scripts/verify.mjs <receipt>` on their own
+A judge runs `npm run verify -- <receipt>` or `node scripts/verify.mjs <receipt>` on their own
 machine, with no key, no server, no network. If the hash matches, the number they saw on the
 site is the number the engine produces. That is the whole trust argument.
 
@@ -70,11 +70,11 @@ export async function runSimulation(deps: {
 }, request: { readonly pool: string; readonly date: string; readonly params: SimParams }): Promise<{ readonly output: SimulateOutput; readonly receipt: Receipt; readonly snapshot: Snapshot }>;
 ```
 
-Steps: read snapshot â†’ verify its `canonicalHash` and throw if it does not match â†’ build
-`SimulateInput` â†’ `simulate` â†’ `buildReceipt`. Return all three.
+Steps: read snapshot → verify its `canonicalHash` and throw if it does not match → build
+`SimulateInput` → `simulate` → `buildReceipt`. Return all three.
 
 If the snapshot hash does not match, throw with the pool, date, stored hash and computed
-hash. A snapshot that fails its own hash must never be simulated â€” otherwise every
+hash. A snapshot that fails its own hash must never be simulated — otherwise every
 downstream number is unverifiable.
 
 ## `verify-result.ts`
@@ -105,7 +105,7 @@ It cannot import the TypeScript `core/` files. So it does one of two things:
 1. Read `dist/engine.mjs`, a bundle built by `npm run build:engine`, and use it. Add that
    script to `package.json` using `vite build --config vite.engine.config.ts` with the engine
    as the entry, output `dist/engine.mjs`, format `es`.
-2. Or, for a first version, invoke `npx tsx` â€” but that is a dependency and a judge may not
+2. Or, for a first version, invoke `npx tsx` — but that is a dependency and a judge may not
    have network. Do not do this.
 
 Take option 1. Create `vite.engine.config.ts` as a seventh file. The bundle exposes
@@ -162,7 +162,7 @@ Then run, by hand, and paste the output:
 node scripts/verify.mjs tests/fixtures/receipt-sample.json
 ```
 
-Create `tests/fixtures/receipt-sample.json` from a real run â€” I will generate it and drop it in.
+Create `tests/fixtures/receipt-sample.json` from a real run — I will generate it and drop it in.
 If it is missing, stop and ask me rather than inventing one.
 
 Suggested commit: `session-17: receipt, use cases, and zero-dependency verifier`

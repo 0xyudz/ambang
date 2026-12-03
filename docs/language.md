@@ -9,7 +9,8 @@ Decided 2026-12-04, superseding the Indonesian-surface rule in the original brie
 | Product UI: tagline, labels, buttons, empty states, warnings, chart axes | **English** |
 | Number formatting | **`en-US`** — `$1,234.56`, `0.25%` |
 | Code, identifiers, comments, test names, commits, docs, prompts | **English** |
-| The wordmark and the CLI | **Ambang**, `npx ambang` — proper nouns, not translated |
+| The wordmark | **Ambang** — a proper noun, not translated |
+| The memo prefix | `ambang:v1` — a wire format, not copy |
 
 Nothing is mixed. There is no Indonesian string in the UI and no Indonesian
 identifier in the code.
@@ -29,8 +30,11 @@ the name, the metaphor and the CLI stay Indonesian.
   built on it: the range bounds are thresholds, the break-even point is a
   threshold, the health bands sit around a threshold. Translating the name would
   delete the metaphor and leave a generic range calculator.
-- **The CLI.** `npx ambang verify <receipt>` is the artifact a judge copies out
-  of the README. It is a command, not copy.
+- **The CLI.** `npm run verify -- <receipt>` is the artifact a judge copies out
+  of the README. It is a command, not copy. (`ambang verify <receipt>` also works
+  after `npm link`; the npm-script form is the one printed, because the package is
+  private and unpublished so an `npx` invocation would ask the registry for a
+  package that is not there.)
 
 ## How the split is enforced
 

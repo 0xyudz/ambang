@@ -1,4 +1,4 @@
-﻿# Session 13 â€” the simulator
+# Session 13 — the simulator
 
 Read: `docs/brief/03-engine.md` in full, and `docs/brief/02-architecture.md` sections 7 and 8.
 
@@ -14,7 +14,7 @@ Two files. That is the whole session.
 ## Where `SimulateOutput` lives
 
 In `core/types/simulate-io.ts`, which already exists from session 2. Add the output types
-there â€” `SimulateOutput`, `DailyRow`, `Summary` â€” next to `SimulateInput`.
+there — `SimulateOutput`, `DailyRow`, `Summary` — next to `SimulateInput`.
 
 Do **not** create `core/engine/simulate-output.ts`. `scripts/check-arch.mjs` requires every
 `core/` file outside `core/types/` to have a matching test, and a file that contains only
@@ -32,7 +32,7 @@ export function simulate(input: SimulateInput): SimulateOutput;
 `SimulateInput` is already defined in `core/types/simulate-io.ts` from session 2. `now` and
 `resultId` are **injected** through it. This function must never call `Date.now()`, never
 generate an id, never touch the network. Given the same input it returns a byte-identical
-output â€” that is what makes `verify.mjs` possible.
+output — that is what makes `verify.mjs` possible.
 
 ## Steps, in this exact order
 
@@ -40,7 +40,7 @@ output â€” that is what makes `verify.mjs` possible.
    `input.config.clamps`. Throw on violation. Do this first so nothing downstream sees a bad
    value.
 2. **Slice.** Take the last `lookbackDays` candles. If there are fewer, throw:
-   `Requested 90 days but snapshot has 61.` Do not silently shorten â€” the user asked for a
+   `Requested 90 days but snapshot has 61.` Do not silently shorten — the user asked for a
    number about a specific window.
 3. **Spot.** `spot = last candle's close`.
 4. **Bounds.** `computeBounds(spot, params.widthPct)`.
@@ -104,11 +104,11 @@ Rules that must hold, and that the tests check:
 - `timeInRange` is `null`, never `0`, when the series is empty. `0` means "never inside";
   `null` means "we do not know". Those are different claims.
 - `breakEvenDay` is `null` when cumulative fee never covers `|IL| + entry + exit`. It is the
-  **index** of the first day where it does, so the UI can say "ambang biaya 34 hari".
+  **index** of the first day where it does, so the UI can say "cost threshold 34 days".
 - `netUsd = fee.mid - abs(ilUsd) - entryCost - exitCost - rebalanceCost`. When
   `params.includeCosts` is false, all cost terms are `0` in the total but still reported in
   the summary so the UI can show what was excluded. Add a `costsIncluded: boolean` field to
-  `Summary` â€” the UI must never present a cost-free net without saying so.
+  `Summary` — the UI must never present a cost-free net without saying so.
 - `netVsHodlUsd = netUsd - (value of simply holding the entry composition)`.
 - All money is USD. All percentages are fractions, never points.
 
@@ -116,7 +116,7 @@ Rules that must hold, and that the tests check:
 
 The output must contain no timestamp except the ones from the candles. `now` is used only to
 build the receipt in the application layer, not here. If you find yourself wanting `now` inside
-`simulate`, that is a design error â€” stop and tell me.
+`simulate`, that is a design error — stop and tell me.
 
 ## Tests
 

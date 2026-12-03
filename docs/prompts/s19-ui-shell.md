@@ -1,4 +1,4 @@
-﻿# Session 19 â€” UI shell and pool picker
+# Session 19 — UI shell and pool picker
 
 Read: `docs/brief/04-features.md` sections 1 (P1, P2) and 6, and `docs/brief/00-mission.md`
 section 5 for the vocabulary.
@@ -35,7 +35,7 @@ fall back to a live call.
 ## `index.html` and `vite.config.ts`
 
 - `lang="id"` on the html element. The product surface is Indonesian.
-- Title: `Ambang â€” LP Range Lab`.
+- Title: `Ambang — LP Range Lab`.
 - Vite serves `data/` as static assets. Set `publicDir` or copy `data/` into the build. The
   simplest correct option: keep `data/` at the repo root and add a tiny plugin or use
   `import.meta.glob` on `../data/index.json`. Choose one and write a comment explaining it.
@@ -69,7 +69,7 @@ error.
 - Search input filtering by pool address, token symbol, or pool name, client-side over the
   index. No API call.
 - A list of `PoolRow`.
-- Selecting a pool navigates to the configurator (a route or a state change â€” your call, but
+- Selecting a pool navigates to the configurator (a route or a state change — your call, but
   no router dependency; a small hash-based switch is enough).
 
 ## `PoolRow.tsx`
@@ -77,19 +77,21 @@ error.
 One row per pool, showing exactly:
 
 ```
-SOL / USDC Â· Orca                      TVL $2,4 jt
-24j volume $1,1 jt Â· 4.812 tx Â· umur 214 hari
-fee tier 0,30% (dari default DEX) Â· riwayat 183 hari
+SOL / USDC · Orca                      TVL $2.4 M
+24h volume $1.1 M · 4,812 tx · age 214 days
+fee tier 0.30% (a typical tier for this venue) · history 183 days
 ```
 
 Rules:
 
 - TVL renders from the snapshot's `reserveInUsd` string, formatted for display. Never
   `Number()` it without a comment.
-- The fee tier always shows its source, in parentheses.
+- The fee tier always shows its source, in parentheses, from `FEE_SOURCE_SHORT` in
+  `core/format/fee-source.ts`. A `dex-default` tier reads "a typical tier for this venue",
+  never "the DEX default": no venue here publishes one tier for all its pools.
 - If history is under 30 days, the row is visibly marked and the pool cannot be selected for
   a long lookback. Disabled with a reason, not silently omitted.
-- Missing values render `â€”` with a title attribute giving the reason. Never `0`.
+- Missing values render `—` with a title attribute giving the reason. Never `0`.
 
 ## `Attribution.tsx`
 
@@ -104,19 +106,20 @@ Linked to `https://www.coingecko.com/en/api`. Follow the attribution guide at
 
 ## `Layout.tsx`
 
-Header with the wordmark **Ambang** and the tagline **Ketahui ambang Anda sebelum masuk.**
+Header with the wordmark **Ambang** and the tagline **Know your threshold before you enter.**
 Nav to the five screens. Footer with attribution and the verifier command.
 
 ## Copy
 
-All user-facing strings are Indonesian. Put them inline for now; do not build an i18n layer
-for a single language. But do not write Indonesian in code identifiers or comments.
+All user-facing strings are **English**. Put them inline for now; do not build an i18n layer
+for a single language. The wordmark `Ambang` and the memo prefix `ambang:v1` stay as proper
+nouns — see `docs/language.md`. Number formatting is `en-US`.
 
 Examples of the tone:
 
-- Empty state: `Belum ada snapshot. Jalankan npm run snapshot untuk mengambil data.`
-- History warning: `Riwayat hanya 18 hari. Pilih lookback yang lebih pendek.`
-- Missing value: `â€”` with reason `TVL tidak tersedia dari API.`
+- Empty state: `No snapshots recorded. Run npm run snapshot to fetch data.`
+- History warning: `History is only 18 days. Pick a shorter lookback.`
+- Missing value: `—` with reason `TVL is not available from the API.`
 
 ## Do not
 

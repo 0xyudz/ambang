@@ -2,13 +2,30 @@
 
 **Know your threshold before you enter.**
 
+## Not a screener
+
+Ambang is not a screener. The Long Tail `trading-screener` recipe picks tokens and outputs
+Buy / Watch / Avoid. Ambang takes a pool you have already chosen and answers a different
+question: **how wide should your LP range be, what will it earn after fees and slippage, and
+what happens if you are wrong.** Every result is reproducible on your own machine.
+
+That distinction is enforced rather than promised. The verdict, the score and every log line
+have the *position* as their subject, never the token: the score components in
+`core/engine/score/components.ts` take simulation output and nothing else, so a function that
+cannot see token data cannot score a token. There is no Buy, no Watch and no Avoid anywhere in
+the product.
+
+---
+
+## What it does
+
 Ambang is an LP range planner for Solana pools. It answers one question:
 
 > Is the range I am about to enter a good range for this pool, over this window?
 
-It does not predict prices, it does not tell you which token to buy, and it does not
-score tokens. Every number it prints is about the **position** — the range you drew —
-and every one of them comes with the assumption it was computed under.
+It does not predict prices, it does not tell you which token to buy, and it does not score
+tokens. Every number it prints is about the **position** — the range you drew — and every one
+of them comes with the assumption it was computed under.
 
 Built for the Superteam × CoinGecko **Long Tail** hackathon,
 track `long-tail-trading-and-financial-markets-with-coingecko-data`.
@@ -97,6 +114,33 @@ A missing value renders as `—` with a reason. Never `0`.
 `#/result`, `#/curve` and `#/rolling` all carry the same seven parameters in the URL,
 so a result is linkable and the chart you open from it describes the same position.
 
+### Screenshots
+
+Every image below is a capture of the built bundle served from `dist/`, with **no `.env`
+present** — the committed snapshots are the only data source. Raydium CLMM SOL/USDC,
+`2026-12-02`, $1,000 at ±10% over 90 days, fee tier 0.30%.
+
+**`#/pools` — three recorded pools, each with its history length and the fee tier's provenance.**
+
+![Pool picker](docs/screenshots/01-pools.png)
+
+**`#/result` — the verdict, the figures, the assumption under each one, and the receipt.**
+
+![Result card](docs/screenshots/03-result.png)
+
+**`#/curve` — every width from 1% to 99% swept, with and without costs. The headline says
+where the curve flattens; it does not call the widest width the best one.**
+
+![Range curve](docs/screenshots/04-curve.png)
+
+**`#/judge-lab` — six checks computed on a button click, with the elapsed milliseconds. Stored
+answers could not produce that column.**
+
+![Judge lab](docs/screenshots/07-judge-lab.png)
+
+Three more are in [`docs/screenshots/`](docs/screenshots): the configurator with live absolute
+bounds, the rolling-entry distribution over 187 dates, and the methodology page.
+
 ---
 
 ## Quick start
@@ -120,6 +164,54 @@ npm run snapshot       # add --force to overwrite today's files
 All CoinGecko calls live in `scripts/` and `adapters/coingecko/`. The browser bundle
 cannot import them — `check:guards` fails the build if it tries — because the API key
 must never reach a client.
+
+---
+
+## How the Coingecko API is used
+
+| Endpoint | Tier | Purpose |
+|---|---|---|
+| `/onchain/networks/{network}/pools` | All | Pool discovery — paged, sorted by 24h volume or tx count |
+| `/onchain/networks/{network}/pools/{address}` | All | Pool metadata: name, DEX, reserve, creation date, fee field |
+| `/onchain/networks/{network}/pools/{pool}/ohlcv/{timeframe}` | All | Daily price and USD volume series, paged backwards |
+| `/onchain/networks/{network}/pools/{pool}/trades/range` | Analyst | Measured trade data, used by gate G5 |
+| `/onchain/pools/megafilter` | Analyst | Cross-check of pool discovery during Phase 0 |
+| `/rwas/issuers/list` | — | Tokenized-stock lane, used by gate G4 |
+| `/onchain/networks/{network}/tokens/multi/{addresses}` | All | Pool lookup for the tokenized-stock lane, batched 50 at a time |
+
+**Every call happens in `scripts/` or `adapters/coingecko/`, never in the browser.** Two
+independent reasons:
+
+1. `pro-api.coingecko.com` sends **no CORS headers**, so a browser fetch fails outright.
+2. The key must not ship to a client. `check:guards` fails the build if `app/` imports
+   anything from `adapters/coingecko/`, and that fence is structural rather than a
+   convention.
+
+Endpoint behaviour was verified against the official documentation and live responses. The
+measured findings are in [`docs/gates.md`](docs/gates.md), including the ones that changed the
+design: `ohlcv` ignores `start_timestamp` (pagination must use `before_timestamp`),
+`ohlcv/day` returns at most ~6 months per call, and `reserve_in_usd` / `volume_in_usd` /
+`base_token_price_usd` are all **strings**.
+
+---
+
+## How Solana is used
+
+| Where | What |
+|---|---|
+| **Pool identity** | Every snapshot is keyed by the pool's Solana address, so a result names a specific on-chain account rather than a token pair |
+| **Memo stamping** | `scripts/stamp.mjs` writes one memo transaction per receipt: `ambang:v1:<resultId>:<resultHash>`. One instruction, no program deployment, readable by any explorer |
+| **Memo reading** | `adapters/solana/rpc.ts` reads a memo back from a signature, so a receipt can be checked against the chain |
+
+**Nothing is signed on a user's behalf.** There is no wallet connection in the app, no
+transaction is built for a DEX, and no key is ever held by the product. The memo signer is a
+keypair in `.env` used by a script the owner runs deliberately, not by the web app. The
+methodology page states this under "What Ambang does not do", and
+`app/src/pages/methodology/MethodRefusals.tsx` renders it as a claim rather than a footnote.
+
+The memo carries only `resultId` and `resultHash`. The snapshot and the params are committed in
+the repository and referenced by the hash; a memo that carried them would be larger without
+being more checkable.
 
 ---
 
@@ -180,6 +272,21 @@ not. `npm run check:guards` enforces thirteen more fences: `core/` may not impor
 built-ins, read a clock, use `Math.random`, call `fetch`, or reach upward into
 `adapters/`, `application/` or `app/`.
 
+| Layer | Files | Lines | What it holds |
+|---|---:|---:|---|
+| `core/` | 56 | 5,644 | Types, clamps, canonical hash, formatting, the engine. Pure: no I/O, no clock, no randomness |
+| `adapters/` | 15 | 1,707 | CoinGecko client and mappers, snapshot storage, Solana memo and RPC |
+| `application/` | 5 | 535 | Use cases: build a snapshot, run a simulation, build a receipt, verify a result |
+| `app/src/` | 114 | 9,111 | React UI, hand-built SVG charts, judge lab. Fenced off from `adapters/coingecko/` |
+| `config/` | 8 | 570 | `config.json` plus the validators that decide whether every number is trustworthy |
+| `scripts/` | 19 | 2,678 | Gates, snapshotting, stamping, verification, screenshot capture, architecture and guard checks |
+| `tests/` | 125 | 20,178 | Unit and integration tests, fixtures, and the `.mjs` type declarations |
+
+Those counts are measured with a directory walk, not estimated. Tests are almost exactly as
+large as the product: 20,178 lines against 20,245 lines of source. A product whose entire claim
+is checkable arithmetic earns that ratio — the alternative is a demo whose numbers nobody can
+verify.
+
 Limits, enforced by ESLint and the arch scan:
 
 | Limit | Value |
@@ -208,6 +315,7 @@ Limits, enforced by ESLint and the arch scan:
 | `npm run check:guards` | The thirteen architecture fences, plus five positive controls |
 | `npm run verify -- <receipt>` | Offline receipt verification |
 | `npm run facts` | Re-scan the repository and regenerate the published counts |
+| `npm run screenshots -- <url>` | Capture the seven README screenshots from a running instance |
 | `npm run gates -- --run` | Re-run the five Phase 0 gates against the live API (needs a key; ~55 calls) |
 | `npm run snapshot` | Record a snapshot for every tracked pool (needs an API key) |
 
@@ -227,10 +335,12 @@ regex can count exactly.
 typecheck     tsc --noEmit                                    clean
 lint          eslint .                                        clean
 test          2016 tests / 123 files                          passed
-check:arch    layer purity 126 files / file size 327 files /
+check:arch    layer purity 126 files / file size 328 files /
               test coverage 64 source files, 58 tested, 6 exempt (types)
 check:guards  13 guards held, 5 controls clean
 build         202 modules
+build:engine  dist/engine.mjs 28.95 kB
+verify        receipt-sample-2026-12-03                       MATCH
 ```
 
 Every session ends with a sabotage pass: each case patches one real source file by exact
@@ -272,7 +382,14 @@ Attribution is rendered in the footer of every screen, as the API terms require.
 
 ## Docs
 
+- [`docs/methodology.md`](docs/methodology.md) — every formula, the assumption table, a fully
+  measured worked example, the canonicalization spec, and the test map
+- [`docs/decisions.jsonl`](docs/decisions.jsonl) — 24 decisions, one per line, each with the
+  alternative considered and why it was rejected. Six of them are reversals of an earlier plan
+- [`docs/DEPLOY.md`](docs/DEPLOY.md) — from a local build to a public URL, with the checks that
+  prove the deploy did not break the data
 - [`docs/language.md`](docs/language.md) — why the surface is English and the name is not
 - [`docs/gates.md`](docs/gates.md) — every Phase 0 gate, with live evidence
 - [`docs/RUNBOOK.md`](docs/RUNBOOK.md) — setup, from a clean machine to a passing gate
+- `docs/screenshots/` — the seven captures embedded above
 - `docs/session-*.md` — one record per build session, including the defects found

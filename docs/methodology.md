@@ -1,0 +1,633 @@
+# Methodology
+
+The long-form version of `#/methodology`. Every formula below is the formula the engine runs,
+in the order the computation runs. Every number in the worked example was produced by the
+committed code on the committed snapshot — none of it is illustrative.
+
+The short version is on the page; this document adds the algebra, the reasoning behind each
+choice, the limitations, the test map, and the canonicalization spec so an independent
+implementer can reproduce a hash without reading the source.
+
+---
+
+## 1. What the product answers
+
+One question, about one subject:
+
+> Given that I enter this pool at this price, is this range a good range for this window?
+
+The subject is always the **position** — the range that was drawn. No verdict, score, or log
+line in this product is about a token. That is structural rather than a promise: the score
+functions in `core/engine/score/components.ts` take `Summary` fields and nothing else, so a
+function that cannot see token data cannot score a token.
+
+Everything is historical. There is no forecast anywhere, and no APR is aggregated or
+reconstructed.
+
+---
+
+## 2. The pipeline
+
+```
+snapshot ──▶ window ──▶ bounds ──▶ model ──▶ IL
+                                     │
+                                     ├──▶ fee series ──▶ band
+                                     ├──▶ costs
+                                     └──▶ summary ──▶ health
+```
+
+Each arrow is a module. `core/engine/simulate.ts` is the orchestration and contains no
+arithmetic of its own.
+
+| Step | Module | What it decides |
+|---|---|---|
+| Window | `core/engine/window.ts` | The last `lookbackDays` candles, or a throw naming both counts |
+| Bounds | `core/engine/range/bounds.ts` | `spot ± spot·widthPct/100` around the **entry** price |
+| Model | `core/engine/il/select-model.ts` | `cp` or `clmm`, and whether the answer is conservative |
+| IL | `core/engine/il/{constant-product,concentrated}.ts` | Value lost versus holding |
+| Fraction | `core/engine/range/fraction-in-range.ts` | How much of each day was inside |
+| Fee | `core/engine/fees/{daily-fee,share-of-pool,sensitivity-band}.ts` | Daily revenue, and its band |
+| Costs | `core/engine/costs/*.ts` | Entry, exit, rebalance |
+| Summary | `core/engine/assemble-summary.ts` | Net, net-vs-HODL, break-even, exits |
+| Health | `core/engine/score/*.ts` | Four components and one band |
+
+---
+
+## 3. Formulas
+
+### 3.1 Impermanent loss, constant product
+
+```
+k  = priceNow / priceEntry
+IL = 2·sqrt(k) / (1 + k) - 1
+```
+
+A **negative fraction**: `-0.0572` means the position is worth 5.72% less than simply holding
+the two tokens. It is never clamped to zero. A move up and a move down lose exactly the same
+amount — the function is symmetric in `k` and `1/k` — and that symmetry is the reason a
+one-directional market grinds an LP down.
+
+`k === 1` returns exactly `0` by an explicit early return, so "no loss at entry" is true by
+construction rather than by floating-point luck.
+
+### 3.2 Impermanent loss, concentrated liquidity
+
+`x` is the base token, `y` the quote token, and every price is **quote per base**. With
+liquidity `L`, a position on `[lower, upper]` holds:
+
+```
+p < lower :  x = L·(1/sqrt(lower) - 1/sqrt(upper))   y = 0
+p > upper :  x = 0                                   y = L·(sqrt(upper) - sqrt(lower))
+otherwise :  x = L·(1/sqrt(p) - 1/sqrt(upper))       y = L·(sqrt(p) - sqrt(lower))
+```
+
+`L` is calibrated so the position is worth `sizeUsd` at the entry price:
+
+```
+L = sizeUsd / (2·sqrt(entry) - entry/sqrt(upper) - sqrt(lower))
+```
+
+and then
+
+```
+IL = (x·p + y) / V_hold - 1
+```
+
+where `V_hold` is the **entry composition** valued at the current price: the same tokens the
+position held at entry, simply held. Comparing against it isolates the effect of the curve,
+which is what impermanent loss means.
+
+Getting the convention backwards is the most common bug in this formula and it is invisible at
+`priceNow === priceEntry`, because both conventions agree there. It only shows up once the
+price moves — which is exactly when the number is being used to decide something.
+
+**The two models are not interchangeable.** At the entry and final prices of the worked
+example below, constant product reports `-1.6103%` and the concentrated model reports
+`-16.2751%` on a ±10% range. Applying the wrong one is a factor of ten, not a rounding error.
+
+**Convergence.** As the range widens the concentrated formula converges to the constant-product
+one, at a rate of `1/sqrt(F)` where `F` is the range factor. Measured on the same prices:
+
+| Range factor | Absolute gap to constant product |
+|---|---|
+| `1e2` | `1.789e-3` |
+| `1e4` | `1.627e-4` |
+| `1e6` | `1.612e-5` |
+| `1e8` | `1.611e-6` |
+
+Judge-lab check 2 asserts this at `F = 1e8` with a tolerance of `1e-5`. The factor is `1e8` and
+not `1e6` precisely because the gap at `1e6` is `1.612e-5`, above the tolerance. The tolerance
+was not loosened to make the check pass; the factor was raised.
+
+### 3.3 Fraction of a day inside the range
+
+```
+overlap  = max(0, min(high, upper) - max(low, lower))
+fraction = min(1, overlap / (high - low))
+```
+
+A degenerate candle (`high === low`) is a single price: `1` if it is inside, `0` if it is not.
+The boundary counts as inside, the same rule the exit count uses.
+
+This is the **largest approximation in the product.** A daily candle gives four prices and one
+volume, never when the price was at each, so time is assumed uniformly distributed across the
+day's price span. A day that jumped straight through the range in a minute and sat outside for
+the rest still reports the fraction of its span that overlapped. The error is in both
+directions, and it is labelled wherever a time-in-range figure appears rather than corrected
+by a guess.
+
+An empty series returns `null`, never `0`. `0` would render as "0% of the time in range" — a
+confident claim about a window that was never measured.
+
+### 3.4 Fee revenue
+
+```
+share  = size / (tvl + size)
+fee_t  = volumeUsd_t · feeTier · share · fractionInRange_t
+```
+
+The denominator includes the position, because the position is added to the pool. Computing
+`size / tvl` instead is tempting and wrong in a way that gets worse as the position grows: at
+`size = tvl` it reports `1.0`, claiming the position earns every dollar of fees in a pool it
+owns half of.
+
+Volume is taken from the snapshot as recorded. It is **not** projected from TVL, from range
+width, or from anything else. A wider range captures more volume per day but also competes with
+more liquidity for it, and no model of that trade-off can be calibrated from daily candles.
+
+**A known bias on concentrated pools.** Only the liquidity inside the active tick range earns
+fees, so `reserve_in_usd` includes capital that is idle at the current price. Dividing by that
+inflated denominator **understates** the share. This function's result is therefore a *lower*
+bound on a CLMM pool, and an accurate figure only on a constant-product pool where all TVL is
+always active. The project brief called it an upper bound; that was wrong, and
+`core/engine/fees/share-of-pool.ts` states the correction next to the code.
+
+### 3.5 The TVL band
+
+TVL history does not exist on Solana. `reserve_in_usd` is one current value, so projecting fees
+over 90 days requires assuming today's TVL held for 90 days. The fix is not to hide that — it is
+to always show the band. Three assumptions are computed and then **sorted by total fee**:
+
+```
+tvl × 0.5   →  share 0.01960784  →  $29.41/day
+tvl × 1.0   →  share 0.00990099  →  $14.85/day
+tvl × 2.0   →  share 0.00497512  →  $ 7.46/day
+```
+
+(measured at `size = $1,000`, `tvl = $100,000`, `volume = $500,000/day`, `feeTier = 0.30%`)
+
+A **larger** TVL means a **smaller** share, so **less** fee: the factor order and the value
+order are reversed. `low` is the fee at the *high*-TVL assumption. The implementation computes
+all three and sorts them rather than labelling them by factor, because getting this backwards
+would silently invert every band on screen.
+
+The band ratio is bounded by `highFactor / lowFactor = 4` and only approaches it when the
+position is small relative to TVL:
+
+| TVL | Band ratio |
+|---|---|
+| `$100` | 1.14 |
+| `$1,000` | 2.00 |
+| `$10,000` | 3.50 |
+| `$1,000,000` | 3.99 |
+
+A position large relative to the pool has a share close to 1 under every assumption, so the
+band collapses. That is honest: when you are most of the pool, a wrong TVL estimate barely
+changes your share.
+
+The band varies **TVL only**. It does not vary volume, and it does not vary the fraction of TVL
+that is active.
+
+### 3.6 Costs
+
+```
+slippagePct = min(coefficient · size / tvl, cap)
+swapCost    = size · (swapFee · swappedFraction + slippagePct) + gasUsd
+entryCost   = swapCost
+exitCost    = swapCost
+rebalanceCost = swapCost · 2 · exits
+net         = fee - |IL| - entryCost - exitCost - rebalanceCost
+```
+
+Entry and exit use the same arithmetic deliberately. Two files would be the same code twice,
+and the second copy is the one forgotten when the formula changes.
+
+Slippage is charged on the whole position regardless of `swappedFraction`: the position is moved
+into a new shape either way, and the price impact of that move does not shrink because half the
+tokens were already in the right ratio.
+
+A rebalance is an exit followed by an entry, so it pays **two** swap costs. `exits` counts
+**decisions, not days**: a position that leaves once and stays out for 30 days exits once, and
+charging 60 swap costs for one decision would make every wide range look catastrophic.
+
+When `includeCosts` is `false`, every cost term is still computed and reported; only `netUsd`
+excludes them. Reporting zero costs instead would make a cost-free net look like a real net, and
+the UI would have nothing to disclose.
+
+### 3.7 Break-even
+
+```
+threshold    = |IL| + entryCost + exitCost
+breakEvenDay = index of the first day cumulative(feeMid) >= threshold
+```
+
+Rebalance costs are **excluded** on purpose. Folding a variable number of rebalances into the
+threshold would let a position reach break-even *earlier* by having already lost more money on
+rebalances. "When does it pay for itself" and "did the rebalances pay for themselves" are two
+questions, and the summary reports both.
+
+`null` when it never happens, which is not the same as day 0 and must never render as a number.
+
+### 3.8 Position health score
+
+```
+total = 35·timeInRange + 30·feeCoverage + 20·drawdown + 15·costRatio   (max 100)
+```
+
+The weights come from `config/config.json` and `max` is their sum, not a hardcoded 100, so
+reweighting changes the scale visibly instead of silently changing what "70" means.
+
+| Component | Points | Scale |
+|---|---|---|
+| `timeInRange` | 35 | `0%` → 0, `100%` → 35 |
+| `feeCoversCost` | 30 | 30 once `fee >= costs`, proportional below |
+| `drawdown` | 20 | `0%` → 20, `-50%` or worse → 0 |
+| `costRatio` | 15 | `cost/fee` `0%` → 15, `50%` or worse → 0 |
+
+Bands: `>= 70` **safe**, `>= 40` **borderline**, else **out of range**. A component whose input
+is absent sets `isMissing` and forces `band: "incomplete"` — a partial total is not a verdict,
+and a missing value must never be scored as a silent zero.
+
+The score uses `fee.mid`, the band's central assumption, because a single score cannot be a
+band and `mid` is the only edge that corresponds to a measurement rather than a stress case.
+
+Every score figure carries the label *"Computed by Ambang from simulation output. Not a
+Coingecko field."*
+
+### 3.9 Range curve and the plateau
+
+`computeRangeCurve` sweeps `widthPct` from 1 to 99 in 1-point steps and calls the same
+`simulate` for each step, so the curve and the single simulation cannot disagree. Widths the
+engine refuses are skipped and **counted**, never silently dropped; more than 10% of the sweep
+failing is treated as a broken input rather than a set of unsimulatable widths.
+
+`findOptimum` returns a **plateau** whenever several adjacent measured widths sit within
+`plateauTolerance` (relative, not absolute) of the best one. Reporting `widthPct: 27` would
+claim the model can tell 27 from 25; on a curve where every width near the peak is
+indistinguishable, it cannot. A plateau never spans a width that was not measured: expansion
+stops when the gap between neighbouring widths stops matching the sweep's own step.
+
+### 3.10 Rolling entry distribution
+
+One simulation per possible entry date, over a fixed 30-day horizon.
+
+Percentiles are linearly interpolated: `h = (n - 1)·p`, then `sorted[floor(h)]` blended toward
+`sorted[ceil(h)]` by the fractional part. That is NumPy's default `percentile(method="linear")`,
+R's `quantile(type = 7)` and Excel's `PERCENTILE.INC`, which agree on every value.
+
+Failures are **returned, never dropped**. Bad windows cluster in the periods where a range is
+most likely to break, so silently dropping them biases the distribution upward and makes the
+range look safer than it is. The return type carries the failure count so it cannot be
+forgotten. Caller mistakes (an entry date with no full window) throw before any simulation runs,
+because a count of "40 failures" would look like a market result instead of a programming error.
+
+---
+
+## 4. The assumption table
+
+| Assumption | Why it exists | What breaks if it is wrong |
+|---|---|---|
+| Pool TVL held steady across the whole window | The API returns one current reserve; there is no TVL history on Solana | The fee can be too high or too low, so it is reported as a band |
+| Daily volume is spread evenly across each candle's price range | OHLC records four prices and one volume, never the order inside the day | Time in range is an estimate |
+| Your share is `size / (tvl + size)` against total TVL | Exact for a constant-product pool, where all TVL is always active | On a concentrated pool the share is **understated**, so the fee is conservative |
+| Slippage is estimated from pool depth | A real quote needs routing and live pool state, which the API exposes for neither | A large position pays more than the model says |
+| The fee tier is a typical tier for the venue, or one you typed | `pool_fee_percentage` came back null on every Solana pool sampled | The fee could be several basis points off |
+| The range is centred on the entry price, not today's price | A range that does not contain its own entry cannot answer the question | Every bound on the site would read as wrong |
+| The window is limited to the history the pool actually has | The deepest Solana pool found holds 625 daily candles | Nothing here describes a multi-year regime |
+
+### Why the range is centred on the entry price
+
+The brief's step order said `spot = last close` and then `computeBounds(spot, widthPct)`, while
+impermanent loss was measured from `candles[0].close`. Those two choices contradict each other,
+and on real data the contradiction is not academic: against the three committed snapshots the
+entry price falls outside a spot-centred range for every half-width up to 10% on two of the
+three pools. Raydium SOL/USDC entered at `82.88` and ended at `72.54`.
+
+The bounds are therefore built from the entry price, which is also what the brief's own worked
+example shows: a `±10%` range of `$65.14–$79.62` around an entry of `$72.38`.
+
+`spot` is still reported, alongside `entryPrice` and the distance between them, because a range
+centred on entry is easy to mistake for one centred on today.
+
+### Why the fee wording is not "the DEX default"
+
+Checked against the venues' own documentation on 2026-12-03:
+
+- Raydium CLMM publishes **four** tiers (0.01%, 0.05%, 0.25%, 1%), each bound to an `AmmConfig`
+  chosen at pool creation. <https://docs.raydium.io/products/clmm/fees>
+- Orca publishes tiers from 0.01% to 2%, and states that each fee tier for a token pair operates
+  as a separate pool. <https://docs.orca.so/liquidity/concepts/ticks-and-fees>
+- PancakeSwap v3 on Solana lists **seventeen** tiers from 0.01% to 4%.
+  <https://docs.pancakeswap.finance/welcome-to-pancakeswap/how-to-guides/get-started-sol/solana-faq>
+
+No venue here publishes one tier for all its pools, so a `dexDefaults` entry is *a typical tier
+for this venue, not your pool's tier*. The wire value stays `"dex-default"` because it is a
+format already present in committed snapshots and stamped receipts; only the sentence changed.
+The shipped wording lives in `core/format/fee-source.ts`.
+
+---
+
+## 5. The worked example
+
+Raydium CLMM SOL/USDC, snapshot `2026-12-02`, 216 daily candles, reserve `$5,586,527.3295`.
+Parameters: `size $1,000`, `widthPct 10`, `lookbackDays 90`, `model clmm`, `includeCosts true`,
+`gasUsd 0.02`, `swappedFraction 0.5`, `feeTier 0.003`.
+
+```
+entryPrice       104.12072280825339      close of the first candle in the 90-day window
+spot              72.54385429203911      close of the last candle
+spotVsEntryPct   -30.327169908689168
+bounds            93.70865052742805 .. 114.53279508907873
+days              90
+share             0.00017897004185024452
+```
+
+Every figure below is what `simulate()` returned:
+
+```
+fee.low           312.1091927708503
+fee.mid           624.1625273464088
+fee.high         1248.1016818825779
+ilPct            -0.16275120731970838
+ilUsd            -162.75120731970839
+entryCost           1.3595010389298052
+exitCost            1.3595010389298052
+rebalanceCount      3
+rebalanceCost       8.157006233578832
+netUsd            450.5353117152619
+netPct              0.4505353117152619
+netVsHodlUsd      594.7651170919773
+timeInRange         0.4981378925353193
+breakEvenDay       13
+```
+
+Health: total `75.4020290863995` of `100`, band `safe`.
+
+```
+timeInRange    17.434826238736175 / 35    "time in range 49.81%"
+feeCoversCost  30                 / 30    "fee 624.16 covers costs 10.88"
+drawdown       13.489951707211665 / 20    "impermanent loss -16.28%"
+costRatio      14.477251140451646 / 15    "cost/fee 1.74%"
+```
+
+`netVsHodlUsd` is `$594.77`, larger than `netUsd`: holding the entry composition through a 30%
+price fall lost `$144.23`, while the position earned enough fee to more than offset its own
+`$162.75` of impermanent loss. That is the comparison the figure exists to make, and it is not
+a claim that the range was a good choice.
+
+**The fee is large.** `$624` on a `$1,000` position over 90 days is 62.4% of the deposit. It is
+arithmetically correct given the inputs — a `$1,000` position in a `$5.59M` pool trading
+`$25M/day` at 0.30% — and it is the single number a reader is most likely to mistake for a
+modelling error. It is not hidden, and the assumption lines name the volume and the TVL band on
+every screen the figure appears on.
+
+---
+
+## 6. The range curve, and what it actually shows
+
+The brief expected an interior optimum: a tight range earns more fee per dollar, exits
+constantly, and once exits are priced the best width moves outward. Measured on all three
+committed snapshots, **it does not happen.** `netUsd` is monotonically increasing across the
+whole sweep, with the optimum at the widest width, with costs and without.
+
+Raydium SOL/USDC, 90 days, `$1,000`, `feeTier 0.003`:
+
+| Curve | Points | Skipped | Monotonicity violations | Optimum |
+|---|---|---|---|---|
+| without costs | 99 | 1 | 0 | `99%`, net `$1,195.32`, plateau `82–99` |
+| with costs | 99 | 1 | 0 | `99%`, net `$1,192.60`, plateau `82–99` |
+
+At `1%` the same position nets `-$61.61` without costs and `-$77.92` with them.
+
+The reason is structural, not a tuning problem. The fee is
+`volumeUsd · feeTier · share · fractionInRange`, and `share = size / (tvl + size)` has **no
+width term**. Of the four factors only `fractionInRange` responds to width, and it can only rise
+as the range widens. So width has exactly one effect in this model, and it always helps.
+
+In a real CLMM the missing effect is capital efficiency: the same `$1,000` in a ±1% range
+provides roughly 200× the liquidity of a full-range position, which is what makes tight ranges
+earn more per dollar and creates the trade-off. That cannot be recovered from Coingecko data.
+`reserve_in_usd` is a single total that already includes every LP's concentrated position, so
+multiplying `share` by a width-efficiency factor would count the same capital twice — at ±1% it
+reports `$236,000` of fees on a `$1,000` position over 90 days. The input that would be needed
+is the tick-level liquidity distribution, which the API does not expose.
+
+**So the UI shows where the curve flattens, never a monotone curve as evidence that wider is
+better.** A plateau from 82% to 99% says extra width stops buying anything past 82%. That is a
+fact about range coverage, not a recommendation.
+
+---
+
+## 7. The rolling distribution
+
+Same pool and parameters, 30-day horizon:
+
+```
+entry dates      187
+failures         0
+winRate          0.7165775401069518
+median          101.29007609626952
+p5              -71.88317197407558
+p95             298.6859150574223
+worst          -137.54450360212076
+best            459.2703788261937
+```
+
+The number that matters most is `p5` — "if this goes badly, here is where I land" — not the
+best case. A single backtest is overfitting, and the distribution is the honest counter to APR:
+APR is one number from one path, this is the spread across every path that was available.
+
+The distribution is **not** a strategy backtest. It is the spread of outcomes for one and the
+same range on every possible entry date, and the UI says so next to the histogram.
+
+---
+
+## 8. Canonicalization: reproducing a hash without the source
+
+Two hashes exist and both are computed the same way.
+
+```
+snapshotHash = sha256(canonicalize(snapshot without canonicalHash))
+resultHash   = sha256(canonicalize({ engineVersion, snapshotHash, params, result }))
+```
+
+`resultId` and `createdAt` are **outside** `resultHash`. Two runs over the same snapshot with the
+same params must produce the same hash on different days; the hash proves the computation, not
+the clock. `pool` and `date` are locators, not hashed evidence: they say which committed snapshot
+to read, and `snapshotHash` already commits to that snapshot's full contents.
+
+`JSON.stringify` is not usable for this. It preserves insertion order, so two objects with the
+same pairs hash differently; it silently drops `undefined` fields, so a missing value and an
+absent key hash the same; it turns `NaN` and `Infinity` into `null`; and it renders numbers in
+whatever notation the engine prefers.
+
+### The rules
+
+```
+null      -> null
+boolean   -> true / false
+number    -> plain decimal, no exponent, no trailing zeros
+string    -> JSON escaping, otherwise verbatim
+array     -> order preserved
+object    -> keys sorted by UTF-16 code unit, at every level
+undefined -> throws, naming the field or index
+anything  -> throws, naming the type
+```
+
+No whitespace appears anywhere in the output.
+
+**Numbers.** `-0` normalizes to `0`: it is the same number, and a computation can legitimately
+land on negative zero. `NaN`, `Infinity` and `-Infinity` throw, because none has a JSON
+representation and `JSON.stringify` would silently turn all three into `null` — making a failed
+computation hash identically to a genuinely null field.
+
+Exponent notation is expanded, because it is a formatting decision the engine would otherwise
+be making:
+
+| Input | Canonical text |
+|---|---|
+| `0` | `0` |
+| `-0` | `0` |
+| `1.5` | `1.5` |
+| `1e-7` | `0.0000001` |
+| `1e21` | `1000000000000000000000` |
+| `0.1 + 0.2` | `0.30000000000000004` |
+| `-2.5e-8` | `-0.000000025` |
+
+The digits come from `String(value)`, the shortest text that round-trips to the same double. The
+canonical form rewrites *notation*, never the value.
+
+**`undefined` throws everywhere**, including inside an array. `JSON.stringify([undefined])`
+yields `"[null]"`, fabricating a value that was never there. An array slot that is missing is a
+caller bug, and the hash should say so rather than paper over it.
+
+**Only plain objects serialize.** A `Date`, `Map`, `Set`, `Uint8Array` or class instance throws
+instead of becoming `{}`. A `Date` reaching the canonicalizer is always a mistake: by the time a
+value is hashed, the date format has already been decided and the value is an ISO string.
+
+### A small worked case
+
+```js
+canonicalize({ b: 1, a: [1.5, -0, 1e-7], c: null, d: 'x"y' })
+// '{"a":[1.5,0,0.0000001],"b":1,"c":null,"d":"x\\"y"}'
+```
+
+### The real pair
+
+On `data/snapshots/3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv/2026-12-02.json`, the canonical
+payload is 23,196 characters and hashes to:
+
+```
+sha256:cf751e6a738c4f04dab8261a981ddf48c1833a4f37e16a2ad6d1d237b84e88fc
+```
+
+which equals the `canonicalHash` recorded in the file.
+
+The receipt `tests/fixtures/receipt-sample.json` carries:
+
+```
+snapshotHash  sha256:cf751e6a738c4f04dab8261a981ddf48c1833a4f37e16a2ad6d1d237b84e88fc
+resultHash    sha256:9c3774d4673be5d2692c854ee8b588f930d633b9c8b30060b55a2c605d837848
+```
+
+An independent implementer can reproduce both from the snapshot file, the params in the receipt,
+and the rules above — without reading a line of this repository's source.
+
+---
+
+## 9. Limitations
+
+Each item names its consequence, not just the gap.
+
+| Limitation | Consequence |
+|---|---|
+| There is no TVL history | Every fee figure is a band, never a single number |
+| Time in range assumes uniform intraday distribution | The figure is an estimate and is labelled as one wherever it appears |
+| On a concentrated pool the share is computed against total TVL | The fee is conservative, not an upper bound |
+| Slippage is a depth-based estimate | A large position pays more than the model says; the estimate is capped at 5% of the position |
+| No fee field exists for Solana pools | The tier is a typical tier for the venue or one you typed, and every fee figure names which |
+| Daily history is shallow | The deepest pool found holds 625 candles; the lookback is capped at 730 days |
+| There is no capital-efficiency term | The range curve is monotonically increasing, so the product shows where it flattens rather than claiming an optimum |
+| There is no price prediction | A range that survived the last 90 days is not a forecast that it survives the next 90 |
+
+---
+
+## 10. Gate outcomes
+
+Phase 0 ran on 2026-12-02 against live API responses. Full evidence in
+[`gates.md`](gates.md).
+
+| Gate | Verdict | Evidence |
+|---|---|---|
+| G1 — OHLCV volume is USD | **PASS** | ratio `candle[1] / volume_usd.h24` = 1.0340; the token-denominated alternative is 74× off |
+| G2 — `pool_fee_percentage` populated | **FAIL** | 0 of 12 pools non-null, across 7 DEXes |
+| G3 — OHLCV depth ≥ 730 days | **FAIL** | best depth 625 candles; only 2 old pools hold >$100k TVL |
+| G4 — tokenized-stock pools usable | **PASS** | 20 pools with TVL >$50k and ≥90 candles |
+| G5 — `trades/range` usable | **PASS** | 300/300 trades with `volume_in_usd` |
+
+Only G1 could have changed the product category, and it passed. G2 and G3 narrow the product's
+scope, and both limits are stated on this page rather than hidden.
+
+---
+
+## 11. Test map
+
+123 test files. The suite is organised to mirror the source tree, so the path of a test names
+the module it covers: `core/engine/x/y.ts` → `tests/unit/engine/x/y.test.ts`.
+
+| Area | Files | What is pinned |
+|---|---|---|
+| `tests/unit/engine/il` | 3 | Closed-form values, symmetry in `k`, the entry-price zero, the range-boundary cases |
+| `tests/unit/engine/range` | 3 | Bounds exactness at 99 widths, fraction overlap, exit counting |
+| `tests/unit/engine/fees` | 3 | Four-factor product, share denominator, band ordering and its inversion |
+| `tests/unit/engine/costs` | 3 | Swap cost, slippage cap visibility, rebalance doubling |
+| `tests/unit/engine/curve` | 2 | Sweep completeness, skip counting, plateau expansion |
+| `tests/unit/engine/rolling` | 3 | Entry-date eligibility, failure collection, interpolated percentiles |
+| `tests/unit/engine/score` | 2 | Component scales, missing-component handling, band boundaries |
+| `tests/unit/engine` | 7 | The simulator itself: windowing, clamps, summary assembly, behaviour |
+| `tests/unit/hash` | 6 | FIPS vectors, comparison against `node:crypto`, canonicalization rules |
+| `tests/unit/format` | 15 | Every rendered string, including the assumption lines |
+| `tests/unit/verdict` | 3 | Band words, band verdicts, risk severity |
+| `tests/unit/fee` | 1 | The venue-typical tier lookup |
+| `tests/unit/validation` | 1 | One clamp per parameter, and the error message each produces |
+| `tests/unit/config` | 8 | Config validation, including every rejection path |
+| `tests/unit/adapters` | 6 | Mappers, fee chain, rate limiter, paging, memo text, SHA-256 |
+| `tests/unit/app` | 47 | Render tests via `renderToStaticMarkup`, plus routing and state |
+| `tests/unit/scripts` | 6 | The gate readers, the fact scanner, and the architecture checks |
+| `tests/integration` | 4 | Snapshot build, simulation, receipt verification, HTTP client |
+
+Test **cases** are not published anywhere in the product. `describe.each` expands one table into
+many cases that no regex can count exactly, so the methodology page publishes test **files**,
+which a directory walk counts exactly, and says so.
+
+Every session ends with a sabotage pass: each case patches one real source file by exact anchor
+replacement, asserts the relevant tests go red, and restores the file. A green suite after a
+sabotage means the test was decoration. Those runs are recorded in the session notes rather than
+committed as tests, because a sabotage test living in the suite can be satisfied by the very code
+it is meant to distrust.
+
+---
+
+## 12. What is deliberately not here
+
+- **No routing.** The product never builds a transaction for a DEX.
+- **No signing.** Nothing is signed on a user's behalf, ever.
+- **No token verdicts.** Buy / Watch / Avoid is the `trading-screener` recipe's job, not this
+  product's.
+- **No price prediction.** No forecast, no projection, no target.
+- **No APR aggregation.** A snapshot records candles, a reserve and a volume — not an APR. The
+  block is omitted entirely rather than estimated from a trailing window.
+- **No alerting.** Webhooks are not part of hackathon API access.
+- **No `utils.ts`.** Every helper has a named home.
+
+A missing value renders as `—` with a reason. Never `0`.

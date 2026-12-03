@@ -12,8 +12,9 @@
  * ## Why it names the directory
  *
  * "Committed to `data/snapshots/`" is what makes the reproducibility claim checkable:
- * a reader can open the file, run `npx ambang verify` against a receipt, and get the
- * same hash. A citation without the location would be a promise rather than a path.
+ * a reader can open the file, run `npm run verify -- <receipt>` against a receipt, and
+ * get the same hash. A citation without the location would be a promise rather than a
+ * path.
  */
 
 export function MethodAttribution() {

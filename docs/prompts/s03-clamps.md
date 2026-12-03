@@ -1,4 +1,4 @@
-﻿# Session 3 â€” clamps and their test
+# Session 3 — clamps and their test
 
 Read: `docs/brief/02-architecture.md` and `docs/brief/03-engine.md` section 11.
 
@@ -37,14 +37,14 @@ clampSlippage(value, min, max)
 clampGasUsd(value, min, max)
 ```
 
-Bounds come from `config/config.json` â†’ `clamps`, passed in as arguments. `core/` must not
+Bounds come from `config/config.json` → `clamps`, passed in as arguments. `core/` must not
 read config itself. That keeps `core/` pure and testable.
 
 Also reject non-finite input. `NaN` must throw with `got NaN`, not silently pass a
 comparison.
 
 Six functions, one class, under 150 lines. If it does not fit, that is a signal the bounds
-should be a single `clampNumber(param, value, bounds)` helper that the six wrappers call â€”
+should be a single `clampNumber(param, value, bounds)` helper that the six wrappers call —
 do that instead of duplicating the comparison six times.
 
 ## `clamps.test.ts`

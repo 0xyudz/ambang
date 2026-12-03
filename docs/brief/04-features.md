@@ -24,7 +24,7 @@ binding constraint on every lookback choice, and show it in the row before the u
 **S1 — Configurator.** Size, width, lookback, **fee tier (pre-filled, editable)**, rebalance
 toggle. The fee is an input, not a measurement: G2 measured `pool_fee_percentage` as null for
 every Solana pool sampled. Whatever it is pre-filled with, the label says where it came from.
-**S2 — Spot price and absolute bounds.** Renders as `spot $72,38 -> ambang $65,14-$79,62`.
+**S2 — Spot price and absolute bounds.** Renders as `spot $72.38 -> range $65.14-$79.62`.
 **S3 — IL engine, constant product.**
 **S4 — IL engine, concentrated liquidity.**
 **S5 — Fee revenue with the mandatory TVL sensitivity band.**
@@ -37,15 +37,15 @@ every Solana pool sampled. Whatever it is pre-filled with, the label says where 
 **D1 — Range verdict.** The subject is the range, not the token:
 
 ```
-Ambang +-10%  ->  Di ambang
-3 risiko: 29% waktu di luar ambang, ambang biaya 34 hari, 4 rebalance
+Ambang +-10%  ->  At the threshold
+3 risks: 29% of the window out of range, cost threshold 34 days, 4 rebalances
 ```
 
 **D2 — Position Health Score.** Four components shown separately, plus the mandatory label
 that this is computed by Ambang, not a Coingecko field.
 
 **D3 — Rolling entry distribution.** Win rate, median, p5, p95, worst case, and the sentence
-"masuk pada N dari M tanggal menghasilkan net positif".
+"entering on N of M dates produced a positive net".
 
 ### Manage (1)
 
@@ -69,9 +69,9 @@ routes through our server.
 **T4 — Assumptions printed next to every number.** Not in a tooltip:
 
 ```
-Fee $412   estimasi - fee tier 0,25% dari nama pool - TVL diasumsikan konstan
-IL -$180   model CLMM - masuk $72,38 - akhir $68,10
-Net $184   termasuk biaya masuk/keluar $6 - 3 rebalance - slippage 0,1%
+Fee $412   estimate - fee tier 0.25% - a typical tier for this venue - TVL held constant
+IL -$180   CLMM model - entry $72.38 - final $68.10
+Net $184   includes entry/exit cost $6 - 3 rebalances - slippage 0.1%
 ```
 
 ## 2. Stretch — days 10 to 12

@@ -8,7 +8,7 @@
  * more money. The two questions are different and the UI shows both.
  *
  * The return is the **index** of the first day the cumulative fee covered the
- * threshold, so the UI can say "ambang biaya 34 hari". `null` when it never does,
+ * threshold, so the UI can say "cost threshold 34 days". `null` when it never does,
  * which is not the same as day 0 and must never render as a number.
  */
 

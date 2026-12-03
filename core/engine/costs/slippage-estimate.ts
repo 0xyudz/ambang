@@ -18,7 +18,7 @@
  *
  * The distinction matters for what the product claims. A quote can be compared
  * against execution; an estimate can only be labelled. Every place this value
- * reaches the screen says "estimasi slippage", never "slippage".
+ * reaches the screen says "slippage estimate", never "slippage".
  *
  * ## Why the cap is visible in the return value
  *

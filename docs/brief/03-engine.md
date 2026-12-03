@@ -77,7 +77,7 @@ IL       = V(price) / V_hold(price) - 1
 `V_hold` uses the entry composition valued at the current price.
 
 Using the constant-product formula on a CLMM pool is a systematic error. If
-`pool.type === "unknown"`, default to `cp` and label the result **"estimasi konservatif"**.
+`pool.type === "unknown"`, default to `cp` and label the result **"conservative estimate"**.
 
 ### 3.3 Model selection — `select-model.ts`
 
@@ -106,9 +106,19 @@ Because step 1 never fires on Solana, the fee is a **first-class input**, pre-fi
 DEX default and editable. The user usually knows their pool's tier better than the API does.
 Do not present the default as a measurement.
 
-Every displayed fee figure names its source. On Solana that means `dari default DEX` or
-`dari input Anda` — never `dari API`. `dex-default` and `user` render with a warning colour.
+Every displayed fee figure names its source. On Solana that means
+`a typical tier for this venue, not your pool's tier` or `from your input` — never
+`measured by Coingecko`. `dex-default` and `user` render with a warning colour.
 The table lives in `config/config.json`, not in code.
+
+**Correction, recorded rather than quietly edited.** The first draft of this paragraph said
+`from the DEX default`, and no such thing exists here. Raydium CLMM publishes four tiers
+(0.01%, 0.05%, 0.25%, 1%), each bound to an `AmmConfig` chosen at pool creation; Orca publishes
+tiers from 0.01% to 2% and states that each fee tier for a pair is a separate pool; PancakeSwap
+v3 on Solana lists seventeen. A `dexDefaults` entry is one tier the venue commonly uses, and
+the pool may sit in any other. The shipped wording lives in `core/format/fee-source.ts`
+(`FEE_SOURCE_CLAIM`, `FEE_SOURCE_SHORT`); the wire value stays `"dex-default"` because it is
+already recorded inside committed snapshots and stamped receipts.
 
 ## 5. Fee revenue — `fees/`
 
@@ -194,7 +204,10 @@ drawdown       20 pts   scale 0%..-50%   -> 20..0
 costRatio      15 pts   scale cost/fee 0%..50% -> 15..0
 ```
 
-Bands: `>= 70` **Ambang aman** | `40..69` **Di ambang** | `< 40` **Jauh dari ambang**.
+Bands: `>= 70` **In range** | `40..69` **At the threshold** | `< 40` **Far from the threshold**;
+a missing component forces **Not enough data** instead of a numeric band. The shipped words
+live in `core/verdict/health-band.ts` (`HEALTH_BAND_WORD`, `HEALTH_BAND_VERDICT`) — the band
+word sits beside the number, the verdict phrase answers the question about the range.
 
 Mandatory label next to the score, in English, in the code and in the README:
 *"Computed by Ambang from simulation output. Not a Coingecko field."*

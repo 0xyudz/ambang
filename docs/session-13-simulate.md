@@ -48,7 +48,7 @@ half-width up to 10%. `concentratedIl` rejects a position opened outside its ran
 the contract's step order could not run at the widths the product is actually about.
 
 The brief settles it. Its own worked example on the result card is
-`Ambang ±10%   $65,14 – $79,62` with `masuk $72,38` and `akhir $68,10`:
+`Ambang ±10%   $65.14 – $79.62` with `entry $72.38` and `final $68.10`:
 
 ```
 midpoint of [65.14, 79.62] = 72.38 = the ENTRY price
@@ -86,9 +86,9 @@ the code's fault, not the test's.
 ## `includeCosts: false` still reports every cost
 
 The contract's rule is that cost terms are reported but excluded from `netUsd`. That is
-what makes the disclosure possible: the UI can say "biaya masuk/keluar $10,88 tidak
-dihitung" only because the numbers are still there. Zeroing them would remove the
-disclosure along with the subtraction. `costsIncluded` carries the flag.
+what makes the disclosure possible: the UI can say "entry/exit cost $10.88 not counted"
+only because the numbers are still there. Zeroing them would remove the disclosure along
+with the subtraction. `costsIncluded` carries the flag.
 
 ## `breakEvenDay` excludes rebalance costs, deliberately
 

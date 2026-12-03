@@ -40,7 +40,9 @@ a per-run counter, and a hard cap that aborts the run rather than burning quota.
 - [ ] `docs/gates.md` has five verdicts with evidence
 - [ ] `npm run lint` zero errors
 - [ ] `npm run typecheck` zero errors
-- [ ] `npm test` all 10 tests pass
+- [ ] `npm test` the full unit suite passes (the count is in the runner output; do not publish a
+      case count, `describe.each` makes it unstable — publish test **files**, which a directory
+      walk counts exactly)
 - [ ] `npm run check:arch` passes
 - [ ] `npm install && npm run dev` works with no `.env`
 - [ ] Judge lab shows 6 of 6 green
@@ -62,7 +64,7 @@ a per-run counter, and a hard cap that aborts the run rather than burning quota.
 | 3 | `core/hash/*`, `adapters/storage/*`, `scripts/snapshot.mjs`, 10 pools committed | hashes stable |
 | 4 | `core/engine/il/*`, `fees/*`, `costs/*`, `range/*`, tests 1-7 | tests green |
 | 5 | `core/score/*`, result card, inline assumptions, TVL band | figures match hand calculation |
-| 6 | `core/curve/*`, Range Curve UI, dual curve | curve is U-shaped and shifts |
+| 6 | `core/curve/*`, Range Curve UI, dual curve | curve is measured and honestly described (measured monotone on all three snapshots — see `docs/methodology.md` §6; the UI shows where it flattens) |
 | 7 | `core/rolling/*`, range verdict, Position Health UI | distribution computed |
 | 8 | Pool picker, configurator, end-to-end | full path works |
 | 9 | Judge lab, receipt, `verify.mjs`, memo stamping | **MVP COMPLETE, SCOPE FREEZE** |
@@ -100,8 +102,8 @@ a per-run counter, and a hard cap that aborts the run rather than burning quota.
 
 ## 7. The three sentences that answer the track lens
 
-1. **Are the numbers right?** Standard formulas, 10 unit tests, a judge lab with six checks,
-   and `verify.mjs` that recomputes on the judge's machine.
+1. **Are the numbers right?** Standard formulas, the unit test suite, a judge lab with six
+   checks, and `verify.mjs` that recomputes on the judge's machine.
 2. **Is the risk handled?** Time in range, rolling entry p5, the cost model, and an explicit
    warning when the model does not apply.
 3. **Why not just use APR?** Because APR is a past result on a range that may not be yours.

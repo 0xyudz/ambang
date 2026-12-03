@@ -1,4 +1,4 @@
-﻿# Session 16 â€” position health score
+# Session 16 — position health score
 
 Read: `docs/brief/03-engine.md` section 10, and `docs/brief/00-mission.md` section 3.
 
@@ -39,21 +39,21 @@ Scales, exactly:
 
 | Component | Weight | Scale |
 |---|---|---|
-| timeInRange | 35 | `0%` â†’ 0 points, `100%` â†’ 35 points, linear |
-| feeCoversCost | 30 | `fee >= costs` â†’ 30; otherwise `30 * fee / costs` |
-| drawdown | 20 | `0%` â†’ 20 points, `-50%` or worse â†’ 0 points, linear between |
-| costRatio | 15 | `cost / fee` from `0%` â†’ 15 points to `50%` â†’ 0 points, linear; above 50% stays 0 |
+| timeInRange | 35 | `0%` → 0 points, `100%` → 35 points, linear |
+| feeCoversCost | 30 | `fee >= costs` → 30; otherwise `30 * fee / costs` |
+| drawdown | 20 | `0%` → 20 points, `-50%` or worse → 0 points, linear between |
+| costRatio | 15 | `cost / fee` from `0%` → 15 points to `50%` → 0 points, linear; above 50% stays 0 |
 
 Edge cases that must be handled explicitly, not by accident:
 
-- `timeInRange === null` â†’ return `{ points: 0, max: 35, detail: "no data" }` **and** set a
+- `timeInRange === null` → return `{ points: 0, max: 35, detail: "no data" }` **and** set a
   flag so the total is reported as incomplete. Do not let a missing value quietly score
   zero and drag the total down as if it were a real bad result.
-- `costs === 0` â†’ full points on `feeCoversCost`. There were no costs to cover.
-- `fee === 0 && costs > 0` â†’ 0 points.
-- `fee === 0 && costs === 0` â†’ 0 points on `costRatio` and a `detail` saying there was
+- `costs === 0` → full points on `feeCoversCost`. There were no costs to cover.
+- `fee === 0 && costs > 0` → 0 points.
+- `fee === 0 && costs === 0` → 0 points on `costRatio` and a `detail` saying there was
   nothing to compare, not full marks. Full marks for an empty comparison is a lie.
-- `ilPct` positive (the position gained) â†’ full 20 points.
+- `ilPct` positive (the position gained) → full 20 points.
 
 ## `position-health.ts`
 
@@ -69,15 +69,19 @@ export type HealthResult = {
 export function computePositionHealth(summary: Summary, config: AmbangConfig): HealthResult;
 ```
 
-- Bands from `config.score.bands`: `>= 70` â†’ `safe`, `>= 40` â†’ `borderline`, else `out`.
+- Bands from `config.score.bands`: `>= 70` → `safe`, `>= 40` → `borderline`, else `out`.
 - If any component is missing data, `band` is `"incomplete"` and `isComplete` is `false`.
   The UI shows the band label, never a bare number, when incomplete.
 - Weights come from `config.score.weights`. The `max` is the sum of the weights, so changing
   config does not break the scale.
 
-The Indonesian band labels live in the UI layer, not here:
-`safe` â†’ **Ambang aman**, `borderline` â†’ **Di ambang**, `out` â†’ **Jauh dari ambang**,
-`incomplete` â†’ **Data belum cukup**.
+The band labels live in the UI layer, not here, and they are English
+(`core/verdict/health-band.ts` holds them):
+`safe` → **safe**, `borderline` → **borderline**, `out` → **out of range**,
+`incomplete` → **incomplete**.
+The verdict phrase is a separate vocabulary and its subject is always the range:
+`safe` → **In range**, `borderline` → **At the threshold**, `out` → **Far from the
+threshold**, `incomplete` → **Not enough data**.
 
 ## Wire it into `simulate()`
 
@@ -88,10 +92,10 @@ real score, and remove `scorePending`. That is the only change to that file in t
 
 `position-health.test.ts`:
 
-- All-good position: 100% time in range, fee covers cost, no drawdown, zero cost â†’ 100 of
+- All-good position: 100% time in range, fee covers cost, no drawdown, zero cost → 100 of
   100, band `safe`.
-- All-bad position: 0% time in range, no fee, -50% IL, cost ratio above 50% â†’ 0, band `out`.
-- A single missing component â†’ band `incomplete`, `isComplete: false`.
+- All-bad position: 0% time in range, no fee, -50% IL, cost ratio above 50% → 0, band `out`.
+- A single missing component → band `incomplete`, `isComplete: false`.
 - Each component is individually pinned at its midpoint, so a change in one scale is caught.
 - `max` equals the sum of configured weights, so a config change does not silently rescale.
 - The total never exceeds `max` and is never negative.

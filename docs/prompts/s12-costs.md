@@ -1,9 +1,9 @@
-﻿# Session 12 â€” cost model and slippage
+# Session 12 — cost model and slippage
 
 Read: `docs/brief/03-engine.md` sections 6 and 7.
 
 The track requires "fees and slippage assumptions shown next to every result". That is a
-requirement, not a nice-to-have, so this session is not optional polish â€” it is the part
+requirement, not a nice-to-have, so this session is not optional polish — it is the part
 that makes the product honest.
 
 Create four files:
@@ -42,7 +42,7 @@ return min(raw, cap)
 - Add a comment: this is an **estimate**, calibrated to be in the right order of magnitude,
   not a quote. Session 19 will add optional Jupiter validation and publish the error rate.
 
-Tests: `1000 / 1_000_000 * 0.5` â†’ `0.0005`; a size larger than the pool hits the cap; a
+Tests: `1000 / 1_000_000 * 0.5` → `0.0005`; a size larger than the pool hits the cap; a
 zero reserve throws.
 
 ## `swap-cost.ts`
@@ -67,10 +67,10 @@ sizeUsd * (swapFee * swappedFraction + slippagePct) + gasUsd
 That distinction is real: a zap pays the swap fee on the whole position, a manual entry pays
 it on half.
 
-Entry and exit use the same formula. Do not write `entry-cost.ts` and `exit-cost.ts` â€” that
+Entry and exit use the same formula. Do not write `entry-cost.ts` and `exit-cost.ts` — that
 is the same code twice, and the second copy will drift. One function, called twice.
 
-Tests: manual entry on $1,000 with 0.25% swap fee and 0.1% slippage and $0.02 gas â†’
+Tests: manual entry on $1,000 with 0.25% swap fee and 0.1% slippage and $0.02 gas →
 `1000 * (0.0025 * 0.5 + 0.001) + 0.02 = 2.27`. Assert exactly, with a float epsilon.
 
 ## `rebalance-cost.ts`
@@ -79,7 +79,7 @@ Tests: manual entry on $1,000 with 0.25% swap fee and 0.1% slippage and $0.02 ga
 export function computeRebalanceCost(swapCost: number, rebalanceCount: number): number;
 ```
 
-`swapCost * 2 * rebalanceCount` â€” each rebalance means exiting and re-entering, so two
+`swapCost * 2 * rebalanceCount` — each rebalance means exiting and re-entering, so two
 swap costs. Throws on negative inputs.
 
 Test 7: **costs flip the net sign on a low-volume pool.** Construct the case explicitly:

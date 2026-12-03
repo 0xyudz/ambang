@@ -259,7 +259,7 @@ async to satisfy one screen. The pure-TS `core/hash/sha256.ts` is the same funct
 a judge's terminal prints.
 
 **Check 6 goes through `verifyResult` rather than rebuilding the hash itself.** That is
-the use case `npx ambang verify` runs. If the row is green, the terminal command is
+the use case the printed verify command runs. If the row is green, the terminal command is
 green, and there is no second implementation to drift.
 
 **The entry-centred assumption is in the table.** The range is centred on the first

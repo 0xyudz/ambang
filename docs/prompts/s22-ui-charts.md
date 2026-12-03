@@ -1,4 +1,4 @@
-﻿# Session 22 â€” range curve and rolling entry pages
+# Session 22 — range curve and rolling entry pages
 
 Read: `docs/brief/04-features.md` S8 and D3, and section 6.
 
@@ -25,7 +25,7 @@ Build two small primitives and compose them.
   optional vertical marker, optional shaded band.
 - Responsive via `viewBox` and `preserveAspectRatio`. No measuring the DOM.
 - Axis labels formatted with the Indonesian formatters from `core/format/`.
-- Hover: a vertical guide and a tooltip with the nearest point. Keyboard accessible â€” arrow
+- Hover: a vertical guide and a tooltip with the nearest point. Keyboard accessible — arrow
   keys move the guide. This is a data tool; a chart that only works with a mouse is
   half-finished.
 
@@ -35,54 +35,56 @@ Build two small primitives and compose them.
 
 ## Range curve page
 
-Two curves on one chart: `Sertakan biaya: mati` and `Sertakan biaya: hidup`.
+Two curves on one chart: `Include costs: off` and `Include costs: on`.
 
 - The x-axis is width in percent, y-axis is net USD.
 - The optimum of each curve is marked with a dot and a label.
 - The headline above the chart states the finding in words, computed, not hardcoded:
 
   ```
-  Tanpa biaya, lebar terbaik 6%.
-  Dengan biaya, lebar terbaik 14%.
-  Biaya menggeser ambang terbaik keluar sejauh 8 poin.
+  Without costs, the best width is 6%.
+  With costs, the best width is 14%.
+  Costs move the best width out by 8 points.
   ```
 
-  If the two optima are the same, say so: `Biaya tidak menggeser lebar terbaik pada data
-  ini.` Do not manufacture a shift to make the demo prettier.
+  If the two optima are the same, say so: `Costs do not move the best width on this data.`
+  Do not manufacture a shift to make the demo prettier. And if a curve is monotonically
+  increasing on the committed data, show **where it flattens** rather than presenting a
+  monotone curve as evidence that wider is better — it is evidence of range coverage, not a
+  recommendation.
 - A slider above the chart moves a vertical marker showing where the user's current width
   sits, with the net at that width read out beneath.
 
 ## Rolling entry page
 
 - The distribution histogram of `netPct` across entry dates.
-- The five numbers: `winRate`, `median`, `p5`, `p95`, `worst`, each with its label in
-  Indonesian.
+- The five numbers: `winRate`, `median`, `p5`, `p95`, `worst`, each with its English label.
 - The sentence, computed:
 
   ```
-  Masuk pada 47 dari 60 tanggal menghasilkan net positif.
+  Entering on 47 of 60 dates produced a positive net.
   ```
 
 - The failure count, stated explicitly:
 
   ```
-  3 tanggal tidak bisa disimulasikan: data tidak cukup di ujung jendela.
+  3 dates could not be simulated: not enough data at the edge of the window.
   ```
 
-- The disclaimer, in Indonesian, visible not hidden:
+- The disclaimer, in English, visible not hidden:
 
   ```
-  Distribusi ini bukan backtest strategi. Ini sebaran hasil untuk satu range yang sama
-  pada setiap tanggal masuk yang mungkin.
+  This distribution is not a strategy backtest. It is the spread of outcomes for one and
+  the same range on every possible entry date.
   ```
 
 ## Empty and partial states
 
 Every one of these must render something honest:
 
-- Fewer than 10 entry dates â†’ show the count and say a distribution needs at least 10.
-- All outcomes negative â†’ show it. Do not soften.
-- Snapshot too short for the horizon â†’ say how many days are available.
+- Fewer than 10 entry dates → show the count and say a distribution needs at least 10.
+- All outcomes negative → show it. Do not soften.
+- Snapshot too short for the horizon → say how many days are available.
 
 ## Do not
 

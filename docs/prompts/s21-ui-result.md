@@ -1,4 +1,4 @@
-﻿# Session 21 — result page
+# Session 21 — result page
 
 Read: `docs/brief/04-features.md` S7, D1, D2, T4, and section 6.
 

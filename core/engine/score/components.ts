@@ -17,8 +17,9 @@
  * `computePositionHealth` can mark the whole total incomplete instead of letting
  * a missing value drag it down as if the position had actually failed.
  *
- * `detail` is an English technical string. The Indonesian surface labels belong
- * to the UI layer; this module states what was measured, not how to phrase it.
+ * `detail` is an English technical string, and it is the one the UI renders: the
+ * surface is English throughout (see `docs/language.md`), so this module states
+ * what was measured and the UI adds no second vocabulary on top.
  */
 
 /**

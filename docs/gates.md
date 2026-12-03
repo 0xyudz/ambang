@@ -96,7 +96,16 @@ The "parse from name" step is **deleted**, not merely reordered. Keeping a branc
 provably cannot fire is dead code, and dead code that touches money is worse than no code.
 
 Every fee figure in the UI must name its source. On Solana it will read
-`dari default DEX` or `dari input Anda` — never `dari API`.
+`a typical tier for this venue, not your pool's tier` or `from your input` — never
+`measured by Coingecko`.
+
+The phrase "DEX default" was in the first draft of this line and it was wrong. No venue here
+publishes one tier for all its pools: Raydium CLMM has four (0.01%, 0.05%, 0.25%, 1%), Orca
+nine (0.01% to 2%), PancakeSwap v3 on Solana seventeen (0.01% to 4%). A `dexDefaults` entry is
+one tier a venue commonly uses, and the actual pool may sit in any of the others. Calling it a
+default told the user their number was the pool's number. `core/format/fee-source.ts` holds
+the shipped wording; the wire value stays `"dex-default"` because it is already inside
+committed snapshots.
 
 The fee input is therefore promoted from "fallback" to **first-class, pre-filled, editable**.
 That is a better product: the user knows their pool's fee tier better than the API does.

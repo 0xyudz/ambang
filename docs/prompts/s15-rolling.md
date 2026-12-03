@@ -1,4 +1,4 @@
-﻿# Session 15 â€” rolling entry distribution
+# Session 15 — rolling entry distribution
 
 Read: `docs/brief/03-engine.md` section 9.
 
@@ -59,7 +59,7 @@ For each entry date, slice the candles from that date forward `horizonDays`, the
 `simulate` with `lookbackDays: horizonDays`.
 
 - One failing entry must not abort the run. Collect the failures and return them alongside
-  the successes â€” the caller reports "N of M dates could not be simulated". Silently dropping
+  the successes — the caller reports "N of M dates could not be simulated". Silently dropping
   them would bias the distribution upward, because failures cluster in weird markets.
 - Return `{ outcomes, failures }`.
 
@@ -86,11 +86,11 @@ export function summarizeOutcomes(outcomes: readonly EntryOutcome[], failures: n
 - Linear interpolation between ranks, not nearest-rank. State the method in a comment so the
   methodology page can repeat it.
 - `winRate = count(netUsd > 0) / count`.
-- `p5` is the value at the 5th percentile â€” the "if this goes badly" number, and the one the
+- `p5` is the value at the 5th percentile — the "if this goes badly" number, and the one the
   UI leads with.
 - Empty input returns a `Distribution` with `count: 0` and `null`-able numbers. Since the
   type says `number`, either make the numeric fields `number | null` or throw on empty.
-  **Make them `number | null`.** A distribution over zero samples must render `â€”`, and the
+  **Make them `number | null`.** A distribution over zero samples must render `—`, and the
   type should force the UI to handle it.
 
 ## Tests
@@ -100,7 +100,7 @@ export function summarizeOutcomes(outcomes: readonly EntryOutcome[], failures: n
 - 100 values 1..100: median `50.5`, p5 `5.95`, p95 `95.05` under linear interpolation.
   Compute the expected values by hand and put the arithmetic in a comment.
 - A single value returns that value for every percentile.
-- `winRate` with 3 positive and 1 zero is `0.75` â€” zero is not a win.
+- `winRate` with 3 positive and 1 zero is `0.75` — zero is not a win.
 - Empty input returns nulls, not zeros.
 - `failures` passes through untouched.
 
