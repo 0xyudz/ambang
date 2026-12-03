@@ -2,6 +2,8 @@
 
 **Know your threshold before you enter.**
 
+---
+
 ## Not a screener
 
 Ambang is not a screener. The Long Tail `trading-screener` recipe picks tokens and outputs
@@ -32,89 +34,7 @@ track `long-tail-trading-and-financial-markets-with-coingecko-data`.
 
 ---
 
-## The claim, and how to check it
-
-The result card ends with a receipt: a JSON file containing the pool, the date, the
-seven parameters, the snapshot hash and a `resultHash`. The verifier re-derives that
-hash from the committed snapshot, on your machine, offline, with no API key:
-
-```
-npm run build:engine
-npm run verify -- tests/fixtures/receipt-sample.json
-```
-
-```
-Ambang verifier — offline, no key, no network
-receipt          receipt-sample-2026-12-03 (3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv/2026-12-02)
-engine        1.0.0 (verifier 1.0.0)
-snapshotHash  stored   sha256:cf751e6a738c4f04dab8261a981ddf48c1833a4f37e16a2ad6d1d237b84e88fc
-              computed sha256:cf751e6a738c4f04dab8261a981ddf48c1833a4f37e16a2ad6d1d237b84e88fc
-resultHash    stored   sha256:9c3774d4673be5d2692c854ee8b588f930d633b9c8b30060b55a2c605d837848
-              computed sha256:9c3774d4673be5d2692c854ee8b588f930d633b9c8b30060b55a2c605d837848
-MATCH
-```
-
-Exit codes: `0` match, `1` mismatch, `2` malformed or unverifiable input. A tampered
-receipt exits `1` and says which hash disagreed.
-
-`bin/ambang.mjs` also exposes the same verifier as a command after `npm link`:
-
-```
-npm link
-ambang verify <receipt>
-```
-
-The npm-script form is the one printed in the product, because it works in a fresh
-checkout with no extra step. (The package is private and unpublished, so an `npx`
-invocation would ask the registry for a package that is not there.)
-
----
-
-## What it computes
-
-| Step | What it does |
-|---|---|
-| **Snapshot** | Reads CoinGecko Onchain OHLCV for one pool, one date, and records it as a file with a canonical hash |
-| **Range** | Centres the range on the **entry price** — the first close of the window — not on today's price |
-| **Impermanent loss** | Constant-product closed form, or the concentrated-liquidity value function for CLMM pools |
-| **Fees** | Daily fee revenue from volume, the fee tier, and the position's share of the pool |
-| **Costs** | Entry and exit swap cost, plus rebalance cost for every exit from range |
-| **Net** | Fees minus IL minus costs, against holding the same value |
-| **Health** | Four components — time in range, fee covers cost, drawdown, cost ratio — weighted into one score |
-
-The published formulas are on the methodology page (`#/methodology`) in the order the
-computation runs.
-
-### What it refuses to do
-
-- **No price prediction.** Every figure is historical. There is no forecast anywhere.
-- **No APR comparison.** A snapshot records candles, a reserve and a volume — not an
-  APR. The block is omitted entirely rather than estimated from a trailing window.
-- **No invented fee.** Solana's API returns `pool_fee_percentage: null` for **0 of 12**
-  pools across **7** DEXes. The fee comes from a recorded tier, else a *typical tier
-  for the venue* (explicitly labelled as such, never "the DEX default"), else your
-  input. A venue with no configured tier is skipped with a reason, not guessed.
-
-A missing value renders as `—` with a reason. Never `0`.
-
----
-
-## Screens
-
-| Route | Question it answers |
-|---|---|
-| `#/pools` | Which pool am I looking at? |
-| `#/size` | How big, how wide, over what window? |
-| `#/result` | Is this range right? Verdict, figures, assumptions, receipt |
-| `#/curve` | What does every other width do? Swept ±1% to ±99%, with and without costs |
-| `#/rolling` | What if I had entered on each date in the window? |
-| `#/methodology` | What is computed, assumed, refused, and out of reach |
-| `#/judge-lab` | Six claims, one button, six live numbers |
-
-`#/result`, `#/curve` and `#/rolling` all carry the same seven parameters in the URL,
-so a result is linkable and the chart you open from it describes the same position.
-
-### Screenshots
+## What it looks like
 
 Every image below is a capture of the built bundle served from `dist/`, with **no `.env`
 present** — the committed snapshots are the only data source. Raydium CLMM SOL/USDC,
@@ -212,6 +132,90 @@ methodology page states this under "What Ambang does not do", and
 The memo carries only `resultId` and `resultHash`. The snapshot and the params are committed in
 the repository and referenced by the hash; a memo that carried them would be larger without
 being more checkable.
+
+---
+
+## The claim, and how to check it
+
+The result card ends with a receipt: a JSON file containing the pool, the date, the
+seven parameters, the snapshot hash and a `resultHash`. The verifier re-derives that
+hash from the committed snapshot, on your machine, offline, with no API key:
+
+```
+npm run build:engine
+npm run verify -- tests/fixtures/receipt-sample.json
+```
+
+```
+Ambang verifier — offline, no key, no network
+receipt          receipt-sample-2026-12-03 (3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv/2026-12-02)
+engine        1.0.0 (verifier 1.0.0)
+snapshotHash  stored   sha256:cf751e6a738c4f04dab8261a981ddf48c1833a4f37e16a2ad6d1d237b84e88fc
+              computed sha256:cf751e6a738c4f04dab8261a981ddf48c1833a4f37e16a2ad6d1d237b84e88fc
+resultHash    stored   sha256:9c3774d4673be5d2692c854ee8b588f930d633b9c8b30060b55a2c605d837848
+              computed sha256:9c3774d4673be5d2692c854ee8b588f930d633b9c8b30060b55a2c605d837848
+MATCH
+```
+
+Exit codes: `0` match, `1` mismatch, `2` malformed or unverifiable input. A tampered
+receipt exits `1` and says which hash disagreed.
+
+`bin/ambang.mjs` also exposes the same verifier as a command after `npm link`:
+
+```
+npm link
+ambang verify <receipt>
+```
+
+The npm-script form is the one printed in the product, because it works in a fresh
+checkout with no extra step. (The package is private and unpublished, so an `npx`
+invocation would ask the registry for a package that is not there.)
+
+---
+
+## What it computes
+
+| Step | What it does |
+|---|---|
+| **Snapshot** | Reads CoinGecko Onchain OHLCV for one pool, one date, and records it as a file with a canonical hash |
+| **Range** | Centres the range on the **entry price** — the first close of the window — not on today's price |
+| **Impermanent loss** | Constant-product closed form, or the concentrated-liquidity value function for CLMM pools |
+| **Fees** | Daily fee revenue from volume, the fee tier, and the position's share of the pool |
+| **Costs** | Entry and exit swap cost, plus rebalance cost for every exit from range |
+| **Net** | Fees minus IL minus costs, against holding the same value |
+| **Health** | Four components — time in range, fee covers cost, drawdown, cost ratio — weighted into one score |
+
+The published formulas are on the methodology page (`#/methodology`) in the order the
+computation runs.
+
+### What it refuses to do
+
+- **No price prediction.** Every figure is historical. There is no forecast anywhere.
+- **No APR comparison.** A snapshot records candles, a reserve and a volume — not an
+  APR. The block is omitted entirely rather than estimated from a trailing window.
+- **No invented fee.** Solana's API returns `pool_fee_percentage: null` for **0 of 12**
+  pools across **7** DEXes. The fee comes from a recorded tier, else a *typical tier
+  for the venue* (explicitly labelled as such, never "the DEX default"), else your
+  input. A venue with no configured tier is skipped with a reason, not guessed.
+
+A missing value renders as `—` with a reason. Never `0`.
+
+---
+
+## Screens
+
+| Route | Question it answers |
+|---|---|
+| `#/pools` | Which pool am I looking at? |
+| `#/size` | How big, how wide, over what window? |
+| `#/result` | Is this range right? Verdict, figures, assumptions, receipt |
+| `#/curve` | What does every other width do? Swept ±1% to ±99%, with and without costs |
+| `#/rolling` | What if I had entered on each date in the window? |
+| `#/methodology` | What is computed, assumed, refused, and out of reach |
+| `#/judge-lab` | Six claims, one button, six live numbers |
+
+`#/result`, `#/curve` and `#/rolling` all carry the same seven parameters in the URL,
+so a result is linkable and the chart you open from it describes the same position.
 
 ---
 
@@ -351,17 +355,6 @@ the suite can be satisfied by the very code it is meant to distrust.
 
 ---
 
-## Data
-
-All pool data comes from the **CoinGecko Onchain API** (`pro-api.coingecko.com`,
-`/onchain/networks/solana/…`). Endpoint behaviour was verified against the official
-documentation and live responses; the measured results are in
-[`docs/gates.md`](docs/gates.md).
-
-Attribution is rendered in the footer of every screen, as the API terms require.
-
----
-
 ## Limits, stated plainly
 
 - **History is shallow.** G3 measured a best depth of 625 daily candles. A 365-day
@@ -377,6 +370,17 @@ Attribution is rendered in the footer of every screen, as the API terms require.
   coverage, not a recommendation.
 - **Slippage is a model estimate**, not a quote.
 - **No price prediction.** None.
+
+---
+
+## Data
+
+All pool data comes from the **CoinGecko Onchain API** (`pro-api.coingecko.com`,
+`/onchain/networks/solana/…`). Endpoint behaviour was verified against the official
+documentation and live responses; the measured results are in
+[`docs/gates.md`](docs/gates.md).
+
+Attribution is rendered in the footer of every screen, as the API terms require.
 
 ---
 
