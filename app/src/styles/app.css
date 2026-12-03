@@ -94,15 +94,13 @@
   color: var(--accent);
 }
 
-.pool-picker__header h1,
-.placeholder h1 {
+.pool-picker__header h1 {
   margin: 0 0 var(--space-2);
   font-size: clamp(1.6rem, 4vw, 2.4rem);
   letter-spacing: -0.03em;
 }
 
-.pool-picker__header p,
-.placeholder p {
+.pool-picker__header p {
   max-width: var(--measure);
   margin: 0 0 var(--space-5);
   color: var(--text-muted);
@@ -214,11 +212,6 @@ a.pool-row:focus-visible {
 .state--error {
   border-color: var(--danger);
   color: var(--danger);
-}
-
-.placeholder__note {
-  color: var(--text-faint);
-  font-size: 0.9rem;
 }
 
 @media (max-width: 640px) {

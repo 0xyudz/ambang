@@ -1,0 +1,467 @@
+/*
+ * Methodology page and judge lab. Tokens live in `tokens.css`, shell styles in
+ * `app.css`.
+ *
+ * Both screens are prose with numbers in them, so the typography does most of the
+ * work: a measure that keeps a line scannable, a mono face for expressions and
+ * hashes, and one accent used only where a value is being claimed. The tables and
+ * the check rows are separated by rules rather than by boxes — six nested cards
+ * would read as six unrelated widgets.
+ */
+
+/* ------------------------------------------------------------------ shared */
+
+.method,
+.lab {
+  max-width: 900px;
+}
+
+.method__header h1,
+.lab__header h1 {
+  margin: 0 0 var(--space-3);
+  font-size: clamp(1.6rem, 4vw, 2.3rem);
+  letter-spacing: -0.03em;
+}
+
+.method__lede,
+.lab__lede {
+  max-width: var(--measure);
+  margin: 0 0 var(--space-5);
+  color: var(--text-muted);
+}
+
+.method h2 {
+  margin: 0 0 var(--space-3);
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.method section + section {
+  margin-top: var(--space-7);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border);
+}
+
+.method p {
+  max-width: var(--measure);
+  margin: 0 0 var(--space-3);
+}
+
+.method a {
+  color: var(--accent);
+}
+
+/* ------------------------------------------------------------- formulas */
+
+.method__formulas {
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.method__formula {
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.method__formula-label {
+  margin: 0 0 var(--space-2);
+  font-size: 0.95rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.method__expression {
+  margin: 0 0 var(--space-2);
+  overflow-x: auto;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.55;
+  white-space: pre;
+}
+
+.method__expression code {
+  font-size: inherit;
+}
+
+.method__note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+/* ---------------------------------------------------------- the figure */
+
+.formula {
+  margin: var(--space-5) 0 0;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.formula__caption {
+  max-width: var(--measure);
+  margin-bottom: var(--space-3);
+  color: var(--text-muted);
+  font-size: 0.88rem;
+}
+
+.formula__chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.formula__curve {
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.formula__curve--position {
+  stroke: var(--accent);
+}
+
+.formula__curve--hold {
+  stroke: var(--chart-series-1);
+  stroke-dasharray: 7 4;
+}
+
+.formula__bound {
+  stroke: var(--border-strong);
+  stroke-dasharray: 2 4;
+}
+
+.formula__bound-label,
+.formula__entry-label {
+  fill: var(--text-faint);
+  font-size: 11px;
+}
+
+.formula__entry-line {
+  stroke: var(--border-strong);
+}
+
+.formula__entry-dot {
+  fill: var(--accent);
+}
+
+.formula__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.formula__legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.formula__swatch {
+  display: inline-block;
+  width: 18px;
+  height: 2px;
+  border-radius: 1px;
+}
+
+.formula__swatch--position {
+  background: var(--accent);
+}
+
+.formula__swatch--hold {
+  background: repeating-linear-gradient(
+    to right,
+    var(--chart-series-1) 0 7px,
+    transparent 7px 11px
+  );
+}
+
+/* --------------------------------------------------------- assumptions */
+
+.method__table {
+  width: 100%;
+  margin-top: var(--space-4);
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.method__table th,
+.method__table td {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.method__table thead th {
+  color: var(--text-faint);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.method__table tbody th {
+  width: 30%;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.method__table td {
+  color: var(--text-muted);
+}
+
+/* ------------------------------------------------------------ refusals */
+
+.method__refusals {
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.method__refusal {
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--border-strong);
+}
+
+.method__refusal-claim {
+  font-weight: 600;
+}
+
+.method__refusal-why {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+/* -------------------------------------------------------------- counts */
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+}
+
+.facts__item {
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.facts__label {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.facts__value {
+  margin: var(--space-1) 0 var(--space-2);
+  color: var(--accent);
+  font-size: 1.8rem;
+  font-weight: 650;
+  line-height: 1.1;
+}
+
+.facts__check {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: 0.74rem;
+  overflow-wrap: anywhere;
+}
+
+/* --------------------------------------------------------- limitations */
+
+.limits {
+  margin: var(--space-4) 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.limits__item {
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--warning);
+}
+
+.limits__gap {
+  font-weight: 600;
+}
+
+.limits__consequence {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+/* ------------------------------------------------------------ judge lab */
+
+.lab__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.lab__button {
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.lab__button:hover:not(:disabled),
+.lab__button:focus-visible:not(:disabled) {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+}
+
+.lab__button:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.lab__summary {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.lab__before {
+  margin-top: var(--space-4);
+}
+
+.lab__before p {
+  max-width: var(--measure);
+  margin: 0 0 var(--space-3);
+  color: var(--text-muted);
+}
+
+.lab__note {
+  color: var(--text-faint);
+  font-size: 0.88rem;
+}
+
+.lab__skipped {
+  margin-top: var(--space-4);
+  color: var(--text-faint);
+  font-size: 0.85rem;
+}
+
+.lab__results {
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.check {
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.check[data-passed="true"] {
+  border-left-color: var(--accent);
+}
+
+.check__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: baseline;
+}
+
+.check__mark {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.check[data-passed="true"] .check__mark {
+  color: var(--accent);
+}
+
+.check__name {
+  flex: 1 1 320px;
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.check__time {
+  color: var(--text-faint);
+  font-size: 0.8rem;
+}
+
+.check__values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+  margin: var(--space-2) 0 0;
+}
+
+.check__actual {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+}
+
+.check__versus {
+  color: var(--text-faint);
+  font-size: 0.82rem;
+}
+
+.check__detail {
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+}
+
+.check__why {
+  margin: var(--space-1) 0 0;
+  color: var(--text-faint);
+  font-size: 0.8rem;
+  font-style: italic;
+}
+
+@media (max-width: 640px) {
+  .method__table {
+    display: block;
+    overflow-x: auto;
+  }
+
+  .method__table thead th,
+  .method__table tbody th {
+    width: auto;
+  }
+}

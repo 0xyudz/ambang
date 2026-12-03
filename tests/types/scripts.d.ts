@@ -18,6 +18,36 @@ declare module "*/arch-scan.mjs" {
   export function extractImportSpecifiers(source: string): string[];
 }
 
+declare module "*/facts-scan.mjs" {
+  /** The four layers of the architecture, in dependency order. */
+  export const LAYER_NAMES: readonly string[];
+
+  /** How many `clamp*` functions `core/validation/clamps.ts` exports. */
+  export function countClampFunctions(root: string): number;
+  /** How many of the four layer directories exist on disk. */
+  export function countLayers(root: string): number;
+  /** Non-type `.ts` modules under `core/`. */
+  export function countCoreModules(root: string): number;
+  /** `.test.ts` / `.test.tsx` files under `tests/`. */
+  export function countTestFiles(root: string): number;
+
+  export function listFilesUnder(
+    root: string,
+    relativeDir: string,
+    predicate: (file: string) => boolean,
+  ): string[];
+
+  export type ScannedFacts = {
+    readonly clampFunctions: number;
+    readonly layers: number;
+    readonly coreModules: number;
+    readonly testFiles: number;
+  };
+
+  export function scanFacts(root: string): ScannedFacts;
+  export function isDirectory(candidate: string): boolean;
+}
+
 declare module "*/arch-rules.mjs" {
   export type ForbiddenRule = { readonly pattern: RegExp; readonly reason: string };
 

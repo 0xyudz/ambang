@@ -119,12 +119,19 @@ export function formatUsdWhole(value: number): string {
 }
 
 /**
- * Short form for chart axes only: `$412`, `$12.4K`, `$1.2M`, `$1.2B`.
+ * Short form for chart axes only: `$412`, `$12.4 K`, `$1.2 M`, `$1.2 B`.
  *
  * The unit table is ours rather than `Intl`'s. `Intl` separates the unit with
  * U+00A0, which is invisible, survives copy-paste, and would make an exact
  * string test fail on a machine whose ICU data differs. A regular space is
- * stated once here instead.
+ * stated once here instead — `$12.4 K`, not `$12.4K`, because a unit glued to a
+ * number reads as a suffix of a variable name rather than as a quantity.
+ *
+ * This rounds to whole dollars below $1,000, which is right for a value axis
+ * (`$412`, `$600`) and wrong for a *price* axis: on the methodology figure's
+ * `$0.50–$2.00` domain it printed four ticks as `$1`, `$1`, `$2`, `$2`, and both
+ * range bounds as `$1`. Two different prices wearing one label is the one thing
+ * an axis must never do. Prices use `formatUsdPrice`.
  */
 export function formatUsdCompact(value: number): string {
   assertFinite(value, "formatUsdCompact");
@@ -142,7 +149,7 @@ export function formatUsdCompact(value: number): string {
  * The rounding boundary is 999.95, not 1000.
  *
  * A value just under a unit, such as 999,999, would otherwise render as
- * `1,000K` — a mantissa of 1000 with a suffix that no longer makes sense. One
+ * `$1,000 K` — a mantissa of 1000 with a suffix that no longer makes sense. One
  * decimal place rounds it to 1000.0, so the unit has to step up at the point
  * where rounding reaches four digits, not at the exact power of ten.
  */
@@ -150,4 +157,27 @@ function compactParts(magnitude: number): { readonly mantissa: number; readonly 
   if (magnitude < 999_950) return { mantissa: magnitude / 1_000, suffix: "K" };
   if (magnitude < 999_950_000) return { mantissa: magnitude / 1_000_000, suffix: "M" };
   return { mantissa: magnitude / 1_000_000_000, suffix: "B" };
+}
+
+/**
+ * A price, with enough decimals to keep two different prices distinguishable.
+ *
+ * A price axis cannot round to whole dollars: `$0.80` and `$1.25` would both print
+ * as `$1`, and the reader comparing a bound rule against the axis would be reading
+ * the wrong number. So the decimals are chosen from the magnitude — two above $1,
+ * three below $0.1 — which is the same rule a price feed uses, and it is stated
+ * here once rather than at each call site.
+ *
+ * `Intl` with `maximumFractionDigits` and no `minimumFractionDigits` would drop a
+ * trailing zero, so `$1.10` would print as `$1.1` and the axis labels would have
+ * ragged widths. The digits are fixed per magnitude instead.
+ */
+export function formatUsdPrice(value: number): string {
+  assertFinite(value, "formatUsdPrice");
+  const safe = normalizeZero(value);
+  const sign = safe < 0 ? "-" : "";
+  const magnitude = Math.abs(safe);
+  const digits = magnitude < 0.1 ? 3 : 2;
+
+  return `${sign}$${formatNumber(magnitude, digits)}`;
 }

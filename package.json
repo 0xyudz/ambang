@@ -15,6 +15,7 @@
     "gates": "node scripts/gates.mjs",
     "snapshot": "node --import ./scripts/lib/ts-resolve.mjs scripts/snapshot.mjs",
     "stamp": "node --import ./scripts/lib/ts-resolve.mjs scripts/stamp.mjs",
+    "facts": "node scripts/facts.mjs",
     "check:arch": "node scripts/check-arch.mjs",
     "check:guards": "node scripts/check-guards.mjs",
     "verify": "node scripts/verify.mjs"
