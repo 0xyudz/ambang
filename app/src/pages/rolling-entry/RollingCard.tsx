@@ -1,0 +1,106 @@
+/**
+ * The rolling card: the distribution, the five numbers, and the sentences around
+ * them.
+ *
+ * ## Why the run happens in a `useMemo` and not in an effect
+ *
+ * It is pure arithmetic over a committed snapshot: same input, same output, no I/O
+ * and no clock. An effect would add a render pass where the screen says "loading"
+ * for a computation that finished in 50 ms, and the numbers would arrive after the
+ * first paint — which is the entrance animation the brief forbids, in a different
+ * costume.
+ *
+ * ## Why the readiness refusal is a first-class rendering
+ *
+ * `rollingRun` returns `{ ok: false, reason }` when the snapshot cannot support the
+ * minimum number of entry dates, and the reason names the depth, the horizon, the
+ * resulting count and the floor. That is not an error state: it is the honest
+ * answer to a question this snapshot cannot answer, and it renders as a paragraph
+ * rather than as a blank screen or a red alert.
+ */
+import { useMemo } from "react";
+
+import { RollingHistogram } from "./RollingHistogram.js";
+import { RollingStats } from "./RollingStats.js";
+import { rollingFinding } from "../../../../core/format/rolling-claim.js";
+import { rollingRun } from "./rolling-run.js";
+import { rollingStats, sampleSentence, sizeNote } from "./rolling-stats.js";
+import { ROLLING_DISCLAIMER, ROLLING_SCOPE } from "./rolling-disclosure.js";
+import type { AmbangConfig } from "../../../../core/types/config.js";
+import type { Candle } from "../../../../core/types/candle.js";
+import type { PoolMeta } from "../../../../core/types/pool-meta.js";
+import type { SimParams } from "../../../../core/types/sim-params.js";
+import type { RollingFinding } from "../../../../core/format/rolling-claim.js";
+
+export function RollingCard({
+  pool,
+  candles,
+  params,
+  config,
+}: {
+  readonly pool: PoolMeta;
+  readonly candles: readonly Candle[];
+  readonly params: SimParams;
+  readonly config: AmbangConfig;
+}) {
+  const run = useMemo(
+    () => rollingRun({ pool, candles, params, config }),
+    [pool, candles, params, config],
+  );
+
+  if (!run.ok) return <Unavailable reason={run.reason} />;
+
+  return (
+    <section className="rolling">
+      <FindingLines finding={rollingFinding({ outcomes: run.outcomes, failures: run.failures })} />
+      <RollingStats stats={rollingStats(run.distribution)} />
+      <RollingHistogram
+        outcomes={run.outcomes}
+        distribution={run.distribution}
+        sizeUsd={params.size}
+      />
+      <p className="rolling__sample">{sampleSentence(run.distribution)}</p>
+      <p className="rolling__sample">{sizeNote(params.size)}</p>
+      <p className="rolling__disclosure">{ROLLING_DISCLAIMER}</p>
+      <p className="rolling__disclosure">{ROLLING_SCOPE}</p>
+    </section>
+  );
+}
+
+/**
+ * The computed sentences, each its own paragraph.
+ *
+ * Run together they read as one caption and a reader skims past the one that
+ * matters — on this screen, that is usually the all-negative case, which is why it
+ * gets its own class and its own line rather than being appended to the win count.
+ */
+function FindingLines({ finding }: { readonly finding: RollingFinding }) {
+  return (
+    <div className="rolling__findings">
+      {finding.wins === null ? null : <p className="rolling__finding">{finding.wins}</p>}
+      <p className="rolling__finding">{finding.failures}</p>
+      {finding.allNegative === null ? null : (
+        <p className="rolling__finding rolling__finding--negative">{finding.allNegative}</p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The refusal, which names four numbers a reader could act on.
+ *
+ * Rendered as a paragraph, not as an error: nothing failed. The snapshot is simply
+ * too short to answer this question, and saying so is the answer.
+ */
+function Unavailable({ reason }: { readonly reason: string }) {
+  return (
+    <section className="rolling">
+      <p className="state rolling__unavailable">{reason}</p>
+      <p className="state">
+        <a href="#/pools">Pick a pool</a> with a longer history, or shorten the rolling
+        horizon in <code>config/config.json</code>.
+      </p>
+      <p className="rolling__disclosure">{ROLLING_DISCLAIMER}</p>
+    </section>
+  );
+}

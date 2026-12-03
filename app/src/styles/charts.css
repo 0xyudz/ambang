@@ -1,0 +1,361 @@
+/*
+ * Chart and analysis styles. Tokens live in `tokens.css`, shell styles in
+ * `app.css`.
+ *
+ * The two series colours are defined here rather than in `tokens.css` because
+ * they are the only place the product spends colour on anything but text: one
+ * accent for the costs-excluded curve, one muted blue for costs-included. Both
+ * keep their contrast against `--surface` at the sizes the chart draws, and
+ * neither is the accent used for actions, so a line can never be mistaken for a
+ * control.
+ *
+ * Every chart series also carries a dash pattern and a legend entry. Colour is
+ * the third cue, never the only one.
+ */
+
+:root {
+  --chart-series-1: #5eead4;
+  --chart-series-2: #93b4f5;
+  --chart-grid: #1d2632;
+  --chart-axis: #34445a;
+  --chart-text: #9aa7b4;
+  --chart-bar: #2dd4bf;
+  --chart-bar-muted: #234a4a;
+  --chart-zero: #34445a;
+}
+
+/* ---------- page shells ---------- */
+
+.curve-page h1,
+.rolling-page h1 {
+  margin: 0 0 var(--space-2);
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  letter-spacing: -0.03em;
+}
+
+.curve-page__lede,
+.rolling-page__lede {
+  margin: 0 0 var(--space-5);
+  max-width: 68ch;
+  color: var(--text-muted);
+}
+
+/* ---------- the chart primitive ---------- */
+
+.chart {
+  margin: 0 0 var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.chart__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* A focused chart is being read with the keyboard; the ring says so. */
+  outline: none;
+}
+
+.chart__svg:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+
+.chart__caption {
+  margin: var(--space-3) 0 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.chart__line {
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart__marker {
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+
+.chart__marker-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 3;
+}
+
+.chart__frame {
+  fill: none;
+  stroke: var(--chart-axis);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.chart__bar {
+  fill: var(--chart-bar);
+  fill-opacity: 0.55;
+}
+
+.chart__zero {
+  stroke: var(--chart-zero);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.chart__stat-line {
+  stroke: var(--text);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  opacity: 0.75;
+}
+
+.chart__stat-label {
+  fill: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.chart__guide-line {
+  stroke: var(--warning);
+  stroke-width: 1;
+  opacity: 0.6;
+}
+
+.chart__guide-label {
+  fill: var(--warning);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.chart__guide-dot {
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+
+/* ---------- axis ---------- */
+
+.axis__grid {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+
+.axis__mark {
+  stroke: var(--chart-axis);
+  stroke-width: 1;
+}
+
+.axis__text {
+  fill: var(--chart-text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.axis__label {
+  fill: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ---------- legend and readout ---------- */
+
+.chart__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chart__legend-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.chart__swatch {
+  width: 24px;
+  height: 8px;
+  flex: 0 0 auto;
+}
+
+.chart__readout {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 2px solid var(--accent);
+  background: var(--surface-raised);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart__readout--idle {
+  border-left-color: var(--border-strong);
+  color: var(--text-faint);
+  font-family: var(--font-sans);
+}
+
+/* ---------- curve page ---------- */
+
+.curve-headline {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.curve-headline__line {
+  margin: 0 0 var(--space-2);
+  max-width: 78ch;
+  line-height: 1.5;
+}
+
+.curve-headline__line:last-child {
+  margin-bottom: 0;
+}
+
+.curve-headline__line--shift {
+  color: var(--text-muted);
+}
+
+.curve-headline__line--flatten {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+  color: var(--accent);
+}
+
+.curve-slider {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.curve-slider__label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.curve-slider__input {
+  width: 100%;
+  accent-color: var(--accent-strong);
+}
+
+.curve-slider__readout {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.curve__skipped,
+.curve__disclosure,
+.rolling__disclosure {
+  margin: 0 0 var(--space-3);
+  max-width: 78ch;
+  color: var(--text-faint);
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+/* ---------- rolling page ---------- */
+
+.rolling__findings {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.rolling__finding {
+  margin: 0 0 var(--space-2);
+  max-width: 78ch;
+  line-height: 1.5;
+}
+
+.rolling__finding:last-child {
+  margin-bottom: 0;
+}
+
+.rolling__finding--negative {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+  color: var(--danger);
+}
+
+.rolling-stats {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  margin: 0 0 var(--space-4);
+}
+
+.rolling-stats__item {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+}
+
+.rolling-stats__label {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.rolling-stats__value {
+  margin: var(--space-1) 0;
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rolling-stats__note {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.rolling__sample {
+  margin: 0 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.rolling__unavailable {
+  padding: var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+@media (max-width: 620px) {
+  .chart {
+    padding: var(--space-2);
+  }
+
+  .chart__legend {
+    gap: var(--space-3);
+  }
+}
