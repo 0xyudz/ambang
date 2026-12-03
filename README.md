@@ -2,8 +2,6 @@
 
 **Know your threshold before you enter.**
 
----
-
 ## Not a screener
 
 Ambang is not a screener. The Long Tail `trading-screener` recipe picks tokens and outputs
