@@ -33,6 +33,20 @@
  */
 export type ComponentId = "timeInRange" | "feeCoversCost" | "drawdown" | "costRatio";
 
+/**
+ * The cost/fee ratio at which `scoreCostRatio` reaches zero.
+ *
+ * Exported because `core/engine/diagnosis/` has to reproduce this component's
+ * output from `fee` and `costs` alone in order to prove that two components are
+ * measuring one quantity. A copy of the constant in the audit would let the two
+ * drift apart, and the audit would then "discover" a difference that was only a
+ * stale literal.
+ */
+export const COST_RATIO_ZERO = 0.5;
+
+/** The impermanent loss at which `scoreDrawdown` reaches zero. */
+export const DRAWDOWN_ZERO_IL = -0.5;
+
 export type Component = {
   readonly id: ComponentId;
   readonly points: number;
@@ -134,7 +148,7 @@ export function scoreDrawdown(ilPct: number, weight: number): Component {
     };
   }
 
-  if (ilPct <= -0.5) {
+  if (ilPct <= DRAWDOWN_ZERO_IL) {
     return {
       id: "drawdown",
       points: 0,
@@ -146,7 +160,7 @@ export function scoreDrawdown(ilPct: number, weight: number): Component {
 
   return {
     id: "drawdown",
-    points: weight * (1 + ilPct / 0.5),
+    points: weight * (1 + ilPct / -DRAWDOWN_ZERO_IL),
     max: weight,
     detail: `impermanent loss ${(ilPct * 100).toFixed(2)}%`,
     isMissing: false,
@@ -178,7 +192,7 @@ export function scoreCostRatio(cost: number, fee: number, weight: number): Compo
 
   const ratio = cost / fee;
 
-  if (ratio >= 0.5) {
+  if (ratio >= COST_RATIO_ZERO) {
     return {
       id: "costRatio",
       points: 0,
@@ -190,7 +204,7 @@ export function scoreCostRatio(cost: number, fee: number, weight: number): Compo
 
   return {
     id: "costRatio",
-    points: weight * (1 - ratio / 0.5),
+    points: weight * (1 - ratio / COST_RATIO_ZERO),
     max: weight,
     detail: `cost/fee ${(ratio * 100).toFixed(2)}%`,
     isMissing: false,

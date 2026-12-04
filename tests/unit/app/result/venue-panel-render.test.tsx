@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { VenuePanel } from "../../../../app/src/pages/result/VenuePanel.js";
 import { venuePanel } from "../../../../app/src/pages/result/venue-lines.js";
-import type { VenueComparison, VenueRun } from "../../../../core/types/venue-comparison.js";
+import type { VenueRun } from "../../../../core/types/venue-comparison.js";
 import type { VenueComparisonState } from "../../../../app/src/pages/result/useVenueComparison.js";
 
 /**

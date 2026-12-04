@@ -8,9 +8,44 @@ import { HEALTH_DISCLOSURE } from "../../../../core/verdict/component-labels.js"
 import { computePositionHealth } from "../../../../core/engine/score/position-health.js";
 import type { Receipt } from "../../../../application/build-receipt.js";
 import type { AmbangConfig } from "../../../../core/types/config.js";
+import type { PositionDiagnosis } from "../../../../core/types/diagnosis.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
 import type { SimulateOutput, Summary } from "../../../../core/types/simulate-io.js";
 import type { Snapshot } from "../../../../core/types/snapshot.js";
+
+/**
+ * A diagnosis shaped like the measured one, for the wiring assertions below.
+ *
+ * Not the real engine output: `tests/integration/diagnose-position.test.ts` pins the
+ * measured numbers against the committed snapshots. This exists so the card's own
+ * render test can prove the panel is mounted without depending on the sweep.
+ */
+const DIAGNOSIS: PositionDiagnosis = {
+  audit: {
+    total: 73.8,
+    max: 100,
+    redundantPairs: [
+      { a: "feeCoversCost", b: "costRatio", ratio: 72.483, pointsTogether: 45 },
+    ],
+    saturated: [{ id: "feeCoversCost", points: 30, max: 30 }],
+    redundantPoints: 15,
+    independentPoints: 85,
+  },
+  widthSensitivity: {
+    points: [
+      { widthPct: 1, total: 60.5 },
+      { widthPct: 40, total: 92.2 },
+      { widthPct: 99, total: 92.2 },
+    ],
+    min: { total: 60.5, widthPct: 1 },
+    max: { total: 92.2, widthPct: 40 },
+    widest: { total: 92.2, widthPct: 99 },
+    monotone: true,
+    bestAtWidest: false,
+    plateaus: true,
+    span: 31.7,
+  },
+};
 
 /**
  * The whole card, rendered from the **measured** output of the committed Raydium
@@ -121,7 +156,8 @@ function render(target: SimulateOutput = output()): string {
       snapshot={SNAPSHOT}
       params={PARAMS}
       resolution={{ kind: "unavailable", reason: "no-hourly-series" }}
-        venues={{ status: "loading" }}
+      venues={{ status: "loading" }}
+      diagnosis={null}
     />,
   );
 }
@@ -331,6 +367,7 @@ describe("the links out of the card", () => {
         params={PARAMS}
         resolution={{ kind: "unavailable", reason: "no-hourly-series" }}
         venues={{ status: "loading" }}
+        diagnosis={null}
       />,
     );
 
@@ -351,6 +388,7 @@ describe("the card withholds the figures when an assumption cannot be built", ()
         params={PARAMS}
         resolution={{ kind: "unavailable", reason: "no-hourly-series" }}
         venues={{ status: "loading" }}
+        diagnosis={null}
       />,
     );
 
@@ -388,5 +426,48 @@ describe("the assumption lines agree with the module that builds them", () => {
     expect(rendered[0]).toContain("fee tier 0.25%");
     expect(rendered[2]).toContain("including entry/exit cost $2.72");
     expect(rendered[2]).toContain("3 rebalance");
+  });
+});
+
+describe("the score audit panel is wired into the card", () => {
+  it("renders the audit when a diagnosis is supplied", () => {
+    // A panel that exists but is never mounted would pass every test in its own
+    // file. This is the assertion that it reaches the page.
+    const html = renderToStaticMarkup(
+      <ResultCard
+        output={output()}
+        receipt={RECEIPT}
+        snapshot={SNAPSHOT}
+        params={PARAMS}
+        resolution={{ kind: "unavailable", reason: "no-hourly-series" }}
+        venues={{ status: "loading" }}
+        diagnosis={DIAGNOSIS}
+      />,
+    );
+
+    expect(html).toContain("What this score is made of");
+    expect(html).toContain("independent evidence");
+  });
+
+  it("says the audit could not run rather than omitting the section", () => {
+    // The null case is reachable when the audit throws, and a card that silently
+    // dropped the section would look like a card that had audited and found nothing.
+    expect(render()).toContain("gap in the audit");
+  });
+
+  it("keeps the audit below the health breakdown, so each claim points upward", () => {
+    const html = renderToStaticMarkup(
+      <ResultCard
+        output={output()}
+        receipt={RECEIPT}
+        snapshot={SNAPSHOT}
+        params={PARAMS}
+        resolution={{ kind: "unavailable", reason: "no-hourly-series" }}
+        venues={{ status: "loading" }}
+        diagnosis={DIAGNOSIS}
+      />,
+    );
+
+    expect(html.indexOf("Position health")).toBeLessThan(html.indexOf("What this score is made of"));
   });
 });

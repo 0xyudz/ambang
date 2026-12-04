@@ -25,6 +25,8 @@
  */
 import { assumptionLines } from "../../../../core/format/assumption-lines.js";
 import { APP_CONFIG } from "../../state/app-config.js";
+import { DiagnosisPanel } from "./DiagnosisPanel.js";
+import { diagnosisPanel } from "./diagnosis-lines.js";
 import { FigureList } from "./figure-list.js";
 import { HealthBreakdown } from "./HealthBreakdown.js";
 import { NextSteps } from "./NextSteps.js";
@@ -37,6 +39,7 @@ import { VenuePanel } from "./VenuePanel.js";
 import { venuePanel } from "./venue-lines.js";
 import type { ResolutionGapOutcome } from "../../../../application/compute-resolution-gap.js";
 import type { Receipt } from "../../../../application/build-receipt.js";
+import type { PositionDiagnosis } from "../../../../core/types/diagnosis.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
 import type { SimulateOutput } from "../../../../core/types/simulate-io.js";
 import type { Snapshot } from "../../../../core/types/snapshot.js";
@@ -51,9 +54,19 @@ export type ResultCardProps = {
   readonly resolution: ResolutionGapOutcome;
   /** The venue comparison's load state. Never blocks the card. */
   readonly venues: VenueComparisonState;
+  /** The audit of the score, or `null` when it could not be computed. */
+  readonly diagnosis: PositionDiagnosis | null;
 };
 
-export function ResultCard({ output, receipt, snapshot, params, resolution, venues }: ResultCardProps) {
+export function ResultCard({
+  output,
+  receipt,
+  snapshot,
+  params,
+  resolution,
+  venues,
+  diagnosis,
+}: ResultCardProps) {
   // The config the engine was run with, so the slippage the cost line names is the
   // slippage the engine charged. Reaching for a different config here would make
   // the line describe a run that did not happen.
@@ -88,6 +101,14 @@ export function ResultCard({ output, receipt, snapshot, params, resolution, venu
       <VenuePanel panel={venuePanel(venues)} />
 
       <HealthBreakdown health={output.health} />
+
+      {/*
+        The audit sits under the breakdown because it is a statement about the
+        breakdown, not about the position. Above the bars it would read as a
+        retraction of a number the reader had not yet seen; below them, each claim
+        points at something visible.
+      */}
+      <DiagnosisPanel panel={diagnosisPanel(diagnosis)} />
 
       {/*
         The links are built from the receipt's own pool and date, not from the URL

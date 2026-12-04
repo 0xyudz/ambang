@@ -84,6 +84,7 @@ function ResultRun({ request }: { readonly request: RunRequest }) {
         params={run.params}
         resolution={run.resolution}
         venues={venues}
+        diagnosis={run.diagnosis}
       />
     </section>
   );

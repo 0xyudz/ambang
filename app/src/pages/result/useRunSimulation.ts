@@ -33,9 +33,11 @@ import { useEffect, useRef, useState } from "react";
 
 import { runSimulation } from "../../../../application/run-simulation.js";
 import { computeResolutionGap } from "../../../../application/compute-resolution-gap.js";
+import { diagnosePosition } from "../../../../application/diagnose-position.js";
 import type { Receipt } from "../../../../application/build-receipt.js";
 import type { ResolutionGapOutcome } from "../../../../application/compute-resolution-gap.js";
 import { sha256 } from "../../../../core/hash/sha256.js";
+import type { PositionDiagnosis } from "../../../../core/types/diagnosis.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
 import type { SimulateOutput } from "../../../../core/types/simulate-io.js";
 import type { Snapshot } from "../../../../core/types/snapshot.js";
@@ -52,6 +54,8 @@ export type SimulationRun =
       readonly params: SimParams;
       /** The hourly comparison, or the reason it could not be made. */
       readonly resolution: ResolutionGapOutcome;
+      /** The audit of the score, or `null` when it could not be computed. */
+      readonly diagnosis: PositionDiagnosis | null;
     }
   | { readonly status: "error"; readonly message: string };
 
@@ -123,6 +127,7 @@ async function execute(request: RunRequest): Promise<SimulationRun> {
       snapshot: result.snapshot,
       params: request.params,
       resolution: resolutionFor(result.snapshot, request.params),
+      diagnosis: diagnosisFor(result.output, result.snapshot),
     };
   } catch (error) {
     return { status: "error", message: describe(error) };
@@ -163,4 +168,31 @@ function resolutionFor(snapshot: Snapshot, params: SimParams): ResolutionGapOutc
 function describe(error: unknown): string {
   if (error instanceof Error) return error.message;
   return String(error);
+}
+
+/**
+ * The score audit, computed beside the run rather than inside it.
+ *
+ * `HealthResult` is hashed into `resultHash`, so an audit that lived inside the
+ * engine would move every receipt ever issued. It is computed here from the run's own
+ * output and the same window, which keeps the receipt hashing exactly what it hashed
+ * before.
+ *
+ * The window is re-sliced from the snapshot rather than carried on the output: the
+ * output records `daysSimulated` and `interval`, and `daysSimulated` is a candle
+ * count, so slicing the last N candles is the same window the engine saw.
+ *
+ * `null` rather than a throw. A defect in the audit must not replace a card whose own
+ * numbers are correct, and the panel has a sentence for exactly this state.
+ */
+function diagnosisFor(output: SimulateOutput, snapshot: Snapshot): PositionDiagnosis | null {
+  try {
+    return diagnosePosition({
+      output,
+      candles: snapshot.series.day.slice(-output.summary.daysSimulated),
+      config: APP_CONFIG,
+    });
+  } catch {
+    return null;
+  }
 }
