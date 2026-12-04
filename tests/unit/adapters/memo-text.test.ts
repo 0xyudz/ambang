@@ -1,13 +1,24 @@
 import { describe, it, expect } from "vitest";
 
-import { buildMemoText, parseMemoText } from "../../../adapters/solana/memo.js";
+import { buildMemoText } from "../../../adapters/solana/memo.js";
 import type { ReceiptRef } from "../../../adapters/solana/memo.js";
+import { parseMemoText } from "../../../core/memo/memo-text.js";
 
 /**
- * The memo is the only part of the receipt that lives on a public chain, and it
- * cannot be edited after it lands. These tests pin the format, the byte limit
- * and the parser's ability to survive the colon that `sha256:` puts inside the
- * hash — the exact place a naive split would fail.
+ * The adapter's half of the memo: the Solana byte limit and the refusal to send
+ * something that cannot be read back.
+ *
+ * ## Why the parser is imported from `core/` here
+ *
+ * The format and the parser live in `core/memo/memo-text.ts` because the offline
+ * verifier reads memos and cannot import an adapter. This test still exercises
+ * the round-trip, but it does so with the same parser the verifier uses — which
+ * is the point: `buildMemoText` must produce text that the *verifier's* parser
+ * accepts, not text that a private copy happens to accept.
+ *
+ * `tests/unit/memo/memo-text.test.ts` pins the format itself. This file pins what
+ * only matters when a transaction is about to be signed: 566 bytes, and a
+ * refusal before the send rather than a permanent on-chain dead end.
  */
 
 const PREFIX = "ambang:v1";
@@ -28,11 +39,14 @@ describe("buildMemoText", () => {
     expect(bytes).toBeLessThan(566);
   });
 
-  it("puts the tagged hash at the end, so the hex is the last colon-separated token", () => {
-    const text = buildMemoText(SAMPLE, PREFIX);
+  it("counts bytes, not characters, so a multi-byte id is not undercounted", () => {
+    // `resultId` is an id, not prose, but the limit is enforced in bytes and a
+    // character count would let a 200-character id of 3-byte code points through.
+    const emoji = "🌊".repeat(200);
 
-    expect(text.endsWith(`:${HASH}`)).toBe(true);
-    expect(text.split(":").at(-1)).toBe(HASH.slice("sha256:".length));
+    expect(() => buildMemoText({ ...SAMPLE, resultId: emoji }, PREFIX)).toThrow(
+      /over the 566-byte limit/,
+    );
   });
 
   it("refuses a resultId that pushes the memo over the byte limit", () => {
@@ -50,46 +64,10 @@ describe("buildMemoText", () => {
       /round-trip/,
     );
   });
-});
 
-describe("parseMemoText", () => {
-  it("round-trips both fields", () => {
+  it("produces text the verifier's parser accepts", () => {
+    // The cross-module claim: the writer in `adapters/` and the reader in
+    // `scripts/verify.mjs` share one parser, so this cannot silently diverge.
     expect(parseMemoText(buildMemoText(SAMPLE, PREFIX), PREFIX)).toEqual(SAMPLE);
-  });
-
-  it("allows colons in the resultId", () => {
-    const receipt = { ...SAMPLE, resultId: "run:2026-12-03:alpha" };
-
-    expect(parseMemoText(buildMemoText(receipt, PREFIX), PREFIX)).toEqual(receipt);
-  });
-
-  it("finds the last hash marker, not the first", () => {
-    const receipt = { ...SAMPLE, resultId: "a:sha256:b" };
-
-    expect(parseMemoText(buildMemoText(receipt, PREFIX), PREFIX)).toEqual(receipt);
-  });
-
-  it("returns null for a different prefix", () => {
-    expect(parseMemoText(buildMemoText(SAMPLE, PREFIX), "other:v1")).toBeNull();
-  });
-
-  it("returns null when the hash marker is missing", () => {
-    const untagged = `${PREFIX}:${SAMPLE.resultId}:${HASH.slice("sha256:".length)}`;
-
-    expect(parseMemoText(untagged, PREFIX)).toBeNull();
-  });
-
-  it("returns null for uppercase hex, which the writer never produces", () => {
-    const upper = `${PREFIX}:${SAMPLE.resultId}:sha256:${"A".repeat(64)}`;
-
-    expect(parseMemoText(upper, PREFIX)).toBeNull();
-  });
-
-  it("returns null for an empty resultId", () => {
-    expect(parseMemoText(`${PREFIX}::${HASH}`, PREFIX)).toBeNull();
-  });
-
-  it("returns null for a memo that is not ours", () => {
-    expect(parseMemoText("hello world", PREFIX)).toBeNull();
   });
 });

@@ -1,17 +1,11 @@
 /**
- * Writes and parses the on-chain receipt: one memo per simulation.
+ * Writes the on-chain receipt: one memo per simulation.
  *
  * The memo is `"<prefix>:<resultId>:<resultHash>"`, where `resultHash` is
- * `sha256:<64 hex>`. That shape is deliberately colon-delimited and versioned,
- * and the hash is last so a reader can find it from the right.
- *
- * ## The colon inside the hash
- *
- * `resultHash` itself contains a colon (`sha256:`), so a naive
- * `text.split(":").at(-1)` returns only the hex. The parser therefore searches
- * for the **last** `":sha256:"` marker and validates the whole tagged digest.
- * A `resultId` is allowed to contain colons, including the marker text, because
- * the last occurrence is the one that belongs to the hash.
+ * `sha256:<64 hex>`. The **format** and the **parser** live in
+ * `core/memo/memo-text.ts`, because the offline verifier needs to read a memo and
+ * cannot import an adapter. This file owns only what needs the Solana SDK: the
+ * size limit, the round-trip check, and sending the transaction.
  *
  * ## Why the adapter takes two fields, not a `Receipt`
  *
@@ -32,18 +26,16 @@ import {
   TransactionExpiredTimeoutError,
 } from "@solana/web3.js";
 import type { Connection, Keypair } from "@solana/web3.js";
+
+import { formatMemoText, parseMemoText } from "../../core/memo/memo-text.js";
+import type { MemoRef } from "../../core/memo/memo-text.js";
 import type { SolanaCommitment } from "../../core/types/config.js";
 
 /** Solana's memo instruction data limit, in bytes. */
 const MEMO_MAX_BYTES = 566;
-const HASH_MARKER = ":sha256:";
-const HASH_PATTERN = /^sha256:[0-9a-f]{64}$/;
 
-/** The two fields a memo carries, and the two a reader recovers. */
-export type ReceiptRef = {
-  readonly resultId: string;
-  readonly resultHash: string;
-};
+/** Re-exported so a caller does not have to import `core/` directly. */
+export type ReceiptRef = MemoRef;
 
 export type MemoStamp = {
   readonly signature: string;
@@ -66,9 +58,12 @@ export type WriteMemoDeps = {
  * untagged or truncated hash, and a prefix that makes the format ambiguous,
  * before the transaction is sent. A memo that cannot be parsed is a permanent
  * on-chain dead end.
+ *
+ * The byte limit is checked here rather than in `core/` because it is a property
+ * of the Solana memo program, not of the format.
  */
-export function buildMemoText(receipt: ReceiptRef, memoPrefix: string): string {
-  const text = `${memoPrefix}:${receipt.resultId}:${receipt.resultHash}`;
+export function buildMemoText(receipt: MemoRef, memoPrefix: string): string {
+  const text = formatMemoText(receipt, memoPrefix);
   const bytes = new TextEncoder().encode(text).length;
 
   if (bytes > MEMO_MAX_BYTES) {
@@ -83,28 +78,6 @@ export function buildMemoText(receipt: ReceiptRef, memoPrefix: string): string {
   }
 
   return text;
-}
-
-/**
- * Recovers `{ resultId, resultHash }` from a memo, or `null` when the text is
- * not an Ambang memo with this prefix.
- *
- * `null` rather than a throw: a transaction may carry a memo that belongs to
- * another application, and "not ours" is an ordinary answer, not an error.
- */
-export function parseMemoText(text: string, memoPrefix: string): ReceiptRef | null {
-  const prefix = `${memoPrefix}:`;
-  if (!text.startsWith(prefix)) return null;
-
-  const rest = text.slice(prefix.length);
-  const marker = rest.lastIndexOf(HASH_MARKER);
-  if (marker <= 0) return null;
-
-  const resultId = rest.slice(0, marker);
-  const resultHash = rest.slice(marker + 1);
-  if (!HASH_PATTERN.test(resultHash)) return null;
-
-  return { resultId, resultHash };
 }
 
 /**

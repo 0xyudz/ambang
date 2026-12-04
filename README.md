@@ -119,7 +119,7 @@ design: `ohlcv` ignores `start_timestamp` (pagination must use `before_timestamp
 |---|---|
 | **Pool identity** | Every snapshot is keyed by the pool's Solana address, so a result names a specific on-chain account rather than a token pair |
 | **Memo stamping** | `scripts/stamp.mjs` writes one memo transaction per receipt: `ambang:v1:<resultId>:<resultHash>`. One instruction, no program deployment, readable by any explorer |
-| **Memo reading** | `adapters/solana/rpc.ts` reads a memo back from a signature, so a receipt can be checked against the chain |
+| **Memo reading** | `npm run verify -- <receipt> --signature <sig>` reads that memo back over plain JSON-RPC and checks it against the receipt — the same parser the writer used, so the two cannot disagree about the format |
 
 **Nothing is signed on a user's behalf.** There is no wallet connection in the app, no
 transaction is built for a DEX, and no key is ever held by the product. The memo signer is a
@@ -150,13 +150,35 @@ receipt          receipt-sample-2026-12-03 (3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVem
 engine        1.0.0 (verifier 1.0.0)
 snapshotHash  stored   sha256:cf751e6a738c4f04dab8261a981ddf48c1833a4f37e16a2ad6d1d237b84e88fc
               computed sha256:cf751e6a738c4f04dab8261a981ddf48c1833a4f37e16a2ad6d1d237b84e88fc
-resultHash    stored   sha256:9c3774d4673be5d2692c854ee8b588f930d633b9c8b30060b55a2c605d837848
-              computed sha256:9c3774d4673be5d2692c854ee8b588f930d633b9c8b30060b55a2c605d837848
+resultHash    stored   sha256:c7ade67efc053596ac7f4296b8952bfee16769915ab24d5c563c59b2d4bbd5b2
+              computed sha256:c7ade67efc053596ac7f4296b8952bfee16769915ab24d5c563c59b2d4bbd5b2
 MATCH
 ```
 
-Exit codes: `0` match, `1` mismatch, `2` malformed or unverifiable input. A tampered
-receipt exits `1` and says which hash disagreed.
+That is the whole trust argument for the number. The memo is a second, separate claim —
+that this hash was actually published, and when — and reading it back needs a network,
+so it is opt-in:
+
+```
+npm run verify -- tests/fixtures/receipt-sample.json --signature <tx-signature>
+```
+
+The chain check then prints the memo it found, the slot, the block time, and
+`CHAIN MATCH` or `CHAIN MISMATCH` with one sentence per disagreement. It checks three
+things: the `resultId`, the `resultHash`, and that the memo did not land *before* the
+receipt claims to have been created. That last one is what makes the stamp evidence
+rather than a lookup — a signature copied from an unrelated transaction would name the
+right hash while proving nothing about this receipt.
+
+The stamp itself is written by `npm run stamp -- <receipt>`, which spends SOL and is run
+by the owner deliberately. Until that has happened for a given receipt, the chain check
+has nothing to read: `scripts/stamp.mjs` prints the signature when it lands, and that is
+the value `--signature` takes.
+
+Exit codes: `0` match, `1` mismatch, `2` malformed input, `3` cannot decide. Code `3` is
+the RPC being unreachable or never having seen the signature: an outage is not a finding,
+and a script that treated the two alike would either retry a typo forever or give up on a
+transient failure. A tampered receipt exits `1` and says which hash disagreed.
 
 `bin/ambang.mjs` also exposes the same verifier as a command after `npm link`:
 
@@ -319,7 +341,7 @@ Limits, enforced by ESLint and the arch scan:
 | `npm run lint` | ESLint over `app scripts core` |
 | `npm run check:arch` | Layer purity, file size, core test coverage |
 | `npm run check:guards` | The thirteen architecture fences, plus five positive controls |
-| `npm run verify -- <receipt>` | Offline receipt verification |
+| `npm run verify -- <receipt>` | Offline receipt verification (add `--signature <sig>` to read the memo back) |
 | `npm run facts` | Re-scan the repository and regenerate the published counts |
 | `npm run screenshots -- <url>` | Capture the seven README screenshots from a running instance |
 | `npm run gates -- --run` | Re-run the five Phase 0 gates against the live API (needs a key; ~55 calls) |

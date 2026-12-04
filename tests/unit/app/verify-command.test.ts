@@ -133,6 +133,40 @@ describe("the command actually runs", () => {
 
     expect(result.status).toBe(2);
   });
+
+  it("exits 3 when a chain check was asked for and the RPC cannot be reached", () => {
+    // `2` used to cover both "your input is broken" and "I could not ask the
+    // chain". A script that treats them alike either retries a typo forever or
+    // gives up on a transient outage.
+    //
+    // Port 1 on loopback refuses the connection immediately, so this is a real
+    // outage rather than a simulated one, and it does not sit out the 20-second
+    // request timeout the way an unroutable address would.
+    const result = spawnSync(
+      process.execPath,
+      ["scripts/verify.mjs", SAMPLE, "--signature", "5".repeat(88), "--rpc", "http://127.0.0.1:1"],
+      { cwd: REPO, encoding: "utf8", timeout: 120_000 },
+    );
+    const output = `${result.stdout ?? ""}${result.stderr ?? ""}`;
+
+    expect(output).toContain("UNDECIDED");
+    expect(output).not.toContain("MISMATCH");
+    expect(result.status).toBe(3);
+  });
+
+  it("keeps the recomputation verdict when the chain check cannot run", () => {
+    // The offline half must still print MATCH: an outage says nothing about the
+    // number, and hiding the pass would be its own kind of dishonesty. It must
+    // also stop claiming the whole run made no network calls.
+    const result = spawnSync(
+      process.execPath,
+      ["scripts/verify.mjs", SAMPLE, "--signature", "5".repeat(88), "--rpc", "http://127.0.0.1:1"],
+      { cwd: REPO, encoding: "utf8", timeout: 120_000 },
+    );
+
+    expect(result.stdout).toContain("MATCH");
+    expect(result.stdout).not.toContain("no network");
+  });
 });
 
 describe("the surfaces agree with the module", () => {

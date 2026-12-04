@@ -36,9 +36,14 @@ const USAGE = [
   "",
   "Usage:",
   "  ambang verify <receipt-file>    Re-derive a receipt from the committed snapshot",
+  "                 [--signature <tx>] [--rpc <url>]",
   "",
-  "The verifier is offline: it reads data/snapshots/ and dist/engine.mjs from this",
-  "checkout, needs no API key, and makes no network calls.",
+  "The recomputation is offline: it reads data/snapshots/ and dist/engine.mjs from this",
+  "checkout, needs no API key, and makes no network calls. Adding --signature reads the",
+  "receipt's memo back over JSON-RPC and checks it against the receipt.",
+  "",
+  "Exit codes: 0 match, 1 mismatch, 2 malformed input, 3 cannot decide (RPC unreachable",
+  "or the signature is unknown).",
 ].join("\n");
 
 const [command, ...rest] = process.argv.slice(2);

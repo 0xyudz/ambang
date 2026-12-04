@@ -131,8 +131,7 @@ declare module "*/gate-report.mjs" {
   export function renderSummary(summary: Summary, calls: number): string;
 }
 
-declare module "*/gate-extract.mjs" {
-  export const G1_MIN_RESERVE_USD: number;
+declare module "*/gate-extract.mjs" {  export const G1_MIN_RESERVE_USD: number;
   export const G1_PRICE_LOW: number;
   export const G1_PRICE_HIGH: number;
   export const G2_MAX_PER_DEX: number;
@@ -181,4 +180,53 @@ declare module "*/gate-extract.mjs" {
     total: number;
     anomalous: number;
   };
+}
+
+declare module "*/memo-reader.mjs" {
+  export const MEMO_PROGRAM_ID: string;
+
+  export type ChainMemo =
+    | { readonly kind: "memo"; readonly memoText: string; readonly ref: { readonly resultId: string; readonly resultHash: string }; readonly blockTime: number | null; readonly slot: number | null }
+    | { readonly kind: "malformed-memo"; readonly memoText: string }
+    | { readonly kind: "not-ours"; readonly memos: readonly string[] }
+    | { readonly kind: "no-transaction" }
+    | { readonly kind: "unreachable"; readonly reason: string };
+
+  export function readChainMemo(options: {
+    readonly rpcUrl: string;
+    readonly signature: string;
+    readonly memoPrefix: string;
+    readonly parseMemoText: (
+      text: string,
+      prefix: string,
+    ) => { readonly resultId: string; readonly resultHash: string } | null;
+    readonly fetchImpl?: typeof fetch;
+    readonly timeoutMs?: number;
+  }): Promise<ChainMemo>;
+}
+
+declare module "*/verify-report.mjs" {
+  export function compareReceipt(input: {
+    readonly receipt: Record<string, unknown> & { readonly createdAt: string };
+    readonly config: { readonly version: string };
+    readonly actualSnapshotHash: string;
+    readonly snapshotOk: boolean;
+    readonly computedHash: string;
+  }): string[];
+
+  export function compareChain(input: {
+    readonly receipt: Record<string, unknown> & { readonly createdAt: string };
+    readonly chain: unknown;
+  }): string[];
+
+  export function renderReport(input: {
+    readonly receipt: Record<string, unknown>;
+    readonly config: { readonly version: string };
+    readonly actualSnapshotHash: string;
+    readonly computedHash: string;
+    readonly findings: readonly string[];
+    readonly online?: boolean;
+  }): string[];
+
+  export function renderChain(chain: unknown, findings: readonly string[]): string[];
 }

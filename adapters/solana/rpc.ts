@@ -19,8 +19,8 @@ import type {
 } from "@solana/web3.js";
 
 import type { SolanaCommitment } from "../../core/types/config.js";
-import { parseMemoText } from "./memo.js";
-import type { ReceiptRef } from "./memo.js";
+import { parseMemoText } from "../../core/memo/memo-text.js";
+import type { MemoRef } from "../../core/memo/memo-text.js";
 
 export type ReadMemoOptions = {
   readonly memoPrefix: string;
@@ -31,7 +31,7 @@ export async function readMemo(
   connection: Connection,
   signature: string,
   options: ReadMemoOptions,
-): Promise<ReceiptRef | null> {
+): Promise<MemoRef | null> {
   const transaction = await connection.getParsedTransaction(signature, {
     // `getParsedTransaction` stops at `confirmed`: the RPC has no historical
     // lookup at `processed`. Reading a `processed` config therefore reads at
