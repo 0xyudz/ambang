@@ -95,6 +95,7 @@ export function ResultCard({
 
       <ResultPanels
         output={output}
+        pool={snapshot.pool}
         resolution={resolution}
         venues={venues}
         diagnosis={diagnosis}

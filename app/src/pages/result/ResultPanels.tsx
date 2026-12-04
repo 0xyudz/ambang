@@ -27,10 +27,13 @@ import { ResolutionPanel } from "./ResolutionPanel.js";
 import { resolutionPanel } from "./resolution-lines.js";
 import { TradingHoursPanelView } from "../hours/TradingHoursPanel.js";
 import { tradingHoursPanel } from "../hours/trading-hours-lines.js";
+import { VenueLinkPanelView } from "./VenueLinkPanel.js";
+import { venueLinkPanel } from "./venue-link-lines.js";
 import { VenuePanel } from "./VenuePanel.js";
 import { venuePanel } from "./venue-lines.js";
 import type { ResolutionGapOutcome } from "../../../../application/compute-resolution-gap.js";
 import type { PositionDiagnosis } from "../../../../core/types/diagnosis.js";
+import type { PoolMeta } from "../../../../core/types/pool-meta.js";
 import type { SimulateOutput } from "../../../../core/types/simulate-io.js";
 import type { HourProfileOutcome } from "../../../../core/types/trading-hours.js";
 import type { FeeAuditState } from "./useFeeAudit.js";
@@ -38,6 +41,8 @@ import type { VenueComparisonState } from "./useVenueComparison.js";
 
 export type ResultPanelsProps = {
   readonly output: SimulateOutput;
+  /** The pool the run was for, so the venue link can name it. */
+  readonly pool: PoolMeta;
   readonly resolution: ResolutionGapOutcome;
   readonly venues: VenueComparisonState;
   readonly diagnosis: PositionDiagnosis | null;
@@ -47,6 +52,7 @@ export type ResultPanelsProps = {
 
 export function ResultPanels({
   output,
+  pool,
   resolution,
   venues,
   diagnosis,
@@ -95,6 +101,15 @@ export function ResultPanels({
         the fee estimate was right.
       */}
       <FeeAuditPanel panel={feeAuditPanel(feeAudit)} />
+
+      {/*
+        The venue link is last because it is the only panel that is a way out.
+        Everything above qualifies a figure; a reader who clicks before meeting
+        those qualifications never learns what they said. It still renders when the
+        figures are withheld, because the routes out of a blocked card are not
+        blocked.
+      */}
+      <VenueLinkPanelView panel={venueLinkPanel(pool, output.bounds)} />
     </>
   );
 }

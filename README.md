@@ -231,6 +231,29 @@ contiguous hourly pairs across five stock pools, so there is no gap to measure; 
 `/rwas/{id}/market-chart` path returns 404 for both issuer ids and token ids. The
 methodology page states both as refusals.
 
+### The handoff, and the half of it that does not exist
+
+The last thing on the card is not a panel about the figures — it is the way out. It links
+to the pool's own page on its venue, and every URL in it was **loaded in a real browser on
+2026-12-04** and checked twice: once that a real pool renders its own name and TVL, and once
+that a malformed address does not.
+
+| Venue | Real pool | Fake address |
+|---|---|---|
+| Orca | `SOL / USDC`, $17.4 M TVL | empty page, 400 `Non-base58 character` |
+| Raydium CLMM | `SOL / USDC`, $5.3 M liquidity | `Application error` |
+| Meteora | `MU - USDC`, $2.80 M TVL | blank fields |
+| PancakeSwap | — never verified, so never offered | — |
+
+The brief asked for the **range** to be pre-filled too. It cannot be. Eight plausible
+parameter names were tried on Raydium (`minPrice`, `maxPrice`, `lower`, `upper`, `min`,
+`max`, `priceLower`, `priceUpper`) and **every one left the range inputs at the page's own
+default of 60.54–73.99**. Orca's `?lower=&upper=` was worse than inert — it left the inputs
+empty — and Meteora ignored them. So the link carries the pool address only, the two bounds
+are printed beside it in the card's own formatting so the handoff is a copy rather than a
+re-derivation, and the panel's disclosure says they have to be typed in. Nothing here
+routes, signs, or moves a token.
+
 ### The tokenized-stock lane
 
 Three tokenized equities are recorded beside the three Solana pairs, from Coingecko's
@@ -464,7 +487,7 @@ Attribution is rendered in the footer of every screen, as the API terms require.
 
 - [`docs/methodology.md`](docs/methodology.md) — every formula, the assumption table, a fully
   measured worked example, the canonicalization spec, and the test map
-- [`docs/decisions.jsonl`](docs/decisions.jsonl) — 31 decisions, one per line, each with the
+- [`docs/decisions.jsonl`](docs/decisions.jsonl) — 32 decisions, one per line, each with the
   alternative considered and why it was rejected. Seven of them are reversals of an earlier plan
 - [`docs/DEPLOY.md`](docs/DEPLOY.md) — from a local build to a public URL, with the checks that
   prove the deploy did not break the data

@@ -510,6 +510,54 @@ the wrong label is worse than an absence with the right one.
 
 ---
 
+## 7b. The venue handoff, and the half of it that does not exist
+
+The last panel on the card is the way out: a link to the pool's own page on the venue that
+hosts it. It is a link, not a route — it builds no transaction, signs nothing, and holds no
+key.
+
+### Every URL in the table was loaded in a real browser
+
+A deep link is a promise that a URL reaches a specific page, and a wrong guess is a broken
+promise a reader discovers only after leaving. So each entry was checked twice on
+2026-12-04: once that a real pool renders its own name and TVL, and once that a malformed
+address does not.
+
+| Venue | URL shape | Real pool rendered | Fake address rendered |
+|---|---|---|---|
+| Orca | `www.orca.so/pools/{address}` | `SOL / USDC`, $17.4 M TVL | empty page, 400 `Non-base58 character` |
+| Raydium CLMM | `raydium.io/clmm/create-position/?pool_id={address}` | `SOL / USDC`, $5.3 M liquidity | `Application error` |
+| Meteora | `app.meteora.ag/dlmm/{address}` | `MU - USDC`, $2.80 M TVL | blank fields, 400s |
+
+`pancakeswap-v3-solana` is tracked by the product and is **absent from the table**: its link
+was never verified, so the panel returns `unverified-venue` rather than a guess. The same is
+true of a pool whose `dex` is `null` — that means "the API did not say", which is not a
+licence to pick a default.
+
+The address is validated against the base58 alphabet before it becomes a path segment. It
+came out of a committed file, and a file is not a trust boundary.
+
+### The range cannot be pre-filled
+
+The brief's E1 asks for "pool and range pre-filled". The pool half is real. The range half
+does not exist.
+
+Eight plausible parameter names were tried against Raydium on 2026-12-04 — `minPrice`,
+`maxPrice`, `lower`, `upper`, `min`, `max`, `priceLower`, `priceUpper` — and **none changed
+the range inputs**. The page opened at its own default of 60.54–73.99 every time, with the
+price drifting between runs because it is live. Orca's `?lower=&upper=` was worse than
+inert: it left the range inputs **empty**. Meteora ignored `?lower=&upper=` entirely.
+
+So the link carries the address only, and the panel says so in its own disclosure — before
+the click, because a reader who has clicked has already left. The two bounds are printed
+beside the link, formatted with the card's own formatter, so the handoff is a copy of the
+range the card computed rather than a re-derivation of it.
+
+A URL that silently drops half of what it claims to pre-fill is exactly the class of quiet
+failure this product exists to refuse. The refusal is on the panel, not only here.
+
+---
+
 ## 8. Canonicalization: reproducing a hash without the source
 
 Two hashes exist and both are computed the same way.
@@ -620,6 +668,7 @@ Each item names its consequence, not just the gap.
 | The OHLCV has no session structure | An open-gap distribution for tokenized stocks cannot be measured; `open` equals the previous `close` in 100% of contiguous hourly pairs |
 | No endpoint serves the underlying price | A tokenized stock's premium against the real share cannot be measured; `/rwas/{id}/market-chart` returns 404 |
 | Volume concentration is not an asset-class signal | The most concentrated pool measured is a stablecoin pair at 77.44%, more than any equity; the panel refuses the inference |
+| No venue accepts a range in its URL | The handoff link carries the pool address only; the two bounds are printed and have to be typed in |
 
 ---
 
@@ -643,29 +692,35 @@ scope, and both limits are stated on this page rather than hidden.
 
 ## 11. Test map
 
-173 test files. The suite is organised to mirror the source tree, so the path of a test names
+177 test files. The suite is organised to mirror the source tree, so the path of a test names
 the module it covers: `core/engine/x/y.ts` → `tests/unit/engine/x/y.test.ts`.
 
 | Area | Files | What is pinned |
 |---|---|---|
 | `tests/unit/engine/il` | 3 | Closed-form values, symmetry in `k`, the entry-price zero, the range-boundary cases |
 | `tests/unit/engine/range` | 3 | Bounds exactness at 99 widths, fraction overlap, exit counting |
-| `tests/unit/engine/fees` | 3 | Four-factor product, share denominator, band ordering and its inversion |
+| `tests/unit/engine/fees` | 5 | Four-factor product, share denominator, band ordering and its inversion |
 | `tests/unit/engine/costs` | 3 | Swap cost, slippage cap visibility, rebalance doubling |
 | `tests/unit/engine/curve` | 2 | Sweep completeness, skip counting, plateau expansion |
 | `tests/unit/engine/rolling` | 3 | Entry-date eligibility, failure collection, interpolated percentiles |
 | `tests/unit/engine/score` | 2 | Component scales, missing-component handling, band boundaries |
-| `tests/unit/engine` | 7 | The simulator itself: windowing, clamps, summary assembly, behaviour |
+| `tests/unit/engine/resolution` | 4 | Interval detection, the shortened window, each of the seven refusal reasons |
+| `tests/unit/engine/venues` | 2 | Pair matching, entry-price tolerance, fee decomposition |
+| `tests/unit/engine/hours` | 2 | The ranking rule, and the six measured shares pinned against the committed snapshots |
+| `tests/unit/engine/diagnosis` | 2 | Risk extraction and severity ordering |
+| `tests/unit/engine` | 9 | The simulator itself: windowing, clamps, summary assembly, behaviour |
 | `tests/unit/hash` | 6 | FIPS vectors, comparison against `node:crypto`, canonicalization rules |
-| `tests/unit/format` | 15 | Every rendered string, including the assumption lines |
+| `tests/unit/format` | 23 | Every rendered string, including the assumption lines and each panel's sentences |
 | `tests/unit/verdict` | 3 | Band words, band verdicts, risk severity |
+| `tests/unit/venue` | 1 | The three verified venue URLs, and the refusals |
 | `tests/unit/fee` | 1 | The venue-typical tier lookup |
+| `tests/unit/memo` | 1 | Memo format and parse round-trip |
 | `tests/unit/validation` | 1 | One clamp per parameter, and the error message each produces |
-| `tests/unit/config` | 8 | Config validation, including every rejection path |
-| `tests/unit/adapters` | 6 | Mappers, fee chain, rate limiter, paging, memo text, SHA-256 |
-| `tests/unit/app` | 47 | Render tests via `renderToStaticMarkup`, plus routing and state |
-| `tests/unit/scripts` | 6 | The gate readers, the fact scanner, and the architecture checks |
-| `tests/integration` | 4 | Snapshot build, simulation, receipt verification, HTTP client |
+| `tests/unit/config` | 10 | Config validation, including every rejection path |
+| `tests/unit/adapters` | 7 | Mappers, fee chain, rate limiter, paging, memo text, SHA-256 |
+| `tests/unit/app` | 67 | Render tests via `renderToStaticMarkup`, plus routing and state |
+| `tests/unit/scripts` | 8 | The gate readers, the fact scanner, and the architecture checks |
+| `tests/integration` | 9 | Snapshot build, simulation, receipt verification, HTTP client |
 
 Test **cases** are not published anywhere in the product. `describe.each` expands one table into
 many cases that no regex can count exactly, so the methodology page publishes test **files**,
@@ -683,6 +738,9 @@ it is meant to distrust.
 
 - **No routing.** The product never builds a transaction for a DEX.
 - **No signing.** Nothing is signed on a user's behalf, ever.
+- **No range pre-fill in the venue link.** Measured across Orca, Raydium and Meteora on
+  2026-12-04: no query parameter reaches the venue's range inputs. The link carries the pool
+  address and the bounds are printed for the reader to type in.
 - **No token verdicts.** Buy / Watch / Avoid is the `trading-screener` recipe's job, not this
   product's.
 - **No price prediction.** No forecast, no projection, no target.
