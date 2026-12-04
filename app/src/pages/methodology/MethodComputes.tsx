@@ -43,9 +43,9 @@ export function MethodComputes() {
         actually have entered, not one centred on a price you never paid.
       </p>
       <p>
-        One simulation is one window, and one window is the thing the stability grid exists
+        One simulation is one window, and one window is the thing the stability screen exists
         to distrust. So the same function is re-run from <strong>every starting point the
-        snapshot holds</strong>, at five period lengths, and the grid reports the share of
+        snapshot holds</strong>, at five period lengths, and the screen reports the share of
         starts that ended ahead after costs. That is the product's central claim; the rest
         of this page is how each of its terms is computed.
       </p>

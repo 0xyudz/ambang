@@ -1,0 +1,815 @@
+{
+  "schemaVersion": 1,
+  "network": "solana",
+  "tokenMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+  "tokenSymbol": "SPCX",
+  "fetchedAt": "2026-12-04T19:31:08.141Z",
+  "stableMints": {
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": "USDC",
+    "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB": "USDT"
+  },
+  "truncated": true,
+  "routes": [
+    {
+      "poolAddress": "FjuBy7jjf9DXj9d3R7cHpvcnoFW2iQxf7F7P3vqx4Jza",
+      "dex": "raydium-clmm",
+      "poolName": "SPCX / USDC",
+      "reserveUsd": 2491067.6956,
+      "baseMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "SPCX",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "CsioJDbZethDNdy6M6HV5ECeowF8zm7BFvTBcb7FZeCt",
+      "dex": "zerofi",
+      "poolName": "SPCX / USDC",
+      "reserveUsd": 745082.0017,
+      "baseMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "SPCX",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "8Md1op47WS2gUbddVMHF4HnoRcenjWGqQCc2uocVKpqR",
+      "dex": "meteora",
+      "poolName": "SPCX / ANT",
+      "reserveUsd": 440749.1074,
+      "baseMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "quoteMint": "ANTBTZQ1EUuTxUs3tfeampxdqTWPHmwyJmcWj4xoAyNe",
+      "baseSymbol": "SPCX",
+      "quoteSymbol": "ANT"
+    },
+    {
+      "poolAddress": "3h9GhSUzozu2eRQ9MCLCeHWYshywm4mqbzPtz2h1zGMF",
+      "dex": "meteora",
+      "poolName": "SPCX / SOL",
+      "reserveUsd": 425602.7475,
+      "baseMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "SPCX",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "58iQRQbAKgPU2ADzRLS4QJxBS2RsdUTEd567dPpMcLHe",
+      "dex": "orca",
+      "poolName": "SPCX / SOL",
+      "reserveUsd": 128305.0846,
+      "baseMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "SPCX",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "7nVQtYQipN564E9oBi6yZFGox4WL6CR4zsLyYipqgTWu",
+      "dex": "meteora",
+      "poolName": "SPCX / USDC",
+      "reserveUsd": 888449.709,
+      "baseMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "SPCX",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "DUzBLHZ5RZdftPuWVijsvjupndogRM1adGJpsR7YTJro",
+      "dex": "raydium-clmm",
+      "poolName": "SPCX / SPCXx",
+      "reserveUsd": 247115.9874,
+      "baseMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "quoteMint": "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8",
+      "baseSymbol": "SPCX",
+      "quoteSymbol": "SPCXx"
+    },
+    {
+      "poolAddress": "7tJVK2uEaK1tKEykDHQ8KHdaV3aXrVuSH1J4u3xgkS7U",
+      "dex": "raydium-clmm",
+      "poolName": "SPCX / SOL",
+      "reserveUsd": 179371.6581,
+      "baseMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "SPCX",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "4XhCWxdmoRrUX4Kde4RQ2bmWWgNLur5DQJn9Jzt8pN3e",
+      "dex": "orca",
+      "poolName": "SPCX / USDC",
+      "reserveUsd": 24508.6028,
+      "baseMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "SPCX",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "DkNJBoh2KngPNumX5BdEakmpX2fYPNu57xZFn6C2dRE1",
+      "dex": "pumpswap",
+      "poolName": "MoonBoy / SPCX",
+      "reserveUsd": 84093.5843,
+      "baseMint": "GXjSWDoMQkDEbhon9ALxz8chUUsVKg3x8V3NajjDpump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "MoonBoy",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "7u3Sxhz2dpBTk7P9fgsnTeHA1rv2Es5R5rewaW7iNJnN",
+      "dex": "byreal",
+      "poolName": "SPCX / SPCXx",
+      "reserveUsd": 36836.2186,
+      "baseMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "quoteMint": "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8",
+      "baseSymbol": "SPCX",
+      "quoteSymbol": "SPCXx"
+    },
+    {
+      "poolAddress": "7mcKEBY6Y8EcCst4u55aNAP84Gn2a2VUGCV1n6AS3KoZ",
+      "dex": "byreal",
+      "poolName": "SPCX / USDC",
+      "reserveUsd": 62566.798,
+      "baseMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "SPCX",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "FgjxPHeYsq1axH29fnGKZi6UyRWi4tMPHgu1gc3ezA9U",
+      "dex": "orca",
+      "poolName": "SPCX / USDC",
+      "reserveUsd": 72284.6519,
+      "baseMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "SPCX",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "6r37hH9FW5YPAyczfMysDPMoQbnfNBKttfryycgxeKm6",
+      "dex": "pump-fun",
+      "poolName": "s/acc / SPCX",
+      "reserveUsd": 4423.7017,
+      "baseMint": "FECZEVf2fj5exrAvRb25gsKgDcVYKitJjd845fvLpump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "s/acc",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "HEJfRQiuirFN9QmLUCiLfcDv6FXiTvxGWZamJoqsbEYv",
+      "dex": "pumpswap",
+      "poolName": "SIB / SPCX",
+      "reserveUsd": 36866.9951,
+      "baseMint": "3HKKrXhDvGFWPdkALw3KofESZexsEx9opGtq37n9pump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "SIB",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "5R1BSvrGvrhAZU2nSBkL99h8YvspDRUARH6mqhEQNWro",
+      "dex": "pumpswap",
+      "poolName": "SI / SPCX",
+      "reserveUsd": 9493.7024,
+      "baseMint": "9WB75GUzmTT1P3bvX9WYCHaGdKdZrKiWz7LDBujLpump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "SI",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "5pw5tNUaZJpUCnYjZ1V3gd7XkLbrb4zA9pir4LFph2mj",
+      "dex": "meteora",
+      "poolName": "SPCX / SPCXx",
+      "reserveUsd": 28657.1849,
+      "baseMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "quoteMint": "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8",
+      "baseSymbol": "SPCX",
+      "quoteSymbol": "SPCXx"
+    },
+    {
+      "poolAddress": "5dEBrzrm8F8aXNGkDR4qXEwXm11h62sJgPuPJMXHxCta",
+      "dex": "pumpswap",
+      "poolName": "Marvin / SPCX",
+      "reserveUsd": 36255.2423,
+      "baseMint": "HkRQ6Qcadi5yuoNpZdA1Q7yVF3r7LdEmAw1aKkSxpump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "Marvin",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "3rnGsqSr5fFXNVjhEEQjiERFu64YH2ChKsdwfRei7QmD",
+      "dex": "meteora",
+      "poolName": "SPCX / ORE",
+      "reserveUsd": 48041.9609,
+      "baseMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "quoteMint": "oreoU2P8bN6jkk3jbaiVxYnG1dCXcYxwhwyK9jSybcp",
+      "baseSymbol": "SPCX",
+      "quoteSymbol": "ORE"
+    },
+    {
+      "poolAddress": "DyEnWXYUENVJtLyLbjYdZ4Jyk6a9NwG6m5eZXRCz5ZXQ",
+      "dex": "pumpswap",
+      "poolName": "Soratan / SPCX",
+      "reserveUsd": 15463.9075,
+      "baseMint": "AwrZr57FnmSq4zr2Ui6emZpw2rAQ8Jk19467q7BCpump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "Soratan",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "Dst2DqGYVfoPzReMtmzYncE4AEqm3ZPUYZjJR3gZhjqf",
+      "dex": "raydium-clmm",
+      "poolName": "SPCX / SOL",
+      "reserveUsd": 11285.2067,
+      "baseMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "SPCX",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "HrKTfWwamHSqJcdCJ6aaSVDJLhBxvS3TZhfPCdvsX9gc",
+      "dex": "pump-fun",
+      "poolName": "PUFF / SPCX",
+      "reserveUsd": 2709.8954,
+      "baseMint": "BR3LGgEqvuQLtBZLqLmSPgwweGTUsB2w7rw56mM5neFB",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "PUFF",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "hPepu6zAuzJfFZshUWhsiPqG4LFe1FhHsd9gbQy45nE",
+      "dex": "raydium-clmm",
+      "poolName": "SPACEX / SPCX",
+      "reserveUsd": 175790.229,
+      "baseMint": "PreANxuXjsy2pvisWWMNB6YaJNzr7681wJJr2rHsfTh",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "SPACEX",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "JB9r54vk2cS9RjKDJmxnMNDNVcmvLYNwkq392cwKpxRc",
+      "dex": "pancakeswap-v3-solana",
+      "poolName": "SPCX / USDC",
+      "reserveUsd": 9046.4265,
+      "baseMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "SPCX",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "BCTd1ttdynUen98LWffnnwRqNdSbbwiKPzbCupUFJYnG",
+      "dex": "pump-fun",
+      "poolName": "SI / SPCX",
+      "reserveUsd": 2290.7319,
+      "baseMint": "CQe1cFzu5PbqkQDyuFomoLQL2MjqaeJhwb4gFPzqie71",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "SI",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "HnJw2i4kCH8kqpGeVX2kwMQtmtEnf3M5N5Vc9EeQ4P3t",
+      "dex": "pump-fun",
+      "poolName": "eˣ / SPCX",
+      "reserveUsd": 2278.1486,
+      "baseMint": "CBWWJEqFbtFesTSs8kX1criUbq2hpVmVspmbP4QrPkEk",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "eˣ",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "2srpJCBGKHvbLcHt9fJCeqXyvFEzLo1KBAbu5cyGt8d6",
+      "dex": "pump-fun",
+      "poolName": "CI / SPCX",
+      "reserveUsd": 2273.8409,
+      "baseMint": "9fY95ryuCu75EwDWBA8HCtELJtNsf1CZXi2iWuneAx2E",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "CI",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "C8sHqajfZuRFBTGSN5TM6uMRoDqNrDhMVh6eLJiD4oER",
+      "dex": "pump-fun",
+      "poolName": "Schrödinger / SPCX",
+      "reserveUsd": 2510.2971,
+      "baseMint": "HV7wJKcrkAWRR3bZEUqZsBX3iYyCNY8vuYRCng7Dpump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "Schrödinger",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "4EHZuC6uRZRmjMoNruoKV9yqrrX13ibnVNU1UyHbJykd",
+      "dex": "pump-fun",
+      "poolName": "e/acc / SPCX",
+      "reserveUsd": 2335.5871,
+      "baseMint": "8p8EAFrF1H6NZofsFPp16fLSQSctrQDDdQ6FgXXipump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "e/acc",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "7ETQWSZoo7dtkUBAxkZvdcp1RBESZtoAuAu9hvoqN4wo",
+      "dex": "pumpswap",
+      "poolName": "GROKTIMUS / SPCX",
+      "reserveUsd": 12941.8848,
+      "baseMint": "Bq8t7KDUF6iABDCywSLRWV9JU69TjT79qb5PLqe5pump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "GROKTIMUS",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "GNQCYcmNy1AdrXofBVodXTh7yenBJwq7ANCpCpYYKCtL",
+      "dex": "pump-fun",
+      "poolName": "Groksie / SPCX",
+      "reserveUsd": 2463.7556,
+      "baseMint": "5m9kc5qi5qfnHeqRvC5EFtqFmZoyFPEAZHKvWigT3cG5",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "Groksie",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "BxVEu6ZjKZdzEe9sFP8HKQkVpHxKvhrxEvMmcnhT34eo",
+      "dex": "pump-fun",
+      "poolName": "ELON / SPCX",
+      "reserveUsd": 2284.8899,
+      "baseMint": "GrDusLAhBfBDDnwaCHStDZLqYo9pUSxsKeSyxcTvwPBn",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "ELON",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "7uXTuF4gPQEzmwoUjSAa9YgirF1xesCLTWERsvLGNgN9",
+      "dex": "pump-fun",
+      "poolName": "PUFF / SPCX",
+      "reserveUsd": 2272.709,
+      "baseMint": "6b7WJjtfuPcRs1WSfLAmAS3m48gdnnmewdhJq1a7ewH3",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "PUFF",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "Bo8LoEy1ypdWGPM4y5CW1byACc3d14GZujgMQfwRC6uq",
+      "dex": "pump-fun",
+      "poolName": "PUFF / SPCX",
+      "reserveUsd": 2824.3842,
+      "baseMint": "7c1Amaq815U5kxAmkEX78XRH93Q9Jp5ZafnDeYAUpump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "PUFF",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "HwUtFGRqg351BNJjtzkXnzG82bUeDcYMR2ZtXktqhpFo",
+      "dex": "meteora",
+      "poolName": "SPCX / USDC",
+      "reserveUsd": 6491.4778,
+      "baseMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "SPCX",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "Cd5JfZQy6dnC7AJjPwd5w4BVZReaZuuSPkZG4EVvmnUG",
+      "dex": "pump-fun",
+      "poolName": "GRAPH / SPCX",
+      "reserveUsd": 2266.0998,
+      "baseMint": "5RNytqnAmgGWHog1CSKddv85M22ChGkU9D2LFANEpump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "GRAPH",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "6Mg45NTqMG7xJFTiyxPEuj2HYP189FDBXG2Ai2TtnX6i",
+      "dex": "pump-fun",
+      "poolName": "OPSY / SPCX",
+      "reserveUsd": 2302.1644,
+      "baseMint": "7erqyZvRkferTcCAnhMgajTuqG5RKm8aUcUKTYaCpump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "OPSY",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "4a4WCvrrTTUGa5rKS4MSL39G3Sfc3MyLsu7jzbSA9w3Q",
+      "dex": "pump-fun",
+      "poolName": "Banger / SPCX",
+      "reserveUsd": 2241.7129,
+      "baseMint": "8FLn6xpKu1MBsQejCTS6KHk87eUb6Pcet9EbSK5jpump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "Banger",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "GPPNS333XTSt3iPEhmZAr1no2UVCETYKtGcoMdaQL7gT",
+      "dex": "pump-fun",
+      "poolName": "𝕏 / SPCX",
+      "reserveUsd": 4689.2684,
+      "baseMint": "8f9858xs63SD2MXyqT1bt7ubvHNVLPCrTC1ygkKDpump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "𝕏",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "Cpeiro8LarpjuAaGaD5sQx8zn9fWMci1VsEHFdTHoMMP",
+      "dex": "pump-fun",
+      "poolName": "X / SPCX",
+      "reserveUsd": 6595.309,
+      "baseMint": "4Nof6nmDQdwgSNfsoLJRHDQMKHxfXifKdW2uKb71pump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "X",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "DGaE59BePPhSwMCramYaZsAYuUDccMSxgKWu9JssgJpQ",
+      "dex": "pump-fun",
+      "poolName": "USAID / SPCX",
+      "reserveUsd": 4310.9859,
+      "baseMint": "GgDNf5Q53YeDavfUshNgBEczyUzozN2FPrw1QxWSDUbW",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "USAID",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "DzEFmqZSXxJKmUWNaxkpBMrjQ45mc5pL6XBvw7tRtoyS",
+      "dex": "pump-fun",
+      "poolName": "Banger / SPCX",
+      "reserveUsd": 2231.3997,
+      "baseMint": "68E4dmSnxStthM3MU3xNmePtXBJzDMdJbNxCBrYupump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "Banger",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "9kemSpfJGrifd9b3Q9JicPT7ah4N8hQWHk6Q6XGs3ibC",
+      "dex": "pump-fun",
+      "poolName": "Shocked / SPCX",
+      "reserveUsd": 2281.8714,
+      "baseMint": "8TAPDYqSwkpcggeU3UEehnAYbFsJn4nqYAxqsYhzwdPq",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "Shocked",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "8D1psJVkqhrhLQYdauJKxugk67tU2XPhschUV6b5nnfq",
+      "dex": "pump-fun",
+      "poolName": "Endora / SPCX",
+      "reserveUsd": 2237.6914,
+      "baseMint": "ARnZsFGfSmf5FYzSiQUmUXwJihX9jG6ap62es4XSpump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "Endora",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "HXcdjY6ZnJeD19swV6eKEvZVaYnUBy2b5QBS8c4T3R1r",
+      "dex": "pump-fun",
+      "poolName": "X / SPCX",
+      "reserveUsd": 6367.7762,
+      "baseMint": "2ZiNKEwCbhkdHBomnLHH2vLMTJpVHNEC24Ndi4ujpump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "X",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "4dwF8wffuqyQqVopWfgFRAp5EWo2j1QSrkLiN3VjtNSa",
+      "dex": "pump-fun",
+      "poolName": "JORDGLOB / SPCX",
+      "reserveUsd": 2192.7205,
+      "baseMint": "AyqNcZN9rXbA64aFTs1ATZYRWVhdDpMX4MwfJwPEy4WF",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "JORDGLOB",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "5LFoQ6rSZxANEUgUPnQKyuFC756EQDiShFxk4cPgeerr",
+      "dex": "pump-fun",
+      "poolName": "SI / SPCX",
+      "reserveUsd": 2215.603,
+      "baseMint": "Gc89gEx5iFqXmWpA6tyBhrCHpPNXJxux2q7DYgCspump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "SI",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "5jrCjAtKGkmJeMf7AadmQYB2NjCaQoGEdFmS6GpqdJYq",
+      "dex": "pump-fun",
+      "poolName": "Muskrats / SPCX",
+      "reserveUsd": 2300.2779,
+      "baseMint": "3uTtLkHmNFG46bEa7ZVia4pDkZ4MnbnL5SZKPBhCpump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "Muskrats",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "3jCiFv5KFrgJ1HxgSKHTLwZVpxSypWn7y9GQGMVcWVY9",
+      "dex": "pump-fun",
+      "poolName": "SPC / SPCX",
+      "reserveUsd": 5798.3818,
+      "baseMint": "EeeWca44ZTHh3imLjHudXsCL85uiqdjWJikehsmGpump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "SPC",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "B2YA8gVbH2UiLMZhKSS7hfLXvaPeXgFaUoQRrmzqkqgv",
+      "dex": "pump-fun",
+      "poolName": "Zbee / SPCX",
+      "reserveUsd": 2683.0872,
+      "baseMint": "8Fi89BWx4J53DZ2Gf8xL7QuFur2BpW1jtogX4EYFpump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "Zbee",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "HyKKyUCyPaWU1nfafYh51uRvRk9h19D87DgdGrpqnDWf",
+      "dex": "pump-fun",
+      "poolName": "banger / SPCX",
+      "reserveUsd": 2336.5076,
+      "baseMint": "8BAUFt7AanpNxdrzNepA32nJ6imDpX6J4t8ycXtMpump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "banger",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "GkHExG2es3wMMXbDeWRARLxJibFz24JBkZUpdNHZyTDe",
+      "dex": "pump-fun",
+      "poolName": "banger / SPCX",
+      "reserveUsd": 2255.6104,
+      "baseMint": "8GQzpJDmqBfcJEyYBzR314S5K4oUuA62pRMDK5H5pump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "banger",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "CTboCG2U99k3SEsXcUmxAbYYDmwha53CU2nX7HZGsGhM",
+      "dex": "pump-fun",
+      "poolName": "BOT / SPCX",
+      "reserveUsd": 2208.4458,
+      "baseMint": "5v1cmE35Qn7rKhguCKMG3tMq7qnS43zfRy8NgUqv71rj",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "BOT",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "84HyGCHZedWNeQ5iN52wocdWFtG1XiL151QYQt9wSngs",
+      "dex": "pump-fun",
+      "poolName": "SI / SPCX",
+      "reserveUsd": 2186.4368,
+      "baseMint": "9cBas6T3wragGvgYgYJDaeEiL1f9tirYj5gdXAVNkGpD",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "SI",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "F4DHE5ctgkpBsjvyPwQDZtHvJ5yjtfTv62nNC4k9q3k1",
+      "dex": "pump-fun",
+      "poolName": "SI / SPCX",
+      "reserveUsd": 2715.4948,
+      "baseMint": "388QbCA4notuYGQCtjDQGPG4shZKfGaTtAoiEQoepump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "SI",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "Ffm21kXG38gVj8xSWvVVCZ6bYYxRft9c8mx8qHUkTra7",
+      "dex": "pump-fun",
+      "poolName": "X / SPCX",
+      "reserveUsd": 4629.9635,
+      "baseMint": "Yd8NBdxpQyuSUx9aNMrcVcCkgra43wZ4g9PxcoCpump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "X",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "HTBA1ka8ytXJvWdeNbNHxhPwmosuvrms3UtYNotSpm9q",
+      "dex": "pump-fun",
+      "poolName": "X / SPCX",
+      "reserveUsd": 4697.6798,
+      "baseMint": "3czEaTzBv6J1HWHMrBBwKYLrQpGX5huZj1tiJk5opump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "X",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "DaTznRMuLVJZ6jsneowiH4iFrrcbt4jivuypxBbqmWuo",
+      "dex": "pump-fun",
+      "poolName": "MUSK / SPCX",
+      "reserveUsd": 2272.8536,
+      "baseMint": "DDErJaurwD62UjSfdw6xBFS16WuMmg5fxx2oDYxQf2Uo",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "MUSK",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "CV8KxYaZAGg634jMnjWoYvZJjCtdoxmYKCRFrezVpcfU",
+      "dex": "pump-fun",
+      "poolName": "XCORP / SPCX",
+      "reserveUsd": 3631.4893,
+      "baseMint": "K9tAWWSGLDtpo3WgdCBaBhcTtcW7bFeQdoPx2dnpump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "XCORP",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "GMSPphahJS5vaRh3Z1Vs5x9ZbZorfYmcXFEpWgsVLAyY",
+      "dex": "meteora",
+      "poolName": "SPCX / SOL",
+      "reserveUsd": 5037.895,
+      "baseMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "SPCX",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "HrhUXfgmefUvSaYh78RyxNZCHUcdmn3fGhwaAUn854Bz",
+      "dex": "pump-fun",
+      "poolName": "SI / SPCX",
+      "reserveUsd": 2201.37,
+      "baseMint": "Fzmm3kmBndEK4jnciJSYtBhQC7xyWYoQwkfXQsHRyfVV",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "SI",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "E7NAiU7avdU4fByb2AMCjS3gsqVuQJVULT3uhRRZZfQx",
+      "dex": "pump-fun",
+      "poolName": "PUFF / SPCX",
+      "reserveUsd": 2242.0462,
+      "baseMint": "12Nv1rB7oT5oLKETBJPGLtpcRiX6fWG9wAf1ZZAbpump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "PUFF",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "BtuJLVn6T9pLNQNUyTbjAht9qbYZrq4DuTsrsZS5qBT6",
+      "dex": "pump-fun",
+      "poolName": "X / SPCX",
+      "reserveUsd": 3833.9958,
+      "baseMint": "A1k5ApPMtau8KsLGsR1uxPrMCPPLY1e3znjDmKjeE39H",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "X",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "E5itCq6MUBhCoCeBFPQdRJggxkPbCYGAwwMkDdcqWXrK",
+      "dex": "pump-fun",
+      "poolName": "FSD / SPCX",
+      "reserveUsd": 2311.1382,
+      "baseMint": "ERPpGzyoFXgEm3t6bQ7bUugxR9QwLpkKQMxAk8Typrnw",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "FSD",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "98qDyKhfGfEcbHAhiRESJxHqK9PGpin5Uu4oPu6C9qHF",
+      "dex": "orca",
+      "poolName": "SPCX / USDC",
+      "reserveUsd": 1289.2815,
+      "baseMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "SPCX",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "BoAE7gc4sC27svCzTV9jmKsQ3mPqnZZCV7bnVfNkxEz1",
+      "dex": "pump-fun",
+      "poolName": "MUSK / SPCX",
+      "reserveUsd": 2321.728,
+      "baseMint": "2WSi58MtpztUiYbfqqv6NDN8dEhDwXD2DtdN2NpMpump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "MUSK",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "GNUdSnJbBDVwCzJwKdQ2S8W6yTHWWEff387hpbLUhrrW",
+      "dex": "pump-fun",
+      "poolName": "PUFF / SPCX",
+      "reserveUsd": 2258.7233,
+      "baseMint": "CzZ3JecuaBhq9457jxXmtjcjeKqp8PaP5TSjFagfqdZJ",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "PUFF",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "2BMjnM3fGPaXM7jYqJa7qs5EvXEeDaHY385gsjpWNu9y",
+      "dex": "pump-fun",
+      "poolName": "CYBERTRUCKV2 / SPCX",
+      "reserveUsd": 2439.6934,
+      "baseMint": "6oZnTzgj3FDNkRG7G1dNTzVA4LXvkTkfhS7zHqmCpump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "CYBERTRUCKV2",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "3ofY6ksvi5m2wRfKmYebCm4EoCWbciWgimaiieeL36hW",
+      "dex": "raydium-clmm",
+      "poolName": "SPCX / SPCXx",
+      "reserveUsd": 25490.2725,
+      "baseMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "quoteMint": "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8",
+      "baseSymbol": "SPCX",
+      "quoteSymbol": "SPCXx"
+    },
+    {
+      "poolAddress": "ApxyAjtfHX9gGFKrvh6dMLzSwppu1HBaAtro6fAoiVFM",
+      "dex": "pump-fun",
+      "poolName": "PUFF / SPCX",
+      "reserveUsd": 2272.6335,
+      "baseMint": "Cbvcc9NQWznRSE22jdAMRXPKSZWEbY6WpbJY2ypaeTdc",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "PUFF",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "DkPe76FWhtoc4zMMxPZhefqVAWfLBYxQ1rW1GFiQzV87",
+      "dex": "pump-fun",
+      "poolName": "TwerkCat / SPCX",
+      "reserveUsd": 2245.203,
+      "baseMint": "CFoEHzeBNKRGwQJBvjQzxatnW8dPzDfzyPyo8nompump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "TwerkCat",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "7a2TLyXW9L7yU1HF7MrwfxMztHJXVVo5c1e7w7a2RvfR",
+      "dex": "pump-fun",
+      "poolName": "PUFF / SPCX",
+      "reserveUsd": 2405.1641,
+      "baseMint": "GFfyjJkwoCYsfxZk2GuSFoPy5f33eP1tXUBYiyaUNQre",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "PUFF",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "8EbPhgYjUbUxB4Sc1nJkwWJbrZvqxx3J4sFT9ctdHF6P",
+      "dex": "pump-fun",
+      "poolName": "PUFF / SPCX",
+      "reserveUsd": 2325.8426,
+      "baseMint": "BCgMb8xoTdJtF44CX2FWoVBE4wV7jRHKhht42N8Vpump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "PUFF",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "CLHv6QdkZSwyF8EtSubgY7kNScNuCqkPhaXpn73FQRr",
+      "dex": "pump-fun",
+      "poolName": "GROK / SPCX",
+      "reserveUsd": 2192.1719,
+      "baseMint": "4ksqpogyhZdFzCZdKqAj13SZfgPJk2XPP2GAf4Hppump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "GROK",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "8U5jxAecMwdDZfy9xP247a6K1uPRXBWMR4CEETRTT1D4",
+      "dex": "pump-fun",
+      "poolName": "Moonbase / SPCX",
+      "reserveUsd": 5181.1922,
+      "baseMint": "9gwuYPUkJ66KNNvAD1tp6EZrP6zeAJgHKuHB8UTgpump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "Moonbase",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "EHsnj4s6XV63pn5JL92BbVjn68aoqyX1AT77kjoyy494",
+      "dex": "pump-fun",
+      "poolName": "GIGAELON / SPCX",
+      "reserveUsd": 2277.2053,
+      "baseMint": "FPqruUNVcXUHtW2hm6YnKroiLhRfvNXWw2e1y3U3FMZg",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "GIGAELON",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "E7Y7mM5D4ozHc58nfc5GpCSaw1gVYpizqC1nfo2V2CkP",
+      "dex": "pump-fun",
+      "poolName": "Muskrats / SPCX",
+      "reserveUsd": 2245.3728,
+      "baseMint": "8qyhdkGe39jPx6fJg2JBbvk6ZskitrYrk81dZ9psfYca",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "Muskrats",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "HfHEBXdmLif1gRHbYcbQgcDLiy7N3TiXXCM26UW1sycQ",
+      "dex": "pump-fun",
+      "poolName": "BOT / SPCX",
+      "reserveUsd": 2352.5937,
+      "baseMint": "39wPZYEUrmgSQTqumUiLBbk1Cf3TKTmwMdM7CWDYk8C1",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "BOT",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "B5BAh6YEV6t3WHUjDuGLEE39paykQ8tTkMprK6UHzdVt",
+      "dex": "pump-fun",
+      "poolName": "Zbee / SPCX",
+      "reserveUsd": 2333.1857,
+      "baseMint": "29CJWoPCm1bPfCCTQfxJPxUjHHG5Z1ACHJo9JBTApump",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "Zbee",
+      "quoteSymbol": "SPCX"
+    },
+    {
+      "poolAddress": "5sLFtyAPqNP7a4SkPwMMX5b1gCGdPKF2Ym45frP7X5VB",
+      "dex": "pump-fun",
+      "poolName": "Dinger / SPCX",
+      "reserveUsd": 2202.6258,
+      "baseMint": "H8dXmYjbuu2C1ranpikX4f3gxWaxYbGh52pqd5ie21xR",
+      "quoteMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "baseSymbol": "Dinger",
+      "quoteSymbol": "SPCX"
+    }
+  ],
+  "skipped": []
+}

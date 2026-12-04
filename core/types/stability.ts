@@ -8,6 +8,11 @@
  * data there is no interior optimum to name - see `core/engine/fees/daily-fee.ts`
  * for the measurement that establishes that.
  *
+ * The grid is a full Cartesian product even though the screen shows one width at a
+ * time: the width selector's options come from `rows`, and the verdict's
+ * `robustWidthPct` is a claim about every row. Only the presentation is a single
+ * profile - see `core/format/period-profile.ts` for why the period became the axis.
+ *
  * ## Why the cell is a share and not a number
  *
  * A cell could report the median `netPct` of the windows it covered. That number
@@ -25,7 +30,7 @@
  * A 120-day window needs 120 candles before it can start even once. On the
  * committed stock snapshots the shortest series is 146 candles, so a 120-day
  * cell has at most 27 starting points. Where a cell cannot reach
- * `minWindowsPerCell` it is `null` and the UI draws an em dash with a reason —
+ * `minWindowsPerCell` it is `null` and the screen draws an em dash with a reason —
  * never a zero, which would read as "this never worked".
  */
 export type StabilityCell = {

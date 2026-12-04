@@ -69,7 +69,8 @@ describe("PoolRow", () => {
     const html = render(ENTRY, snapshot({}));
 
     expect(html).toContain("Raydium CLMM");
-    expect(html).toContain("history 216 days");
+    expect(html).toContain("216 days");
+    expect(html).toContain("History");
   });
 
   it("renders TVL from reserveInUsd", () => {
@@ -93,16 +94,16 @@ describe("PoolRow", () => {
   it("pre-fills a venue-typical tier when the snapshot recorded none", () => {
     // The tracked Raydium snapshot has `feeTier: null` frozen inside its hash.
     // The row must still show a starting point, resolved at read time from the
-    // same config table the snapshot builder used — and it must say it is typical
+    // same config table the snapshot builder used, and it must say it is typical
     // rather than claiming this pool charges it.
     const html = render(ENTRY, snapshot({ feeTier: null }));
-    const feeLine = html.split("fee tier ")[1] ?? "";
+    const feeSegment = html.split("Fee tier")[1] ?? "";
 
-    expect(feeLine).toContain("0.25%");
-    expect(feeLine).toContain("(a typical tier for this venue)");
+    expect(feeSegment).toContain("0.25%");
+    expect(feeSegment).toContain("(a typical tier for this venue)");
     // The dash must not appear where the fee belongs. Asserted on the fee segment
-    // only: the row's transaction count is legitimately a dash.
-    expect(feeLine.split(" · ")[0]).not.toContain("—");
+    // only: the transaction count is legitimately a dash.
+    expect(feeSegment.split("History")[0]).not.toContain("\u2014");
   });
 
   it("renders a missing fee tier as a dash with a reason, never as 0%", () => {
@@ -123,7 +124,7 @@ describe("PoolRow", () => {
     const html = render(ENTRY, snapshot({}));
 
     expect(html).toContain("The transaction count is not stored in the snapshot.");
-    expect(html).toContain("tx ");
+    expect(html).toContain("Transactions");
   });
 
   it("renders a missing pool age as a dash with a reason", () => {
@@ -137,7 +138,7 @@ describe("PoolRow", () => {
 
     expect(html).toContain("Snapshot not loaded yet.");
     // The row still shows what the index knows, so the user is not left blank.
-    expect(html).toContain("history 216 days");
+    expect(html).toContain("216 days");
   });
 
   it("marks a pool with under 30 days of history and refuses to link it", () => {
@@ -166,5 +167,14 @@ describe("PoolRow", () => {
     const html = render(ENTRY, snapshot({ day: [] }));
 
     expect(html).toContain("The snapshot has no candle.");
+  });
+
+  it("keeps the pool's name as the label whether or not a logo has loaded", () => {
+    // `PoolLogos` renders nothing until the record arrives. The row's identity must not
+    // depend on artwork, so the name is still the label and no image is in the markup.
+    const html = render(ENTRY, snapshot({}));
+
+    expect(html).toContain("SOL / USDC");
+    expect(html).not.toContain("<img");
   });
 });

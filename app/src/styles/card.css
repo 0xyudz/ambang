@@ -1,0 +1,217 @@
+/*
+ * The card architecture: `.ts-card`, `.ts-card-head`, `.ts-sec`, `.ts-comp`, `.ts-meter`.
+ *
+ * ## Why this file exists at all
+ *
+ * The palette lives in `tokens.css` and the screens' own styles in their own files, but
+ * the *shape* of a card — its surface, its padding, its head baseline, its section
+ * rhythm — is shared by every screen. Writing it once here is what makes the result card
+ * and the pool row look like two instances of one thing rather than two designs that
+ * happen to use the same colours.
+ *
+ * ## Why the section rhythm is a token
+ *
+ * A card's sections are separated by one distance and one hairline. When a screen sets
+ * its own, the stack stops lining up across cards and a reader scanning down the page
+ * sees a wobble that has no meaning. `--card-gap` is that one distance.
+ *
+ * ## Why `.ts-comp` exists
+ *
+ * A comparison is two or more figures that only mean something together — a fee against
+ * a cost, a venue against another venue. They need to sit on one baseline with their
+ * labels above and their units inline. A definition list would be correct but would
+ * force every caller to restate the same markup, so the pattern is a class.
+ *
+ * ## Why `.ts-meter` is a bar and not a colour
+ *
+ * A score out of 100 is a magnitude, and a magnitude needs a length before it needs a
+ * hue. The bar is drawn with `--accent` and the remainder with `--border`; the number is
+ * printed beside it, so the bar is the second cue and never the only one.
+ */
+
+.ts-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--card-gap, var(--space-5));
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+/*
+ * A card nested inside another card takes the deeper surface and drops its shadow, so
+ * the two surfaces are distinguishable without a second border colour.
+ */
+.ts-card .ts-card {
+  background: var(--bg-deep);
+  box-shadow: none;
+}
+
+/* ---------- the head ---------- */
+
+.ts-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: flex-start;
+  justify-content: space-between;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.ts-card-head__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.ts-card-head__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.ts-card-head__qualifier {
+  margin: 0;
+  max-width: 68ch;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.ts-card-head__aside {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- sections ---------- */
+
+.ts-sec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ts-sec + .ts-sec {
+  padding-top: var(--card-gap, var(--space-5));
+  border-top: 1px solid var(--border);
+}
+
+.ts-sec__title {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ---------- the comparison ---------- */
+
+.ts-comp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+  margin: 0;
+  padding: 0;
+}
+
+.ts-comp__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.ts-comp__label {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.ts-comp__value {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.15rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.ts-comp__unit {
+  margin-left: 2px;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+/*
+ * A figure that was not measured. Muted and italic rather than red: not having measured
+ * something is not an error, and colouring it like one would make an ordinary absence
+ * look like a failure of the page.
+ */
+.ts-comp__value--missing {
+  color: var(--text-muted);
+  font-style: italic;
+  font-weight: 500;
+}
+
+/* ---------- the meter ---------- */
+
+.ts-meter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ts-meter__track {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.ts-meter__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.ts-meter__value {
+  color: var(--text);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/*
+ * The "not in range" state, drawn in the secondary accent.
+ *
+ * Purple is not a warning and not an error: a range that is out of range is a normal
+ * outcome of choosing a range. Spending `--warning` on it would leave nothing for a
+ * figure that is actually wrong.
+ */
+.ts-meter__fill--out {
+  background: var(--accent-alt);
+}
+
+@media (max-width: 640px) {
+  .ts-card {
+    padding: var(--space-4);
+  }
+
+  .ts-comp {
+    gap: var(--space-3) var(--space-4);
+  }
+}

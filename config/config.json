@@ -37,6 +37,13 @@
     "minWindowsPerCell": 10,
     "survivalTarget": 0.8
   },
+  "exitDependency": {
+    "stableMints": {
+      "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": "USDC",
+      "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB": "USDT"
+    },
+    "maxPages": 4
+  },
   "tvlBand": { "lowFactor": 0.5, "highFactor": 2 },
   "poolTypeByDex": {
     "clmm": [

@@ -7,11 +7,11 @@ import { parseStability } from "../../../config/parse-stability.js";
  * The stability grid's config parser.
  *
  * The list rules are the point of this file. Both axes are validated as strictly
- * ascending and unique because the heatmap draws its columns in array order and
- * interpolates its colour scale across them: a duplicate width would draw one column
- * twice, and a descending one would make the chart read right-to-left while its
- * labels still read left-to-right. Both are config problems that look like rendering
- * problems, so each corruption below is one a real edit could plausibly produce.
+ * ascending and unique because the profile draws its points in array order and places
+ * one point per period: a duplicate width would draw one option twice, and a
+ * descending one would make the chart read right-to-left while its labels still read
+ * left-to-right. Both are config problems that look like rendering problems, so each
+ * corruption below is one a real edit could plausibly produce.
  */
 
 const SHIPPED = () => JSON.parse(JSON.stringify(loadConfig().stability)) as Record<string, unknown>;

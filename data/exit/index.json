@@ -1,0 +1,37 @@
+[
+  {
+    "pool": "13MEx6gjRadJNUdmToaGSzgeWHLH7FzScUQS9Mc5nYF5",
+    "tokenMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+    "tokenSymbol": "MU",
+    "truncated": true,
+    "fetchedAt": "2026-12-04T19:31:01.659Z"
+  },
+  {
+    "pool": "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv",
+    "tokenMint": "So11111111111111111111111111111111111111112",
+    "tokenSymbol": "SOL",
+    "truncated": true,
+    "fetchedAt": "2026-12-04T19:30:53.789Z"
+  },
+  {
+    "pool": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+    "tokenMint": "So11111111111111111111111111111111111111112",
+    "tokenSymbol": "SOL",
+    "truncated": true,
+    "fetchedAt": "2026-12-04T19:30:53.789Z"
+  },
+  {
+    "pool": "DPAU7wDyMXDgNAfzQYMfyNqmTjzcoRsSPA2LeGH71hgi",
+    "tokenMint": "SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3",
+    "tokenSymbol": "SKHY",
+    "truncated": true,
+    "fetchedAt": "2026-12-04T19:31:13.981Z"
+  },
+  {
+    "pool": "FjuBy7jjf9DXj9d3R7cHpvcnoFW2iQxf7F7P3vqx4Jza",
+    "tokenMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+    "tokenSymbol": "SPCX",
+    "truncated": true,
+    "fetchedAt": "2026-12-04T19:31:08.141Z"
+  }
+]

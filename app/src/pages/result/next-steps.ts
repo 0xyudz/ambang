@@ -56,7 +56,7 @@ export type NextStepRequest = {
  *
  * The card above has just reported one number from one window. The most important
  * thing a reader can learn next is that the number depends on which window it came
- * from, and that is what the stability grid measures. Putting it first is the
+ * from, and that is what the stability screen measures. Putting it first is the
  * ordering the thesis asks for: the result is the claim, stability is how much of
  * the claim is luck.
  */

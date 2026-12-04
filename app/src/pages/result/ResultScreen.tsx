@@ -1,4 +1,5 @@
 import { ResultCard } from "./ResultCard.js";
+import { useExitDependency } from "../exit/useExitDependency.js";
 import { useFeeAudit } from "./useFeeAudit.js";
 import { useRunSimulation } from "./useRunSimulation.js";
 import { useVenueComparison } from "./useVenueComparison.js";
@@ -79,6 +80,12 @@ function ResultRun({ request }: { readonly request: RunRequest }) {
       ? { snapshot: run.snapshot, output: run.output, params: run.params }
       : null,
   );
+  // The exit scan is a separate recorded file keyed by token, so it is loaded
+  // beside the card rather than with the snapshot. Unconditional for the same
+  // reason as the two hooks above.
+  const exitDependency = useExitDependency(
+    run.status === "ready" ? { pool: run.snapshot.pool.address } : null,
+  );
 
   if (run.status === "loading") return <Loading />;
   if (run.status === "error") return <Blocked message={run.message} />;
@@ -95,6 +102,7 @@ function ResultRun({ request }: { readonly request: RunRequest }) {
         venues={venues}
         diagnosis={run.diagnosis}
         feeAudit={feeAudit}
+        exitDependency={exitDependency}
         hours={tradingHoursProfile(run.snapshot.series.hour)}
       />
     </section>

@@ -17,7 +17,7 @@ One question, about one subject:
 > **How much of this result is the period you picked?**
 
 A range that earned 12% over the last 30 days may have earned it *because of those 30 days*.
-The stability grid re-runs the same position from every starting point the snapshot holds, at
+The stability screen re-runs the same position from every starting point the snapshot holds, at
 five period lengths, and reports the share of starts that ended ahead after costs. The rest of
 the card — the verdict, the figures, the receipt — is evidence for that reading rather than a
 second, competing claim.
@@ -270,14 +270,14 @@ band and `mid` is the only edge that corresponds to a measurement rather than a 
 Every score figure carries the label *"Computed by Ambang from simulation output. Not a
 Coingecko field."*
 
-### 3.9 The stability grid
+### 3.9 The stability profile
 
 The grid is a Cartesian product of two configured lists, and every cell is computed by calling
 the same `simulate` the single-position card calls:
 
 ```
-widthsPct   = [1, 2, 3, 5, 7, 10, 15, 20, 30, 50, 99]      columns
-windowDays  = [7, 14, 30, 60, 120]                          rows
+widthsPct   = [1, 2, 3, 5, 7, 10, 15, 20, 30, 50, 99]      selector
+windowDays  = [7, 14, 30, 60, 120]                          axis
 ```
 
 For a cell at width `w` and period `d`, the engine walks **every** starting candle `i` such
@@ -297,7 +297,8 @@ Three rules that are arithmetic rather than presentation:
 - **Refused windows are never folded into `windows`.** `failures` is a separate field, so a
   share cannot be raised by dropping the starts the engine declined to simulate.
 - **`null` is not `0`.** A cell with fewer than `minWindowsPerCell` (10) simulated starts has no
-  share at all, and the grid draws it hatched with an em dash and a reason.
+  share at all, and the profile draws it as a hollow dashed ring on the plot floor with an em
+  dash and a reason. A gap in the line is a gap: it is never drawn through.
 
 Row aggregates are the **worst** and best share in the row, and the published width is:
 
@@ -310,10 +311,57 @@ is a width whose result is an artefact of the horizon. `robustWidthPct` is only 
 `assembleGrid` has confirmed that **every configured width has a row** — a width that never got
 measured must not be reported as the narrowest that held.
 
+#### Why the width is a selector and the period is the axis
+
+This is a **measurement**, not a design preference, and it is the reason the screen was
+rebuilt. Measured across all five fee-tier pools on the committed snapshots, the width axis is
+**monotone in every row** — it rises without a single reversal:
+
+| Pool | ±1% | ±2% | ±3% | ±5% | ±7% | ±10% | ±15% | ±20% | ±30% | ±50% | ±99% |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| MU / USDC (worst period per row) | 0% | 20% | 43% | 62% | 72% | 82% | 87% | 87% | 89% | 89% | 89% |
+| Raydium SOL/USDC | 12% | 22% | 36% | 51% | 60% | 68% | 82% | 84% | 96% | 100% | 100% |
+| Orca SOL/USDC | 23% | 47% | 58% | 70% | 76% | 84% | 87% | 91% | 100% | 100% | 100% |
+| SKHY / USDC | 0% | 12% | 29% | 54% | 69% | 72% | 80% | 91% | 96% | 96% | 97% |
+| SPCX / USDC | 0% | 2% | 11% | 22% | 26% | 33% | 37% | 38% | 41% | 43% | 49% |
+
+Every one of those 55 numbers is non-decreasing left to right. Eleven columns of a single
+gradient can only say "wider", and the model cannot support "wider" as advice: the fee term has
+no width sensitivity beyond `fractionInRange`, so a wider range is never charged for the
+capital it locks up. A reader looking left to right sees one shape and learns nothing they
+could be wrong about.
+
+The **period** axis is the opposite. The same width produces a profile that dips:
+
+| Pool | Width | 7 d | 14 d | 30 d | 60 d | 120 d | Worst |
+|---|---|---|---|---|---|---|---|
+| Raydium SOL/USDC | ±15% | 94% | 88% | 83% | **82%** | 96% | 60 d |
+| Orca SOL/USDC | ±10% | 95% | 90% | 87% | **84%** | 97% | 60 d |
+| SKHY / USDC | ±15% | 86% | 90% | 91% | **80%** | 100% | 60 d |
+| MU / USDC | ±10% | **82%** | 87% | 89% | 89% | 98% | 7 d |
+| SPCX / USDC | ±99% | **49%** | 60% | 65% | 85% | 100% | 7 d |
+
+On four of the five pools the worst period is **not** the shortest or the longest — it is 60
+days on three of them. That is structure with a direction that is not "more is better", and it
+is the thing a reader can be wrong about, because they will live through **one** period. So the
+grid is still computed in full and the selector's numbers still come from it; only the
+presentation changed.
+
+Two presentation rules follow from the same reasoning:
+
+- **The vertical axis is fixed at 0–100%, never fitted to the data.** A fitted axis would make
+  the 96%→98% stretch on MU fill the chart and look as dramatic as a profile that fell 80
+  points, and the reader's first impression would depend on the scale rather than on the
+  measurement. Fixed bounds also make two screenshots comparable.
+- **When no width clears the target, the verdict prints the best the grid reached and the
+  width it was reached at.** "No width held up" alone makes a grid that reached 49%
+  indistinguishable from one that reached 3%, and the reader cannot judge urgency from it. On
+  SPCX the sentence is: *"The highest worst-period share was 49% at ±99%."*
+
 The grid is exhaustive: there is no sampling budget and no `maxWindowsPerCell`. An earlier
 build sampled and the published width moved with the budget (±30 → ±20 → ±15 on Raydium,
 ±20 → ±15 on SKHY at budgets 20/40/60), which is a property of the budget rather than of the
-pool. The whole grid costs 28,842 simulations in 1,396 ms — about 0.048 ms per `simulate` call
+pool. The whole grid costs 28,842 simulations in ~1,396 ms — about 0.048 ms per `simulate` call
 — so there was no reason to approximate.
 
 Bands are five equal slices of `[0, 1]` with the top edge at `survivalTarget`:
@@ -442,7 +490,7 @@ every screen the figure appears on.
 
 ---
 
-## 6. The stability grid, and what it actually shows
+## 6. The stability profile, and what it actually shows
 
 The screen this replaced drew net result against width with the window held fixed. On all six
 committed pools that curve rose monotonically, with costs and without, and the optimum was
@@ -470,49 +518,65 @@ is the tick-level liquidity distribution, which the API does not expose.
 
 **So the screen no longer asks net-against-width.** A quantity that rises monotonically can only
 say "wider", and that is a fact about range coverage rather than a reading of a position. The
-grid asks a bounded question instead — *did the position end ahead, and how often* — and adds
-the axis the curve was missing.
+grid asks a bounded question instead — *did the position end ahead, and how often* — and the
+period became the axis, because that is the axis whose shape is not monotone.
 
 Measured on the committed snapshots, size `$1,000`, exhaustive:
 
-| Pool | `robustWidthPct` | Worst share at that width | Grid time |
-|---|---|---|---|
-| Orca SOL/USDC | ±10% | 84% | 528 ms |
-| Raydium SOL/USDC | ±15% | 82% | 451 ms |
-| PancakeSwap USDT/USDC | **none** | — | 1142 ms |
-| MU / USDC | ±10% | 82% | 201 ms |
-| SPCX / USDC | **none** | — | 217 ms |
-| SKHY / USDC | ±15% | 80% | 147 ms |
+| Pool | `robustWidthPct` | Worst share at that width | Its profile, 7→120 days | Grid time |
+|---|---|---|---|---|
+| Orca SOL/USDC | ±10% | 84% | 95, 90, 87, 84, 97 | 287 ms |
+| Raydium SOL/USDC | ±15% | 82% | 94, 88, 83, 82, 96 | 321 ms |
+| MU / USDC | ±10% | 82% | 82, 87, 89, 89, 98 | 223 ms |
+| SKHY / USDC | ±15% | 80% | 86, 90, 91, 80, 100 | 145 ms |
+| SPCX / USDC | **none** | — | 49, 60, 65, 85, 100 at ±99% | 199 ms |
 
-Raydium SOL/USDC, the pool the README screenshots use, as a grid (share of starting points that
-ended ahead after costs):
+PancakeSwap USDT/USDC is absent rather than zero: the snapshot records no fee tier for that
+venue and the config declares no default for it, so there is no fee to simulate. A venue with no
+fee is skipped with a reason, never guessed.
+
+Raydium SOL/USDC, the pool the README screenshots use, as the full grid (share of starting points
+that ended ahead after costs):
 
 | Period \ Width | ±1% | ±3% | ±7% | ±10% | ±15% | ±30% | ±99% |
 |---|---|---|---|---|---|---|---|
-| 7d | 32% | 66% | 82% | 92% | 95% | 100% | 100% |
-| 14d | 26% | 54% | 75% | 83% | 90% | 100% | 100% |
-| 30d | 16% | 42% | 64% | 72% | 87% | 100% | 100% |
-| 60d | 15% | 43% | 70% | 75% | 84% | 98% | 100% |
-| 120d | 18% | 53% | 82% | 90% | 97% | 100% | 100% |
+| 7d | 27% | 62% | 83% | 89% | 94% | 99% | 100% |
+| 14d | 22% | 50% | 72% | 80% | 88% | 100% | 100% |
+| 30d | 13% | 37% | 60% | 68% | 83% | 100% | 100% |
+| 60d | 12% | 36% | 66% | 72% | 82% | 96% | 100% |
+| 120d | 18% | 47% | 79% | 90% | 96% | 100% | 100% |
 
-Two readings follow, and neither was available from the curve:
+Read the table two ways and the redesign follows:
 
-1. **The period matters most where the range is narrow.** At ±1% survival falls from 32% to 15%
-   between 7 and 60 days, then rises again at 120 — the width is too tight to hold for a month,
-   but a long enough window catches a favourable stretch. A single-window screen reports
-   whichever of those numbers its window happened to produce.
+- **Down a column, the numbers are monotone.** ±1% → ±99% never reverses. That is the width axis,
+  and it is why it became a selector: eleven columns of one gradient is a picture whose only
+  reading is "wider".
+- **Across a row, they are not.** At ±15% the profile runs 94 → 88 → 83 → 82 → 96, dipping at 60
+  days. At ±1% it runs 27 → 22 → 13 → 12 → 18, dipping at 60 days and recovering at 120. The
+  period genuinely changes the answer, and a reader will live through exactly one period.
+
+Three readings follow, and none was available from the curve:
+
+1. **The worst period is usually not the shortest or the longest.** It is 60 days on Raydium,
+   Orca and SKHY. A single-window screen reports whichever of those numbers its window happened
+   to produce.
 2. **±99% is 100% everywhere**, which is the monotone answer in another form. The informative
-   column is the *narrowest* one that survives every period: ±15%, at 84% in its worst row. The
-   grid's headline names that width, not the widest.
+   column is the *narrowest* one that survives every period: ±15%, at 82% in its worst row. The
+   headline names that width, not the widest.
+3. **A dip is not a rounding artefact.** 82% at 60 days against 94% at 7 and 96% at 120 is a
+   14-point swing on the same width and the same snapshot, and it is the number the card leads
+   with once the reader selects ±15%.
 
-**The width the reader arrived with gets its own sentence.** On Raydium at ±10% the card says
-its worst period was 30 days, where 72% of starts ended ahead — so a reader who chose ±10% can
-see that their width held in four periods and fell short in one, rather than being told only
-what the grid's best column does.
+**The width the reader arrived with gets its own sentence.** On Raydium at ±10% the card says the
+profile ranges from 68% at 30 days to 90% at 120 — so a reader who chose ±10% can see that their
+width held in four periods and fell short in one, rather than being told only what the grid's
+best column does.
 
-Two of the six pools have **no** width that survives every period. PancakeSwap USDT/USDC and
-SPCX/USDC fail at every width on at least one period. That is the finding the curve could never
-express: a monotone line never says none.
+One of the five fee-tier pools has **no** width that survives every period. SPCX/USDC fails at
+every width on at least one period, and its best worst-period share is `49% at ±99%` — a figure
+that argues against entering rather than for a wider range. That is the finding the curve could
+never express: a monotone line never says none, and a sentence that only says "none" cannot
+distinguish 49% from 3%.
 
 ---
 
@@ -751,7 +815,7 @@ Each item names its consequence, not just the gap.
 | Slippage is a depth-based estimate | A large position pays more than the model says; the estimate is capped at 5% of the position |
 | No fee field exists for Solana pools | The tier is a typical tier for the venue or one you typed, and every fee figure names which |
 | Daily history is shallow | The deepest pool found holds 625 candles; the lookback is capped at 730 days |
-| There is no capital-efficiency term | Net result rises monotonically with width, so the product measures survival rather than net-against-width, and adds the period axis the curve lacked |
+| There is no capital-efficiency term | Net result rises monotonically with width, so the product measures survival rather than net-against-width, and makes the period the axis because that is the axis that is not monotone |
 | There is no price prediction | A range that survived the last 90 days is not a forecast that it survives the next 90 |
 | The OHLCV has no session structure | An open-gap distribution for tokenized stocks cannot be measured; `open` equals the previous `close` in 100% of contiguous hourly pairs |
 | No endpoint serves the underlying price | A tokenized stock's premium against the real share cannot be measured; `/rwas/{id}/market-chart` returns 404 |
@@ -780,7 +844,7 @@ scope, and both limits are stated on this page rather than hidden.
 
 ## 11. Test map
 
-180 test files. The suite is organised to mirror the source tree, so the path of a test names
+193 test files. The suite is organised to mirror the source tree, so the path of a test names
 the module it covers: `core/engine/x/y.ts` → `tests/unit/engine/x/y.test.ts`.
 
 | Area | Files | What is pinned |
@@ -795,20 +859,22 @@ the module it covers: `core/engine/x/y.ts` → `tests/unit/engine/x/y.test.ts`.
 | `tests/unit/engine/resolution` | 4 | Interval detection, the shortened window, each of the seven refusal reasons |
 | `tests/unit/engine/venues` | 2 | Pair matching, entry-price tolerance, fee decomposition |
 | `tests/unit/engine/hours` | 2 | The ranking rule, and the six measured shares pinned against the committed snapshots |
+| `tests/unit/engine/exit` | 2 | Route classification by mint, the four unavailability reasons, the HHI |
 | `tests/unit/engine/diagnosis` | 2 | Risk extraction and severity ordering |
 | `tests/unit/engine` | 9 | The simulator itself: windowing, clamps, summary assembly, behaviour |
 | `tests/unit/hash` | 6 | FIPS vectors, comparison against `node:crypto`, canonicalization rules |
-| `tests/unit/format` | 24 | Every rendered string, including the assumption lines, each panel's sentences and the stability copy |
+| `tests/unit/format` | 26 | Every rendered string, including the assumption lines, each panel's sentences, the period profile and its copy |
 | `tests/unit/verdict` | 3 | Band words, band verdicts, risk severity |
 | `tests/unit/venue` | 1 | The three verified venue URLs, and the refusals |
 | `tests/unit/fee` | 1 | The venue-typical tier lookup |
 | `tests/unit/memo` | 1 | Memo format and parse round-trip |
 | `tests/unit/validation` | 1 | One clamp per parameter, and the error message each produces |
-| `tests/unit/config` | 11 | Config validation, including every rejection path and the grid's two ascending axes |
+| `tests/unit/config` | 12 | Config validation, including every rejection path and the grid's two ascending axes |
 | `tests/unit/adapters` | 7 | Mappers, fee chain, rate limiter, paging, memo text, SHA-256 |
-| `tests/unit/app` | 67 | Render tests via `renderToStaticMarkup`, plus routing and state |
+| `tests/unit/app/stability` | 5 | The profile's geometry, keyboard map, readout, card and chart markup |
+| `tests/unit/app` | 73 | Render tests via `renderToStaticMarkup`, plus routing and state |
 | `tests/unit/scripts` | 8 | The gate readers, the fact scanner, and the architecture checks |
-| `tests/integration` | 9 | Snapshot build, simulation, receipt verification, HTTP client |
+| `tests/integration` | 11 | Snapshot build, simulation, receipt verification, HTTP client, the exit scans, token logos |
 
 Test **cases** are not published anywhere in the product. `describe.each` expands one table into
 many cases that no regex can count exactly, so the methodology page publishes test **files**,

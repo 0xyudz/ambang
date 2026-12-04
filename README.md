@@ -54,9 +54,9 @@ present** — the committed snapshots are the only data source. Raydium CLMM SOL
 
 ![Result card](docs/screenshots/03-result.png)
 
-**`#/stability` — every width from ±1% to ±99% re-run from every starting point in the
-snapshot, at five period lengths. Each cell is the share of starts that ended ahead after
-costs. The headline is the narrowest width whose *worst* period clears 80%.**
+**`#/stability` — one range, re-run from every starting point in the snapshot at five period
+lengths. The width is a selector and the period is the axis, because the width axis turned out
+to be monotone on every pool. Each point is the share of starts that ended ahead after costs.**
 
 ![Window stability](docs/screenshots/04-stability.png)
 
@@ -284,18 +284,33 @@ MU/USDC **38.78%**, SPCX/USDC **33.89%**, SKHY/USDC **36.09%**, and PancakeSwap 
 measured is a stablecoin pair**, so concentration is a property of the pool and not of the
 asset class. The panel says so before a reader can draw the wrong inference.
 
-### The stability grid
+### The stability profile
 
 The screen the product is built around. `#/stability` answers the one question the rest of
 the card cannot: **how much of this result is the period you picked?**
 
 | Property | Value | Why |
 |---|---|---|
-| Columns | `±1, 2, 3, 5, 7, 10, 15, 20, 30, 50, 99` % | The widths the config declares, drawn categorically |
-| Rows | `7, 14, 30, 60, 120` days | The period lengths the snapshot is asked about |
-| Cell value | Share of starting points with `netUsd > 0` **after costs** | Never a median: the tail is the finding |
+| Axis | `7, 14, 30, 60, 120` days | The period lengths the snapshot is asked about |
+| Selector | `±1, 2, 3, 5, 7, 10, 15, 20, 30, 50, 99` % | The widths the config declares |
+| Point value | Share of starting points with `netUsd > 0` **after costs** | Never a median: the tail is the finding |
 | Starting points | **Every one the snapshot supports** | Sampling was rejected — see below |
-| Headline | Narrowest width whose **worst** period clears 80% | An average lets a strong 7-day row carry a failing 120-day row |
+| Headline | Narrowest width whose **worst** period clears 80% | An average lets a strong 7-day point carry a failing 120-day one |
+
+**The width axis was demoted because it is monotone, and that is a measurement, not a taste.**
+The first build drew the grid as a heatmap: eleven widths across, five periods down. Measured
+across all five fee-tier pools, **every row rises without a single reversal** — 0% at ±1%,
+climbing to 89–100% at ±50%. Eleven columns of one gradient can only say "wider", and the model
+cannot support "wider" as advice: the fee term has no width sensitivity beyond
+`fractionInRange`, so a wider range is never charged for the capital it locks up.
+
+The period axis is the opposite. It dips. At ±15% on Orca SOL/USDC the profile runs
+**94 → 88 → 83 → 82 → 96**: it falls for four periods and recovers at the fifth, and the worst
+point is 60 days. That is structure with a direction that is not "more is better", and it is
+the thing a reader can be wrong about, because they will live through **one** period.
+
+So the grid is still computed in full — the selector's numbers come from it — and the picture
+shows the axis that can change a reader's answer.
 
 **Exhaustive, not sampled.** An earlier build simulated a fixed budget of starting points
 per cell. The published width moved with the budget — ±30% → ±20% → ±15% on Raydium and
@@ -306,24 +321,32 @@ largest snapshot: affordable, so there was no reason to approximate.
 
 Measured on the committed snapshots at $1,000:
 
-| Pool | Narrowest width that survived every period | Worst share there | Grid time |
-|---|---|---|---|
-| Orca SOL/USDC | ±10% | 84% | 528 ms |
-| Raydium SOL/USDC | ±15% | 82% | 451 ms |
-| PancakeSwap USDT/USDC | **none** | — | 1142 ms |
-| MU / USDC | ±10% | 82% | 201 ms |
-| SPCX / USDC | **none** | — | 217 ms |
-| SKHY / USDC | ±15% | 80% | 147 ms |
+| Pool | Narrowest width that survived every period | Worst share there | Its profile, 7→120 days | Grid time |
+|---|---|---|---|---|
+| Orca SOL/USDC | ±10% | 84% | 95, 90, 87, 84, 97 | 287 ms |
+| Raydium SOL/USDC | ±15% | 82% | 94, 88, 83, 82, 96 | 321 ms |
+| MU / USDC | ±10% | 82% | 82, 87, 89, 89, 98 | 223 ms |
+| SKHY / USDC | ±15% | 80% | 86, 90, 91, 80, 100 | 145 ms |
+| SPCX / USDC | **none** | — | 49, 60, 65, 85, 100 at ±99% | 199 ms |
 
-**Two of six pools have no width that survives every period.** That is the finding the
-previous screen could not express: a monotone curve never says "none".
+PancakeSwap USDT/USDC is **skipped with a reason** rather than guessed at: the snapshot records
+no fee tier for that venue and the config declares no default for it, so there is no fee to
+simulate. A missing input renders `—` with the reason, never `0`.
+
+**One of five pools has no width that survives every period** — and the screen prints the best
+it reached, `49% at ±99%`, rather than only saying "none". A grid that reached 49% and one that
+reached 3% are different situations, and a sentence without a figure makes them identical.
 
 Four further rules, each of which is a test:
 
 - **A refused window is counted separately.** `failures` is its own field and is never
   folded into `windows`, so a share cannot be inflated by dropping what the engine refused.
-- **An unmeasured cell is its own band** — hatched, an em dash, and the reason in the readout.
-  It is never a `0`, because "not measured" and "never worked" are opposite readings.
+- **An unmeasured period is a gap, not a zero.** It is a hollow dashed ring on the plot floor
+  with an em dash, the line splits around it, and the readout names the reason. It is never
+  `0`, because "not measured" and "never worked" are opposite readings.
+- **The vertical axis is fixed at 0–100%.** Fitting it to the data would make a 96%→98%
+  profile fill the chart and look as dramatic as one that fell 80 points, and two pools could
+  no longer be compared across screenshots.
 - **The width is only published once every configured width has a row.** A width that never
   got measured must not be reported as the narrowest that held.
 - **"Break-even width" was measured and rejected.** The width at which net crosses zero
@@ -486,13 +509,13 @@ regex can count exactly.
 ```
 typecheck     tsc --noEmit                                    clean
 lint          eslint .                                        clean
-test          2633 tests / 180 files                          passed
-check:arch    layer purity 171 files / file size 432 files /
-              test coverage 100 source files, 86 tested, 14 exempt (types)
+test          2783 tests / 193 files                          passed
+check:arch    layer purity 191 files / file size 472 files /
+              test coverage 107 source files, 91 tested, 16 exempt (types)
 check:guards  13 guards held, 5 controls clean
-build         243 modules
+build         264 modules
 build:engine  dist/engine.mjs 30.51 kB
-verify        receipt-sample-2026-12-03                       MATCH
+verify        tests/fixtures/receipt-sample.json               MATCH
 ```
 
 Every session ends with a sabotage pass: each case patches one real source file by exact
@@ -514,10 +537,10 @@ the suite can be satisfied by the very code it is meant to distrust.
 - **TVL is assumed constant over the window.** The API does not provide TVL history,
   which is why fees are shown as a band rather than a single number.
 - **No tick-level liquidity.** The model has no capital-efficiency term. That is why the
-  stability grid measures *survival* — did the position end ahead — rather than net result
+  stability screen measures *survival* — did the position end ahead — rather than net result
   against width: without a capital-efficiency term, a wider range always looks better, and a
-  curve of net against width rises monotonically on every committed pool. The grid's second
-  axis is what restores the structure.
+  curve of net against width rises monotonically on every committed pool. The period axis is
+  what restores the structure, and it is why the width became a selector rather than an axis.
 - **Slippage is a model estimate**, not a quote.
 - **No price prediction.** None.
 - **The tokenized-stock lane reports volume timing, not market structure.** The OHLCV
@@ -546,8 +569,8 @@ Attribution is rendered in the footer of every screen, as the API terms require.
 
 - [`docs/methodology.md`](docs/methodology.md) — every formula, the assumption table, a fully
   measured worked example, the canonicalization spec, and the test map
-- [`docs/decisions.jsonl`](docs/decisions.jsonl) — 38 decisions, one per line, each with the
-  alternative considered and why it was rejected. Seven begin with a reversal verb
+- [`docs/decisions.jsonl`](docs/decisions.jsonl) — 44 decisions, one per line, each with the
+  alternative considered and why it was rejected. Eight begin with a reversal verb
   (`Reverse`, `Replace`, `Delete`), so `grep -c '^{"date":"[^"]*","decision":"\(Reverse\|Replace\|Delete\)'`
   counts them
 - [`docs/DEPLOY.md`](docs/DEPLOY.md) — from a local build to a public URL, with the checks that

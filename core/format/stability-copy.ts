@@ -10,30 +10,42 @@
  *
  * ## Why the robust width is phrased as a condition, not a recommendation
  *
- * "±30% survived every period we tested" is measured. "Use ±30%" is advice, and
+ * "±15% survived every period we tested" is measured. "Use ±15%" is advice, and
  * the model cannot support advice: the fee term has no width sensitivity beyond
  * `fractionInRange`, so a wider range is never penalised for the capital it
  * locks up. The copy therefore reports the condition the width met and leaves the
  * decision where it belongs.
  *
- * ## Why an unrobust grid is stated as a finding
+ * ## Why an unrobust grid names the strongest width it did find
  *
  * When no width clears the target, the honest sentence is not "try a wider
  * range". It is that this pool's recorded history does not contain a width that
- * worked in every period — which is information a reader can act on by not
- * entering, by waiting, or by choosing a different pool. That is the urgency the
- * screen exists to create.
+ * worked in every period. But a reader who is told only that learns nothing they
+ * can act on, so the sentence also reports the **highest worst-period share the
+ * grid reached** and the width it was reached at. That is a description of the
+ * grid, not a suggestion: it says what the best available number was, which on the
+ * committed SPCX snapshot is 49% — a figure that argues against entering rather
+ * than for it.
  */
 import { formatPctPoints } from "./pct.js";
-import type { StabilityCell, StabilityGrid, StabilityRow } from "../types/stability.js";
+import type { StabilityGrid } from "../types/stability.js";
 
 /** The heading. It names the axis the reader is about to compare, and nothing else. */
 export const STABILITY_HEADING = "How much of this result is the period you picked?";
 
-/** What the two axes are, so the grid is never read as a table of returns. */
+/**
+ * What the chart shows, so the line is never read as a forecast.
+ *
+ * The lede has to do one job the chart cannot: say that the horizontal axis is
+ * **time held**, not time passing. A reader who thinks the x axis is a date reads
+ * the line as a price history, which it is not — every point is a complete
+ * position, entered on every day the snapshot allows and closed after that many
+ * days.
+ */
 export const STABILITY_LEDE =
-  "Each column is a range width. Each row is a period length. A cell is the share of " +
-  "starting points in the recorded history that ended with the position ahead after " +
+  "The same range, entered on every day the snapshot allows and closed after each " +
+  "period length below. Each point is one length; the line is the range width you " +
+  "have selected. A point is the share of those entries that ended ahead after " +
   "trading costs.";
 
 /**
@@ -42,6 +54,10 @@ export const STABILITY_LEDE =
  * Four cases, and the third is the one that matters most: a grid with no
  * measurable cell at all must not be described as unstable, because nothing was
  * measured. `null` and a low share are different claims.
+ *
+ * The second case deliberately prints a figure. "No width held up" alone tells a
+ * reader that everything failed without telling them how badly, which makes a grid
+ * that reached 49% indistinguishable from one that reached 3%.
  */
 export function stabilityVerdict(grid: StabilityGrid): string {
   if (grid.rows.every((row) => row.worstSurvival === null)) {
@@ -49,12 +65,7 @@ export function stabilityVerdict(grid: StabilityGrid): string {
   }
 
   const width = grid.robustWidthPct;
-  if (width === null) {
-    return (
-      "No width here held up in every period tested. Every range in this grid failed " +
-      "in at least one of them."
-    );
-  }
+  if (width === null) return strongestFailure(grid);
 
   return (
     `±${formatPctPoints(width, 0)} held up in every period tested: in all ` +
@@ -64,46 +75,30 @@ export function stabilityVerdict(grid: StabilityGrid): string {
 }
 
 /**
- * The worst-period sentence for one width.
+ * The "nothing cleared the target" sentence, naming the best the grid reached.
  *
- * Says "worst period" explicitly rather than "average", because the difference is
- * the whole argument and a reader who assumed average would take the opposite
- * conclusion from the same number.
+ * Kept apart from `stabilityVerdict` so that function stays a flat set of four
+ * cases rather than nesting a search inside one of them.
  */
-export function worstPeriodLine(grid: StabilityGrid, widthPct: number): string {
-  const label = `±${formatPctPoints(widthPct, 0)}`;
-  const row = grid.rows.find((candidate) => candidate.widthPct === widthPct);
+function strongestFailure(grid: StabilityGrid): string {
+  const strongest = grid.rows
+    .filter((row) => row.worstSurvival !== null)
+    .reduce<{ widthPct: number; worstSurvival: number } | null>((best, row) => {
+      const share = row.worstSurvival ?? 0;
+      return best === null || share > best.worstSurvival
+        ? { widthPct: row.widthPct, worstSurvival: share }
+        : best;
+    }, null);
 
-  if (row === undefined || row.worstSurvival === null) {
-    return `${label} could not be measured in any period.`;
+  if (strongest === null) {
+    return "No width here held up in every period tested. Every range measured failed in at least one of them.";
   }
-
-  const worst = worstCell(row);
-  const share = formatPctPoints(row.worstSurvival * 100, 0);
-  const best = formatPctPoints((row.bestSurvival ?? row.worstSurvival) * 100, 0);
-
-  if (worst === null) return `${label}: at least ${share} of starts ended ahead.`;
 
   return (
-    `${label}: its worst period was ${String(worst.windowDays)} days, where ${share} ` +
-    `of starts ended ahead. Its best period reached ${best}.`
+    "No width here held up in every period tested. The highest worst-period share " +
+    `was ${formatPctPoints(strongest.worstSurvival * 100, 0)} at ` +
+    `±${formatPctPoints(strongest.widthPct, 0)}.`
   );
-}
-
-/** The measurable cell with the lowest share, so the sentence can name the failing period. */
-function worstCell(row: StabilityRow): StabilityCell | null {
-  let found: StabilityCell | null = null;
-
-  for (const cell of row.cells) {
-    if (cell.survival === null) continue;
-    if (found === null) {
-      found = cell;
-      continue;
-    }
-    if (cell.survival < (found.survival ?? 0)) found = cell;
-  }
-
-  return found;
 }
 
 /**
@@ -117,12 +112,24 @@ export const STABILITY_DISCLOSURE =
   "Measured on this snapshot's recorded history only. A period the snapshot does " +
   "not contain is not represented here, and past survival is not a forecast.";
 
-/** Why a cell is blank, when it is. Stated once so every blank cell can carry it. */
-export function unmeasurableReason(cell: StabilityCell, minWindows: number): string {
-  if (cell.survival !== null) return "";
+/** Why a period could not be measured. Stated once so every gap can carry it. */
+export function unmeasurableReason(
+  windowDays: number,
+  windows: number,
+  failures: number,
+  minWindows: number,
+): string {
+  const total = windows + failures;
+
+  if (total < minWindows) {
+    return (
+      `${String(windowDays)}-day periods need ${String(minWindows)} starting points; ` +
+      `this snapshot supports ${String(total)}.`
+    );
+  }
 
   return (
-    `${String(cell.windowDays)}-day periods need ${String(minWindows)} starting points; ` +
-    `this snapshot supports ${String(cell.windows + cell.failures)}.`
+    `${String(failures)} of ${String(total)} ${String(windowDays)}-day windows could not ` +
+    `be simulated, leaving fewer than the ${String(minWindows)} a share needs.`
   );
 }

@@ -1,31 +1,60 @@
-/* Shell and pool-picker styles. Tokens live in `tokens.css`. */
+/* Shell and pool-picker styles. Tokens live in `tokens.css`, card shapes in `card.css`. */
 
 .app-shell {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  background: var(--bg);
+}
+
+/*
+ * The skip link is the first thing in the DOM and the last thing a mouse user sees.
+ * It is not `display: none` when unfocused: a `display: none` link cannot be focused,
+ * which is the bug that makes skip links decorative.
+ */
+.skip-link {
+  position: absolute;
+  left: var(--space-4);
+  top: -100px;
+  z-index: 10;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus-visible {
+  top: var(--space-4);
 }
 
 .site-header {
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-deep);
+}
+
+.site-header__inner {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  padding: var(--space-5) var(--space-6);
-  border-bottom: 1px solid var(--border);
-  background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%);
+  width: min(var(--wrap), 100% - var(--space-6));
+  margin: 0 auto;
+  padding: var(--space-4) 0;
 }
 
 .site-header__brand {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  align-items: baseline;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
 .wordmark {
   color: var(--accent);
-  font-size: 1.75rem;
+  font-size: 1.5rem;
   font-weight: 700;
   letter-spacing: -0.03em;
   text-decoration: none;
@@ -34,7 +63,7 @@
 .tagline {
   margin: 0;
   color: var(--text-muted);
-  font-size: 0.95rem;
+  font-size: 0.85rem;
 }
 
 .main-nav {
@@ -43,41 +72,71 @@
   gap: var(--space-1);
 }
 
-.main-nav a {
+.main-nav__link {
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
   color: var(--text-muted);
   font-size: 0.9rem;
   text-decoration: none;
+  white-space: nowrap;
 }
 
-.main-nav a:hover,
-.main-nav a:focus-visible {
+.main-nav__link:hover,
+.main-nav__link:focus-visible {
   background: var(--surface-raised);
   color: var(--text);
 }
 
+/*
+ * The active screen. Marked with the accent wash and the accent text rather than a
+ * filled button: the nav is a location, not a call to action, and a filled pill would
+ * compete with the primary button on the configurator.
+ */
+.main-nav__link--active {
+  background: var(--accent-wash);
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .site-main {
-  width: min(1100px, 100% - var(--space-6));
+  width: min(var(--wrap), 100% - var(--space-6));
   margin: 0 auto;
-  padding: var(--space-7) 0;
+  padding: var(--space-6) 0 var(--space-7);
   flex: 1;
 }
 
 .site-footer {
+  border-top: 1px solid var(--border);
+  background: var(--bg-deep);
+}
+
+.site-footer__inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  align-items: center;
+  justify-content: space-between;
+  width: min(var(--wrap), 100% - var(--space-6));
+  margin: 0 auto;
+  padding: var(--space-4) 0;
+  color: var(--text-faint);
+  font-size: 0.82rem;
+}
+
+.site-footer__group {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
   align-items: center;
-  justify-content: space-between;
-  padding: var(--space-5) var(--space-6);
-  border-top: 1px solid var(--border);
-  color: var(--text-faint);
-  font-size: 0.85rem;
 }
 
 .site-footer a {
   color: var(--text-muted);
+}
+
+.site-footer__verify {
+  margin: 0;
+  color: var(--text-faint);
 }
 
 .site-footer__verify code {
@@ -168,21 +227,36 @@ a.pool-row:focus-visible {
   gap: var(--space-2) var(--space-4);
   align-items: baseline;
   justify-content: space-between;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
 }
 
 .pool-row__title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
   font-size: 1.05rem;
   font-weight: 650;
 }
 
 .pool-row__tvl {
   color: var(--accent);
+  font-size: 1.1rem;
   font-weight: 650;
+}
+
+/*
+ * The figures. Five labelled values on one row, wrapping to two on a narrow screen.
+ * `--space-6` between items rather than `--space-4`: these are separate measurements,
+ * and a tighter gap would make two of them read as one pair.
+ */
+.pool-row__figures {
+  padding-top: var(--space-3);
 }
 
 .pool-row__badge {
   display: inline-block;
-  margin-left: var(--space-2);
   padding: 0 var(--space-2);
   border: 1px solid var(--warning);
   border-radius: 999px;

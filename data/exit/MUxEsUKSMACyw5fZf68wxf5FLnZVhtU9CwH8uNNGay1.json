@@ -1,0 +1,815 @@
+{
+  "schemaVersion": 1,
+  "network": "solana",
+  "tokenMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+  "tokenSymbol": "MU",
+  "fetchedAt": "2026-12-04T19:31:01.659Z",
+  "stableMints": {
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": "USDC",
+    "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB": "USDT"
+  },
+  "truncated": true,
+  "routes": [
+    {
+      "poolAddress": "13MEx6gjRadJNUdmToaGSzgeWHLH7FzScUQS9Mc5nYF5",
+      "dex": "meteora",
+      "poolName": "MU / USDC",
+      "reserveUsd": 2766803.1518,
+      "baseMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "MU",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "9XVKRT2D53LEDyA5jyhBLMEv23kw91iNrXBzvghUDfT9",
+      "dex": "zerofi",
+      "poolName": "MU / USDC",
+      "reserveUsd": 220353.2007,
+      "baseMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "MU",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "Cokh3k8e1yqXUkekLjeVrHhH6sQkJAJbpKuuYfQ1DYG5",
+      "dex": "meteora",
+      "poolName": "SKHY / MU",
+      "reserveUsd": 241926.9623,
+      "baseMint": "SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "SKHY",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "9JP6Tavze8innkv5sQHaNFpEF4WQZyQQcZY97hYM8BgA",
+      "dex": "meteora",
+      "poolName": "MU / USDC",
+      "reserveUsd": 756794.8806,
+      "baseMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "MU",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "6qfB2R9PaSFLshdUKceiQNEKTF7wHonLtChUpBdNjQrd",
+      "dex": "raydium-clmm",
+      "poolName": "MU / USDC",
+      "reserveUsd": 59516.5567,
+      "baseMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "MU",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "HFivZav51SwakcLJW6ymUSLJeyPfSPZqJs2UQK3cWYzZ",
+      "dex": "meteora",
+      "poolName": "MU / USDC",
+      "reserveUsd": 46435.2483,
+      "baseMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "MU",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "FAJMCRnzrLqbBTf6waQDqFk219aoTYaLGtAZNEADCTym",
+      "dex": "byreal",
+      "poolName": "MU / USDC",
+      "reserveUsd": 11527.7214,
+      "baseMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "MU",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "83Wue7Lsz22SAxXwXLtKqn8dYixpt1QSy8YZs3i33ZsT",
+      "dex": "orca",
+      "poolName": "MU / USDC",
+      "reserveUsd": 7514.5325,
+      "baseMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "MU",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "uK2i6HFTqVi2eZavBUqcGeP2HBPUjNPCgXyfFJoUZay",
+      "dex": "raydium",
+      "poolName": "MU / EMU",
+      "reserveUsd": 20240.7251,
+      "baseMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "quoteMint": "Bs51KdTWAipkjkzAAwbaZrx3WJuVGwgFQpiY5PPELiWH",
+      "baseSymbol": "MU",
+      "quoteSymbol": "EMU"
+    },
+    {
+      "poolAddress": "3e5quGiMFrkgFFpqY3k2P44nWCjxb87BB3CnFdQHFPrx",
+      "dex": "meteora",
+      "poolName": "MU / SOL",
+      "reserveUsd": 4823.6534,
+      "baseMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "MU",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "3CvqdT8sugas7bs2yWqZAWgf2rBmwfZUCsYUteLryZxV",
+      "dex": "orca",
+      "poolName": "MU / SKHY",
+      "reserveUsd": 1473.6623,
+      "baseMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "quoteMint": "SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3",
+      "baseSymbol": "MU",
+      "quoteSymbol": "SKHY"
+    },
+    {
+      "poolAddress": "4sDjy8dLyiyZg3ue7kQKw6Hc9zfuWksmiNa3hrYXRRfV",
+      "dex": "raydium",
+      "poolName": "MU / WIWI",
+      "reserveUsd": 9468.2003,
+      "baseMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "quoteMint": "6cryqwcRfbWURXxGGuhA5oTvHo2aezrs1UGw1UgyqWhs",
+      "baseSymbol": "MU",
+      "quoteSymbol": "WIWI"
+    },
+    {
+      "poolAddress": "Dk78oDBR5czHjbX4j9n4hCd2CtD4D1zMwjGnBBcYscuQ",
+      "dex": "raydium-clmm",
+      "poolName": "MU / SOL",
+      "reserveUsd": 1406.6569,
+      "baseMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "MU",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "CgsDemRcrpwSd2bLCjss8RWcELKi5hz4kXtuePu7zzSi",
+      "dex": "raydium-clmm",
+      "poolName": "MU / USDC",
+      "reserveUsd": 165.1133,
+      "baseMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "MU",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "35Tv2cYPkCTHGcXEeGjjvaL6F1PaB6V9XhMbWAM6SP9m",
+      "dex": "raydium",
+      "poolName": "MU / NAGA",
+      "reserveUsd": 9714.5777,
+      "baseMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "quoteMint": "D7J4EfJY9fTMJ5CLUo6ZAwx5zEDZXam381aqmuiumfun",
+      "baseSymbol": "MU",
+      "quoteSymbol": "NAGA"
+    },
+    {
+      "poolAddress": "DTsNoomPkd5ZWU5BPgGJoGdtrxCgR2JXuxJ452hmUMae",
+      "dex": "pump-fun",
+      "poolName": "MICROCHIP / MU",
+      "reserveUsd": 2143.014,
+      "baseMint": "HnUaqpHBZ627NEHCWY65iHBDMzfCSXUR6fgB1r3Epump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "MICROCHIP",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "Gpch5QP7LXaFdvnhe4zzqap3b6HszQaUdd2bKm9XzUmb",
+      "dex": "manifest",
+      "poolName": "MU / USDC",
+      "reserveUsd": 0,
+      "baseMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "MU",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "Bxc6D5D6Xgt5gFTwrJenbm6u3UuS95HsDvV8ST16X2h2",
+      "dex": "meteora-damm-v2",
+      "poolName": "SPCX / MU",
+      "reserveUsd": 3.0595,
+      "baseMint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "SPCX",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "J8jeGpE5p2EK7fsUhVVqsCvL8foZxzXv2h7zWS56voUd",
+      "dex": "orca",
+      "poolName": "MU / USDC",
+      "reserveUsd": 1.0803,
+      "baseMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "MU",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "27oByDLQqVTmWF51zndw7ovNQeZuNDRVqHcETgDQ3nP3",
+      "dex": "raydium-launchlab",
+      "poolName": "NSETUP / MU",
+      "reserveUsd": 210403.0298,
+      "baseMint": "EV7bFKA74PEFTYPwMAM4w3YUT4sMCXjMjzBK86QtJx7t",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "NSETUP",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "C8aHAW7DUvYLVcZCrTG1i9kpv6WXX8mLW854Xdge6nnh",
+      "dex": "orca",
+      "poolName": "MU / SKHY",
+      "reserveUsd": 29727.8765,
+      "baseMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "quoteMint": "SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3",
+      "baseSymbol": "MU",
+      "quoteSymbol": "SKHY"
+    },
+    {
+      "poolAddress": "HhXzpDpQnTCAEWpW7CyLQho7Uufz8weUYqkx3STTmgrJ",
+      "dex": "raydium-launchlab",
+      "poolName": "NAGA / MU",
+      "reserveUsd": 16623.7476,
+      "baseMint": "D7J4EfJY9fTMJ5CLUo6ZAwx5zEDZXam381aqmuiumfun",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "NAGA",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "7v7PDoQMVnuvzztid4Fp3e4CdJ7jbMbJCkwAGhQTh1vt",
+      "dex": "raydium-launchlab",
+      "poolName": "mubull / MU",
+      "reserveUsd": 17961.5709,
+      "baseMint": "3LnjHZCJE9ZKgZcNWDxwDDVcKogpd6YjXQu9FjrZXGf6",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "mubull",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "37YXYBVCFhgq1kV4Rb2jnuUawedvThK3svTXKRaVPYjE",
+      "dex": "raydium-launchlab",
+      "poolName": "MICROINU / MU",
+      "reserveUsd": 14026.0906,
+      "baseMint": "XxRrZZKx5Z8vL7SnfkKT8Ny6Nvin6Ban1v9q6Ma9djT",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "MICROINU",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "BFk7jwNq3x52QzxN8VhYaEQVpB7Ku6M66ooB6MtHwUsD",
+      "dex": "raydium-launchlab",
+      "poolName": "RAMFLATION / MU",
+      "reserveUsd": 18074.0614,
+      "baseMint": "4zL8P79SEJVwU7cjtwnoGLqNFPEfbzFFY3YmhXUJ5vv",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "RAMFLATION",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "EcozAtZr7T58QeXykv2C6pDXU7vKFFkSG5JGrQWPLnye",
+      "dex": "raydium-launchlab",
+      "poolName": "NIU / MU",
+      "reserveUsd": 17808.7853,
+      "baseMint": "GRMuHS82gq7wXzzTma6qDfnyniTvjCzuDAAYWPGnPWDM",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "NIU",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "CkakrHnqH1gaRbFeh37E5wrc491YyTuCrzHFNHaYqY9p",
+      "dex": "raydium-launchlab",
+      "poolName": "RAMMU / MU",
+      "reserveUsd": 17757.9148,
+      "baseMint": "5WksAG45z8oQMkKkc35ZoFwVCtBUcZyz7qGrNqCBPiWo",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "RAMMU",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "AKkByWoahYB125cJDiYiYmFZ48YcCWDogY7rduFESKqQ",
+      "dex": "meteora",
+      "poolName": "MU / USDC",
+      "reserveUsd": 5995.6561,
+      "baseMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "MU",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "CsLGALN6w8yKBiYPgW5YJHgdomB2BiSaCeT9gaTUZvha",
+      "dex": "meteora",
+      "poolName": "MU / USDC",
+      "reserveUsd": 5003.4173,
+      "baseMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "MU",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "DnCBTy5euDQLuju9GgerAztzmWDNxtEH9TzdBp6w77ER",
+      "dex": "pump-fun",
+      "poolName": "MI / MU",
+      "reserveUsd": 3587.8709,
+      "baseMint": "9c6d83FQ5h5v1sCmAxvRX1YJqcrHZoHRiJTNh5Pypump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "MI",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "6wJhHusBSKu4vFTnCPGo7REZd98V1k36fx6uFDYz2oWk",
+      "dex": "raydium-launchlab",
+      "poolName": "WRWER / MU",
+      "reserveUsd": 4481.1723,
+      "baseMint": "37KiWqindr4uB4FCUmscfKnsJz92zkwRTtUXLC8Abeta",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "WRWER",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "BBSUrbytsQJYq6i3Vivk2sszqGxsJfo9ZEpHmPSzrVRL",
+      "dex": "raydium",
+      "poolName": "MU / RAM",
+      "reserveUsd": 2925.9399,
+      "baseMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "quoteMint": "6D7KHzQWUueMYUo7ERRo6M2y1ni4DEdar39r9jQj5nkk",
+      "baseSymbol": "MU",
+      "quoteSymbol": "RAM"
+    },
+    {
+      "poolAddress": "4DLXrmvfCeSnkPgEsQbfSkWRyDoRPMNFADJeQu2CXiui",
+      "dex": "raydium-launchlab",
+      "poolName": "PI / MU",
+      "reserveUsd": 3392.0326,
+      "baseMint": "24D9VTJRsL51tM8MJigDQJYHDhrVNvmoBUQfzscumfun",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "PI",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "EkeL4hzb3yKaLKqAHnuRS3WGo4gtKBKLGKjKKztk6cKZ",
+      "dex": "raydium-launchlab",
+      "poolName": "QAMU / MU",
+      "reserveUsd": 4550.9481,
+      "baseMint": "HyimSFdYzhAqL1RwRivehB2uRapfXzMYYt1LmKjNnTzH",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "QAMU",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "946WsFmW6dVZ1PVf2pzLuA38Ka3R5gaoQnMXq1VmmUAc",
+      "dex": "pump-fun",
+      "poolName": "Satan / MU",
+      "reserveUsd": 2803.5994,
+      "baseMint": "2LsHbhXvoPWk12nJJ7jhDeu74pryvrMC57UYdLcmpump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "Satan",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "9LgJWzBReRKSceenavVH1fxhtA8oJzaBEyXKG9PsDBr9",
+      "dex": "pump-fun",
+      "poolName": "RAM / MU",
+      "reserveUsd": 2679.5981,
+      "baseMint": "CnUz9PPqR8BwZBLAgmM4nqN7F6mj22NzU3DVkj9Zpump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "RAM",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "5Kf3eSAqeC9JW22jnvKrPMFV5EAyDzoUg8TfLRugQQ54",
+      "dex": "pump-fun",
+      "poolName": "micro / MU",
+      "reserveUsd": 2727.3299,
+      "baseMint": "BsPjMCLFYdYR3QMkcHyvLuDfsUJjomhN8tT96eYRpump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "micro",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "C1nwkRBf4oV6cJifGEUUnN9f9WoUscABX9jgPNZNwAJo",
+      "dex": "pump-fun",
+      "poolName": "OG / MU",
+      "reserveUsd": 2510.1056,
+      "baseMint": "9YfZHTUidkUPJEjBs1mEmKznybAmTMFuC85FbTczpump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "OG",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "ByL6xV1QNEMw4Awdvrydf5RWXwtm2PnP53DXcL2Snxht",
+      "dex": "stonkfun",
+      "poolName": "MIKE / MU",
+      "reserveUsd": 2710.2901,
+      "baseMint": "bvR92CpKePfdrxq7XuDciiMvZWf5e3Kkrx3gzDee73N",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "MIKE",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "F4vbyKEjsebzZNo96cnJ51LBWDSXiSTJFaDiidJ3jk9Y",
+      "dex": "pump-fun",
+      "poolName": "DERP / MU",
+      "reserveUsd": 2535.1597,
+      "baseMint": "5BjETx3eGM4PZiuy2jL2kXN5YhdSQ6Adrxx32tgsHdGP",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "DERP",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "AQ9qXVeyAE91VugyUkG1nCmVSjDncPfFmbkwPUvp4X8U",
+      "dex": "pump-fun",
+      "poolName": "myspace / MU",
+      "reserveUsd": 2543.1701,
+      "baseMint": "9iwDFwPmHhhH86qxgcZygjBtughnw9oLEd96WisJpump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "myspace",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "92iZbjMumQ9eicSAoExr4drdaZckUgVMVoZ9UAAkPM1z",
+      "dex": "pump-fun",
+      "poolName": "1408 / MU",
+      "reserveUsd": 2481.1554,
+      "baseMint": "FNhQR7CDFroY5KPkiHWaJLVmaKMkuSGtest7vdVcpump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "1408",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "6j9njTnjpQGykAx98nUqr2TRu7QnhX3Yk5zuroHuKU7K",
+      "dex": "pump-fun",
+      "poolName": "TITTYINU / MU",
+      "reserveUsd": 3493.3391,
+      "baseMint": "9STm2csiq79Hk9A7FiQAm4YvcQeocNZdYLXdAD4Cpump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "TITTYINU",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "9GLoCpG6NdZBwhz7gUTucq5TGohtJmjCkhTaTzdkCvW1",
+      "dex": "pump-fun",
+      "poolName": "RAM / MU",
+      "reserveUsd": 2552.3808,
+      "baseMint": "4DSjEEFG41MNSnV3sbU26HKofryCGUrxs3qg8ZWepump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "RAM",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "HeL4hQ5JYzUzoda4w61foRHaJGAxHj4WE1NUoxQDNjDA",
+      "dex": "pump-fun",
+      "poolName": "MU / MU",
+      "reserveUsd": 2752.3928,
+      "baseMint": "8yFua5gqoV9tn3Y2NUNxRWxUqLEPKHGA4kYNqs8Cpump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "MU",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "5BRepqLac5jKXMVHPSBGj5woa7fwF4UYdiYYMde1EREJ",
+      "dex": "pump-fun",
+      "poolName": "micro / MU",
+      "reserveUsd": 2464.9528,
+      "baseMint": "3ccuj59bet5Gc27vvXJDZ3jPH52Qfn6yk8i1NoyXpump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "micro",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "3CCLV8WDM6Kv8LUCij89c7WCgPv3D16GR5bDUG7JkPbY",
+      "dex": "pump-fun",
+      "poolName": "YEAHFUN / MU",
+      "reserveUsd": 2548.1401,
+      "baseMint": "82xD4npEG9dPmf6cm2bsADYq2Ak1bGvRR9dbgGGJpump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "YEAHFUN",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "DLimFeZmT9hK8FfgQfPVCACX7QZjrnHNhSsMdLPWJwKt",
+      "dex": "stonkfun",
+      "poolName": "MOO / MU",
+      "reserveUsd": 2512.4267,
+      "baseMint": "Djn7eW4tDSJyL417bvzNXKQNatyc7ZSQueGm47aY1u5p",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "MOO",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "CikBpMtYLneRF9bSKWpbZ1df1utnWeys5HyN1ykY9RHE",
+      "dex": "pump-fun",
+      "poolName": "$BRUMM / MU",
+      "reserveUsd": 2148.244,
+      "baseMint": "63C6Y5ieGXEKfd6G2HAt4MVtW8gUtenrnC22VwBepump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "$BRUMM",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "8SLxP6bJqSseXFsg6uH829C9e5eEPQNALnB2Ey1mvt2x",
+      "dex": "pump-fun",
+      "poolName": "wwww / MU",
+      "reserveUsd": 2546.5992,
+      "baseMint": "7HGw8iNFSdzzHrrXup5fNrmg8ZkPqD27FoJTQwQKpump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "wwww",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "5re5oQKfjNyeYL7eZbcsHtrUjV1mCEG8ThRb6d11yc65",
+      "dex": "pump-fun",
+      "poolName": "INDINU / MU",
+      "reserveUsd": 2428.2317,
+      "baseMint": "GRUcFjM8uMe4fQynh5tkUodgLzMzcDcMKzUpQR9Apump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "INDINU",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "HNJJkNPvqe5byiGErshnwqor9ugz6pgG47WCFqmRWvPs",
+      "dex": "pump-fun",
+      "poolName": "niggr / MU",
+      "reserveUsd": 2458.183,
+      "baseMint": "6YipHKSPrbBZzr6jrg1ksTe7ho3UM7dLuu9zvzYrpump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "niggr",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "3N63vpCas7Fp9qQQYnR9PBdYENbp3zX5eZ2t21rhFx4e",
+      "dex": "pump-fun",
+      "poolName": "muu / MU",
+      "reserveUsd": 2463.9747,
+      "baseMint": "HPjFaV7nHKfiyCvvU5VK8hyeAkCxhpPtnsqQSTVpump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "muu",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "BubbJZ5jSLMWWTmpfMiwopkicZbzch1XgCGKG7JE3mJd",
+      "dex": "pump-fun",
+      "poolName": "dea / MU",
+      "reserveUsd": 2383.574,
+      "baseMint": "6Lbc4YVrSE1T5ztKpSm7SCPd9EYaVqJY88NDMPrdpump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "dea",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "9BvWfXVzSaqsonAHGTWav41haUYwrc6Jtx8sSK39QSAj",
+      "dex": "pump-fun",
+      "poolName": "Narx / MU",
+      "reserveUsd": 2110.4125,
+      "baseMint": "9qxcTtbtkuAMjTn9b4sk5UEbx9werMmYryhhw7eupump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "Narx",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "DRrP4spPUnfSH8tNMoei1jVpzZvsW9pL4WzoC8vtzzfX",
+      "dex": "pump-fun",
+      "poolName": "MU / MU",
+      "reserveUsd": 2072.8328,
+      "baseMint": "4VTsTMzz85u27oPqoQuodmWtKFuEeeB2d6evqPJ9pump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "MU",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "GPtwN8SNo3MzL5pWKfH6rij4FG1rUhz4geTvyRhu36LL",
+      "dex": "pump-fun",
+      "poolName": "Milk / MU",
+      "reserveUsd": 2160.6752,
+      "baseMint": "GruLxTqcAECyTNmJRDQWPdFcaLmjTZQ9JqKVi61Wpump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "Milk",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "A23GFRb2BoQDmpYLtnGuV8bDJ3QURebnRRr9JCFhvfEW",
+      "dex": "pump-fun",
+      "poolName": "STOP / MU",
+      "reserveUsd": 2245.3689,
+      "baseMint": "nX3JYNQTjMdzBnXGq8jHm46cUv61nnzNxCmSLd3pump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "STOP",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "DqJjEkwbDVjT6vi2TFr5rMnuzM6knr1VmGp3eENRZJVS",
+      "dex": "stonkfun",
+      "poolName": "MU / MU",
+      "reserveUsd": 3299.7939,
+      "baseMint": "GxfU748giAWoj9kuR53Qzs4GBmrePZZxFzng5wK8i8WW",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "MU",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "6BtJNDVZyitrWPx6WsCtfi86P2D1Y1q7sedAC3y9WKux",
+      "dex": "stonkfun",
+      "poolName": "COINSIDE / MU",
+      "reserveUsd": 2374.3208,
+      "baseMint": "2ru4BcsGsg37jmbFinNpai83N7pYn5FBpeLRwuNrw2Ng",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "COINSIDE",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "FSKhABjYpsghwF4J6ACKvsF8HHFxWU7LMhbGiDCznR7L",
+      "dex": "pump-fun",
+      "poolName": "BCAT / MU",
+      "reserveUsd": 2380.3164,
+      "baseMint": "5zFee6xcTM88UD846SBcqRcGLRWUAKaEUSHA6Ps1pump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "BCAT",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "xm3NQg9x65rvK8xfKuFqzbMXtazTafJsHaJNFENrmvE",
+      "dex": "stonkfun",
+      "poolName": "MU2INU / MU",
+      "reserveUsd": 2344.1858,
+      "baseMint": "8i1CHRo3kj8Z8hHfTLsNfWLLHPnsM4gdFKk7FaB3QYva",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "MU2INU",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "Ar2TQiVGCDXBnSFTXjJWMQnxrmeEakJvYqhJJBoWy2qe",
+      "dex": "stonkfun",
+      "poolName": "MU / MU",
+      "reserveUsd": 3304.8864,
+      "baseMint": "HpcYjdPteYUBHvofTMGofLqiJBmkUm5Wykp7VrVVq8gF",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "MU",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "HhGB8QFKgFbwD98E9MLUqd1ft8jsTQqhUtCjQc3WW2ah",
+      "dex": "pump-fun",
+      "poolName": "GOON / MU",
+      "reserveUsd": 2837.2049,
+      "baseMint": "FZG9VvNApmRgUqQKYpC32Ppgfu41FvdAmNteuqapump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "GOON",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "Byn9p5RuTkDxng4Fs6iQAs5QFUzo4VGTACD5zGNVpiAG",
+      "dex": "pump-fun",
+      "poolName": "Ram coin / MU",
+      "reserveUsd": 2094.5163,
+      "baseMint": "47M4HBEYYNS98n26oftgfB7fyXzDmNCa9fRTJDo1pump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "Ram coin",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "7roVuksRZHkPXdTNabTjWiUXmXLE6Ua6BXhucwbQuejg",
+      "dex": "stonkfun",
+      "poolName": "cache / MU",
+      "reserveUsd": 2258.7558,
+      "baseMint": "BvpRpscaYUyifLdaDKKJ8pfqpxSNFphWPkm7w1afr8xD",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "cache",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "6peBBkbuM5kehBHRpia7HECP24vLuSd5AfbV7Ny92xyU",
+      "dex": "pump-fun",
+      "poolName": "MU / MU",
+      "reserveUsd": 2802.1457,
+      "baseMint": "ADpy7e17iZdhtCVWkqC81BkQSsKyC7yrBD63zHZ9pump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "MU",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "6fT8vdMdtCTSgxfzYWCfnwb61Ahy9MNX4boG1QxCwy7h",
+      "dex": "stonkfun",
+      "poolName": "TOKEN / MU",
+      "reserveUsd": 2963.868,
+      "baseMint": "CKgPDGYHXvR9iptcN68JdsKpit7aRZvF3k6HtDonaDfb",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "TOKEN",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "Argg598BMRSLAV8hjVaNSVrfTVjfDMPaCVMDEJVuzXPr",
+      "dex": "stonkfun",
+      "poolName": "CACHE / MU",
+      "reserveUsd": 2218.5208,
+      "baseMint": "4XiDikGzJnHassNQRNCrebfeDrNsQxugMSF75CnrQY1o",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "CACHE",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "KNX6hz2NsitUw69novqihHd9erSEhETAHoANXmCjrTn",
+      "dex": "stonkfun",
+      "poolName": "EMU / MU",
+      "reserveUsd": 2241.8389,
+      "baseMint": "6N1GdUTXbSRbgieVRAiL2smj7bFMGhgV9ginQn9yrY9o",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "EMU",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "7PZphu8gnc2ESjaBauxDMFsP523sXUeqA7FR4Y5Wmg5p",
+      "dex": "stonkfun",
+      "poolName": "MICRON / MU",
+      "reserveUsd": 2215.9054,
+      "baseMint": "Eq1uPRdGXFMbw9GL8c8H3d4Ys8LovNfJ5vg5sUMCe1kB",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "MICRON",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "39FmWv9dK2n7J5h6E8a8MPqZKGoRH4R35HJWGTH2MS9b",
+      "dex": "pump-fun",
+      "poolName": "$NECKTIE / MU",
+      "reserveUsd": 2200.9782,
+      "baseMint": "4ZWJsCocUG7hP6Wsdt9Nv8CsL2w7yGGU5n4kM4Jxpump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "$NECKTIE",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "147cBoRUDestFjLNhXN4GqJa4y4GoDNtBe7prbXGK528",
+      "dex": "raydium",
+      "poolName": "MU / SCOOBI",
+      "reserveUsd": 2770.994,
+      "baseMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "quoteMint": "2FqPZ1nCQ4qxEdkwkd37NHMwHKsZqR8eC4rHo3LLyx4g",
+      "baseSymbol": "MU",
+      "quoteSymbol": "SCOOBI"
+    },
+    {
+      "poolAddress": "D5ptkQg6Z7FzcJyJrJgUFJ5oFGRFf5Q49jg36thAfM46",
+      "dex": "pump-fun",
+      "poolName": "MCAT / MU",
+      "reserveUsd": 2460.5019,
+      "baseMint": "5srbEy9PUjoTgUaY6Z8ZKUbCXYjBRUMxYHzUooLvpump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "MCAT",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "8f9VFELyXyupkakrE4h9K9c8uCFkui8894gWj3rVms38",
+      "dex": "stonkfun",
+      "poolName": "RAM / MU",
+      "reserveUsd": 2152.1034,
+      "baseMint": "5qQ1nnKr5xrEQ7KKYCYYRbNuyp1RJN3Pg9Sk31WSEAUd",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "RAM",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "EXLJwUNXRHmcHQZwC3Ze6GWt62Apk1RjQMfD1psGuetA",
+      "dex": "stonkfun",
+      "poolName": "MI / MU",
+      "reserveUsd": 2165.0694,
+      "baseMint": "GPv4jJmmVdMGXY6aKSsLuMQMZ5L6gQofCynFArAs5ECM",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "MI",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "EaQDD2nhWeB2Y5HN48GKAGgFGNnJMd5ss6AsJ5DkR6Mw",
+      "dex": "stonkfun",
+      "poolName": "MICRON / MU",
+      "reserveUsd": 2189.5602,
+      "baseMint": "75hD1bqPTGBtkagiB4cVLY4KA7rNqJ74kjug4popBJ9B",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "MICRON",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "A4AS4uU4zsyS1FYvXXgPsgU9NCPs4Bxt6frsEbnT5FLg",
+      "dex": "pump-fun",
+      "poolName": "GGLIDE / MU",
+      "reserveUsd": 2232.4885,
+      "baseMint": "FFQeUr6UoPe9C68gvtJZrDWiDngS6satQj6k2Yprpump",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "GGLIDE",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "9VuPqeCwerswgopyRbx7YP6VisAJPVmk5r8oyZRnFMpE",
+      "dex": "stonkfun",
+      "poolName": "MU / MU",
+      "reserveUsd": 3048.3834,
+      "baseMint": "9WT9Eg4cPXteE3Bk1muFmUwZavQKmoBmZtWRSQ6tSTNK",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "MU",
+      "quoteSymbol": "MU"
+    },
+    {
+      "poolAddress": "5K1i92CvnXfZ2UhbH9Qe16fKCNEv9TnQTSTVrqqkCfD2",
+      "dex": "pump-fun",
+      "poolName": "Oglebug / MU",
+      "reserveUsd": 2353.1826,
+      "baseMint": "HofvZ3n58c3EvzGMJYqL8EoAC5M8rRnEkf45aXWDCDps",
+      "quoteMint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
+      "baseSymbol": "Oglebug",
+      "quoteSymbol": "MU"
+    }
+  ],
+  "skipped": []
+}

@@ -1,0 +1,815 @@
+{
+  "schemaVersion": 1,
+  "network": "solana",
+  "tokenMint": "So11111111111111111111111111111111111111112",
+  "tokenSymbol": "SOL",
+  "fetchedAt": "2026-12-04T19:30:53.789Z",
+  "stableMints": {
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": "USDC",
+    "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB": "USDT"
+  },
+  "truncated": true,
+  "routes": [
+    {
+      "poolAddress": "EmcrVz9WW3pWc6Zty1QMQ76RCjHnSdNpj54Muv6NMvNp",
+      "dex": "raydium-clmm",
+      "poolName": "MONERO / SOL",
+      "reserveUsd": 2023641621.5132,
+      "baseMint": "4ZVn4snoK4vRXEKMomC7Tk3TaRMR3E4DjDF9gLBXu1VJ",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "MONERO",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "4Xt18Rq6EM7qHE8AeBidzkwJyRNPkjBsUrvuGuXfpcRY",
+      "dex": "raydium-clmm",
+      "poolName": "MONERO / SOL",
+      "reserveUsd": 1830799584.0728,
+      "baseMint": "CBQybBuonHQKkzwJNdcLSMFGSxYUfV2xcRMaHqnTxLZb",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "MONERO",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "2aFRSA4sLAeEW9YMxULb8VD7PErLiorJfiXfM3A1gNKN",
+      "dex": "raydium-clmm",
+      "poolName": "MONERO / SOL",
+      "reserveUsd": 1192936423.5725,
+      "baseMint": "BfMCHv6keV9DckpeM5tdGv96jo9kEwm2Vn8SaPrfAFjS",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "MONERO",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+      "dex": "orca",
+      "poolName": "SOL / USDC",
+      "reserveUsd": 15942973.8313,
+      "baseMint": "So11111111111111111111111111111111111111112",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "SOL",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "9wMeqFAU2S3ac9qkzgfiVcw2T6d8NsEhpwQWkpwmqh9b",
+      "dex": "raydium-clmm",
+      "poolName": "XRP / SOL",
+      "reserveUsd": 696736712.7366,
+      "baseMint": "DWqTaLkePSmPupP5JUFjkorAEA1W8DbQjTDLLW9gAGxc",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "XRP",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "BuUSrDuiEm6a2ARqvyuFeJLXBa33Hokj4mAHFBWYuHay",
+      "dex": "raydium-clmm",
+      "poolName": "MONERO / SOL",
+      "reserveUsd": 2028684538.8968,
+      "baseMint": "ApXn2sccBP7oTXyVePTbVSRhDj9X5TaioeyG3kN1mVY",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "MONERO",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv",
+      "dex": "raydium-clmm",
+      "poolName": "SOL / USDC",
+      "reserveUsd": 5053846.1166,
+      "baseMint": "So11111111111111111111111111111111111111112",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "SOL",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "J6rGND9Jqm8EnaLfrTAQwTqHVfPK8vjM7bPq3EE2gqAF",
+      "dex": "raydium-clmm",
+      "poolName": "BUFFETT / SOL",
+      "reserveUsd": 152183224.9046,
+      "baseMint": "9UFzmJB25Gp61iPNiuYBvrNVVJcGaKjuqaqtg1sUz4Mo",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "BUFFETT",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "HktfL7iwGKT5QHjywQkcDnZXScoh811k7akrMZJkCcEF",
+      "dex": "orca",
+      "poolName": "WETH / SOL",
+      "reserveUsd": 3570520.1014,
+      "baseMint": "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "WETH",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "2TAgfogn8JRwwTnsGKUa6WUT5Xdv1iMEzfEDMor68X9C",
+      "dex": "orca",
+      "poolName": "ZEC / SOL",
+      "reserveUsd": 3516537.1028,
+      "baseMint": "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "ZEC",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "5rCf1DM8LjKTw4YqhnoLcngyZYeNnQqztScTogYHAS6",
+      "dex": "meteora",
+      "poolName": "SOL / USDC",
+      "reserveUsd": 2449788.3499,
+      "baseMint": "So11111111111111111111111111111111111111112",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "SOL",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "6pKp32qosWRNA5Y1BMtbr9xTtTaw8MspUSa9NdJJbSE5",
+      "dex": "raydium-clmm",
+      "poolName": "JESUS / SOL",
+      "reserveUsd": 15229975.1354,
+      "baseMint": "HbPtyJiXmvnLjY5LWb5FEhrtxKbkKtX1vLNQLf58fxgN",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "JESUS",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "528RWpJhymsHWNVWiVkckeZVv9595drEJrFUYK7DH6u8",
+      "dex": "raydium-clmm",
+      "poolName": "KAS / SOL",
+      "reserveUsd": 152154165.8422,
+      "baseMint": "8J7kJssqwoHtWUATkyMoR3thXxYJMSVRFc7VMvRgjEkf",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "KAS",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "58oQChx4yWmvKdwLLZzBi4ChoCc2fqCUWBkwMihLYQo2",
+      "dex": "raydium",
+      "poolName": "SOL / USDC",
+      "reserveUsd": 9800743.0276,
+      "baseMint": "So11111111111111111111111111111111111111112",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "SOL",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "BGm1tav58oGcsQJehL9WXBFXF7D27vZsKefj4xJKD5Y",
+      "dex": "meteora",
+      "poolName": "SOL / USDC",
+      "reserveUsd": 2604649.8122,
+      "baseMint": "So11111111111111111111111111111111111111112",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "SOL",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "DJNtGuBGEQiUCWE8F981M2C3ZghZt2XLD8f2sQdZ6rsZ",
+      "dex": "pancakeswap-v3-solana",
+      "poolName": "SOL / USDC",
+      "reserveUsd": 1277225.6446,
+      "baseMint": "So11111111111111111111111111111111111111112",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "SOL",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "CeaZcxBNLpJWtxzt58qQmfMBtJY8pQLvursXTJYGQpbN",
+      "dex": "orca",
+      "poolName": "cbBTC / SOL",
+      "reserveUsd": 3793403.4673,
+      "baseMint": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "cbBTC",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "8HaEm57oxNpCh1f5vMM2ceB9gh3thevjKxmmUBBEo3sB",
+      "dex": "raydium-clmm",
+      "poolName": "NIGHT / SOL",
+      "reserveUsd": 12802450.8284,
+      "baseMint": "8HLg3WuTVFoQkkAoHY3hoqrixb2LdZnEuJyFfpqCLEJj",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "NIGHT",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "9xgA1145QAUpkfi5sbseJcrpZeT3nXXRSySKiBdLZ6bU",
+      "dex": "raydium-clmm",
+      "poolName": "Warren / SOL",
+      "reserveUsd": 12808798.3461,
+      "baseMint": "DaKt8n7Ye2TFQjxyi4HVF7dKnPFdmQcdSwBA9M3GW4F2",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "Warren",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "5KqohoeGjTjyHAFJJywK4J7fkFuK82PfMyuseGgLKZu2",
+      "dex": "orca",
+      "poolName": "USDG / SOL",
+      "reserveUsd": 3215495.858,
+      "baseMint": "2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "USDG",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "31KrYUDzgEQhEgr1JSNVfHAknWACcF97CtUaU8enKQsy",
+      "dex": "orca",
+      "poolName": "HYPE / SOL",
+      "reserveUsd": 2641969.6607,
+      "baseMint": "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "HYPE",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "B5EwJVDuAauzUEEdwvbuXzbFFgEYnUqqS37TUM1c4PQA",
+      "dex": "orca",
+      "poolName": "WBTC / SOL",
+      "reserveUsd": 1227430.3415,
+      "baseMint": "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "WBTC",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "BW9VtQ9Ut3w9yA211CL2BqtzoppBQVQvQ5GUCwEB4f6s",
+      "dex": "raydium-clmm",
+      "poolName": "SQI / SOL",
+      "reserveUsd": 12811413.5342,
+      "baseMint": "2x5rUHea5XhncnPCj7zdQczzxfgZozmLaoraiKLJac8n",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "SQI",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "CE61pBLfoeT5i2Kv498MHzhEPGwFNQ11ip3Zkkdx6Nfp",
+      "dex": "pumpswap",
+      "poolName": "ACR / SOL",
+      "reserveUsd": 4422533.5088,
+      "baseMint": "Sn8hgDXVY3K6Drd8jTQziEprh4dzUQeJtAkZLsjpump",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "ACR",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "AaBgVPj6w7TMez4MkofetzvCZd6s67reH7kQ5T8RBQe4",
+      "dex": "pumpswap",
+      "poolName": "q/acc / SOL",
+      "reserveUsd": 32973160.7189,
+      "baseMint": "6j297FWgCNdkzfpCeUdoXKPvGeXJDyF4GgN3rng9pump",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "q/acc",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "AQAGYQsdU853WAKhXM79CgNdoyhrRwXvYHX6qrDyC1FS",
+      "dex": "raydium-clmm",
+      "poolName": "USD1 / SOL",
+      "reserveUsd": 3537000.3704,
+      "baseMint": "USD1ttGY1N17NEEHLmELoaybftRBUSErhqYiQzvEmuB",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "USD1",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "BmK3wREbpbNXqNjcRwtABuVaf9EkRBk1RpMw3Q94Udb9",
+      "dex": "raydium-clmm",
+      "poolName": "Warren / SOL",
+      "reserveUsd": 12811682.1798,
+      "baseMint": "D5y6timV2mC7U5ooiHZ8ofpQH7BhXn35oX5sc9wPCMAa",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "Warren",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "Hp53XEtt4S8SvPCXarsLSdGfZBuUr5mMmZmX2DRNXQKp",
+      "dex": "orca",
+      "poolName": "JitoSOL / SOL",
+      "reserveUsd": 3479160.4768,
+      "baseMint": "J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "JitoSOL",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "89X8BCoSfRbfxzjJsw7iZAxLBBuNao8xqaaoQpUkzFoH",
+      "dex": "raydium-clmm",
+      "poolName": "DCTY / SOL",
+      "reserveUsd": 15280617.0452,
+      "baseMint": "DZZ3q914K2tvjLFMb22i1VooZJvAu4foe4uYUgRh4U5t",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "DCTY",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "Gf7sXMoP8iRw4iiXmJ1nq4vxcRycbGXy5RL8a8LnTd3v",
+      "dex": "pumpswap",
+      "poolName": "USDC / SOL",
+      "reserveUsd": 4910434.3459,
+      "baseMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "USDC",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "6oQ9wVex4mKZti2GsGCfD8FWTMMC9PLQkztRU5cd6MK8",
+      "dex": "meteora",
+      "poolName": "HYPE / SOL",
+      "reserveUsd": 614723.8117,
+      "baseMint": "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "HYPE",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "DSUvc5qf5LJHHV5e2tD184ixotSnCnwj7i4jJa4Xsrmt",
+      "dex": "raydium",
+      "poolName": "BOME / SOL",
+      "reserveUsd": 8936846.4321,
+      "baseMint": "ukHH6c7mMyiWCf1b9pnWe25TSpkDDt3H5pQZgZ74J82",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "BOME",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "FJPrz9VJRpFznzHEjd1zmkyxCNAyNheJXN5xuHuANxtu",
+      "dex": "raydium-clmm",
+      "poolName": "IOTA / SOL",
+      "reserveUsd": 12811532.4312,
+      "baseMint": "CnuGN17fwWZJxfmErRxeg4bRja3X4xJR3WLQUXHNdS3r",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "IOTA",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "SHB3w9fXd6b1xpu17iuJg66BLxEcpRqX9WeXuvXwVxq",
+      "dex": "pumpswap",
+      "poolName": "ACR / SOL",
+      "reserveUsd": 3759281.1473,
+      "baseMint": "c4fsc8CVSWvzeinVt9NVu3chLvrqm7nX4bHgTrQpump",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "ACR",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "37UeTdSTAKaixps8ZMmdd9gcSSTCQkeurFVkwkfPzicL",
+      "dex": "raydium-clmm",
+      "poolName": "USPR / SOL",
+      "reserveUsd": 12793204.2954,
+      "baseMint": "GDBjEwV85EDXmw4hAUweodvzTKPhmVKJeMk1mAvHjFZb",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "USPR",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "81GpCm4d13y8TozYtThabuSCLQN2o3bbrvDogXFPn8sA",
+      "dex": "meteora",
+      "poolName": "HYPE / SOL",
+      "reserveUsd": 1711483.88,
+      "baseMint": "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "HYPE",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "BofA2ViUSudPBTUms2KRuG6AHNeMawjNfwqTJDgx5BKW",
+      "dex": "orca",
+      "poolName": "PUMP / SOL",
+      "reserveUsd": 2015868.8198,
+      "baseMint": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "PUMP",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "9G3KCay7scFy5wzxYfvRgu7jZNejEhttwEMMdHzcFL9i",
+      "dex": "raydium-clmm",
+      "poolName": "Kibo / SOL",
+      "reserveUsd": 12793044.5428,
+      "baseMint": "G496cpXiFKjHfi8vMgCP9tDBqGNwjG5LVqmaVKcUb2Hv",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "Kibo",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "Hoignikpq3FUDzwDTz8MFrLBd8xNTQCpMN3eWm8Cnwyc",
+      "dex": "raydium-clmm",
+      "poolName": "CATE / SOL",
+      "reserveUsd": 12790573.4162,
+      "baseMint": "6qfGzLbuUuvEyEoxGEQnHXF3QR1k1vvuX6H4dmTDWViN",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "CATE",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "Benp4uHpQn9AiStcYkUvD5cwfEFm6Rufy9rsyzXm1PGg",
+      "dex": "pumpswap",
+      "poolName": "ACR / SOL",
+      "reserveUsd": 169694.7236,
+      "baseMint": "3cHV8ycpo5jYMMUF5S7Pq16DKCXd5etXC29YVbikUjFH",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "ACR",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "2PSBwpWbbqBcEiumscC5hKhh3HuXTJfw13FjUDzZEEaQ",
+      "dex": "raydium-clmm",
+      "poolName": "ATX / SOL",
+      "reserveUsd": 12802104.9231,
+      "baseMint": "7j2PJ94VmeiwAnbJx25LXfr7zVgLsbUjJMzFnoRLhQc3",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "ATX",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "BwNJma5cJzn9jobrsc4d7UuWHekjai1B7oUdRzRnVqAM",
+      "dex": "zerofi",
+      "poolName": "SOL / USDC",
+      "reserveUsd": 446491.8151,
+      "baseMint": "So11111111111111111111111111111111111111112",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "SOL",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "GhDZwoGGFveRbwbJtAWBNj3n4bPtXi3gAFyUqz5bx3Uc",
+      "dex": "pumpswap",
+      "poolName": "VIDA / SOL",
+      "reserveUsd": 1727736.4548,
+      "baseMint": "13qp25B4TbLcFeYY1Rs27mug1fYKDmfCqkzfj9uwpump",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "VIDA",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "H7LH2tyPj1RfEB1AYTkCckLNE9rQDw1pCvo46Lp16UZk",
+      "dex": "raydium-clmm",
+      "poolName": "2027 / SOL",
+      "reserveUsd": 15303578.3221,
+      "baseMint": "12dcZcxFggHkgJAiBkKZCax5PoH577rsr9RuyqaG6WtK",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "2027",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "HJizsky1cWZXZRe6NCW42oGJda4QwyqzZbukPE6KbHkT",
+      "dex": "raydium-clmm",
+      "poolName": "MONERO / SOL",
+      "reserveUsd": 12795772.7975,
+      "baseMint": "YpzzTV7SzCf3mZB3FSrTdt3YWwD2pb3kEpEkPf1jHHF",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "MONERO",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "8cHgUpWE5nbgEiNv13nSi2kE9L7vcAUsud7P6wwaEuih",
+      "dex": "pumpswap",
+      "poolName": "MRV / SOL",
+      "reserveUsd": 215604.9374,
+      "baseMint": "D5fZQPVP9pY7TExz6BK77h2yvniURPQuEDY5JWVm2GHi",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "MRV",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "BVRbyLjjfSBcoyiYFuxbgKYnWuiFaF9CSXEa5vdSZ9Hh",
+      "dex": "meteora",
+      "poolName": "SOL / USDC",
+      "reserveUsd": 1357817.9924,
+      "baseMint": "So11111111111111111111111111111111111111112",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "SOL",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "2AXXcN6oN9bBT5owwmTH53C7QHUXvhLeu718Kqt8rvY2",
+      "dex": "raydium-clmm",
+      "poolName": "RAY / SOL 0.05%",
+      "reserveUsd": 1242003.604,
+      "baseMint": "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "RAY",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "C8Gr6AUuq9hEdSYJzoEpNcdjpojPZwqG5MtQbeouNNwg",
+      "dex": "meteora",
+      "poolName": "JUP / SOL",
+      "reserveUsd": 1494647.9152,
+      "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "JUP",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "GadZkKZoDCEU9heuMY9mnxEBEWAmW2gqeDu5tA3Lb2Ng",
+      "dex": "pumpswap",
+      "poolName": "QRL / SOL",
+      "reserveUsd": 182180.2602,
+      "baseMint": "Dg7vgLgKvtYcCbzkVZZxMKBqnusT9rzfdmrnQiFiTy6N",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "QRL",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "Fc3L8YVHHTZqDHnxN946h8ifKSNSfekKuGQSrvTab7Nh",
+      "dex": "raydium-clmm",
+      "poolName": "NPR / SOL",
+      "reserveUsd": 127892226.6289,
+      "baseMint": "3EfhJEmvhZ94LfBk3mNntvCSLahnh5JNpC6PsEmdKHdP",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "NPR",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "FgbHdt7pXCmBpERUd4vdNKbtD1MCEw7sQFLyxqD1zCwo",
+      "dex": "pumpswap",
+      "poolName": "ELON / SOL",
+      "reserveUsd": 13252599.0723,
+      "baseMint": "EJFaWZHaySFmDiA5uR8eribX65aTXYUoidW6FucsMmp1",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "ELON",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "AR2sJqhJd6F7cDCyyYcub1EYXPZiG7gEeg7J5scDQKD2",
+      "dex": "raydium-clmm",
+      "poolName": "GTA / SOL",
+      "reserveUsd": 15308993.4457,
+      "baseMint": "3FDz4jxUwqiwvYf3NCRhbqrW9No5DTGJMCG3T7GcmtSW",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "GTA",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "69PrUJsiaMV4z5MS4Rebhy4FPKpcpPfBxyB8d4mfSUyk",
+      "dex": "raydium-clmm",
+      "poolName": "HBAR / SOL",
+      "reserveUsd": 12793711.2483,
+      "baseMint": "4aMqJD4s4QtnrKpFh2HbjrBzmRsS46r41TyBiLW3RxKZ",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "HBAR",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "EvXm9ovthQRkVTwySLWarUidC1XkKgBVscKSiZvH7UsS",
+      "dex": "raydium-clmm",
+      "poolName": "HUSS / SOL",
+      "reserveUsd": 12802124.0369,
+      "baseMint": "6CicTkWvKNqWjJ4fuyEQddscZJDbQWq4ScNCgD37msve",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "HUSS",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "2vWQ8gNC6LDNh8pTtRPEjufYcnrCFKcPoiEBZ1GoRFHB",
+      "dex": "raydium-clmm",
+      "poolName": "Midnight / SOL",
+      "reserveUsd": 12780753.9518,
+      "baseMint": "Aj66odMUPRgS4FBBGysekmaeSidcU8M777NAzgmHzYWb",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "Midnight",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "5Yz7bCA8AoEyH2oiUCFnVYxnUiLk2fMd1mYL5D5mC5yU",
+      "dex": "raydium-clmm",
+      "poolName": "Snowball / SOL",
+      "reserveUsd": 12795864.9856,
+      "baseMint": "4tube7xMHnUYR7PuvDmYJDCtWmjwAJeUSYvnN8MrhLA6",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "Snowball",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "6a3m2EgFFKfsFuQtP4LJJXPcAe3TQYXNyHUjjZpUxYgd",
+      "dex": "orca",
+      "poolName": "JLP / SOL",
+      "reserveUsd": 1242673.3169,
+      "baseMint": "27G8MtK7VtTcCHkpASjSDdkWWYfoqT6ggEuKidVJidD4",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "JLP",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "Q2sPHPdUWFMg7M7wwrQKLrn619cAucfRsmhVJffodSp",
+      "dex": "raydium",
+      "poolName": "USELESS / SOL",
+      "reserveUsd": 2282577.0259,
+      "baseMint": "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "USELESS",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "BX46tros75c1U3yJTWMbiMA5PhxmC2W9wwycCPaJ89oR",
+      "dex": "pumpswap",
+      "poolName": "VIDA / SOL",
+      "reserveUsd": 2127741.1327,
+      "baseMint": "qLqDwUwViL7sM9BrGw4dbfEP6Np8FqBgaU3sKUupump",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "VIDA",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "Bzc9NZfMqkXR6fz1DBph7BDf9BroyEf6pnzESP7v5iiw",
+      "dex": "raydium",
+      "poolName": "Fartcoin / SOL",
+      "reserveUsd": 4113558.7206,
+      "baseMint": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "Fartcoin",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "4FzPvKnUJpR8Tq9MAgsqGTymcHVQiEyRTKqetjb5UezN",
+      "dex": "pumpswap",
+      "poolName": "ACR / SOL",
+      "reserveUsd": 1597823.0119,
+      "baseMint": "6ZyUWJmaQFAgg2RBFg1UHnSwLeY9VyvAtNgsEJixpump",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "ACR",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "8sKQHfjNhvmAw94PhfvfMcytmqW6jmxvwieYyzXCCPu",
+      "dex": "humidifi",
+      "poolName": "SOL / USDC",
+      "reserveUsd": 99532.8272,
+      "baseMint": "So11111111111111111111111111111111111111112",
+      "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "baseSymbol": "SOL",
+      "quoteSymbol": "USDC"
+    },
+    {
+      "poolAddress": "5gD85Cqv6QMiY9S5JwcRHQb7Eps6LCpzJi9yFiCheSsD",
+      "dex": "raydium-clmm",
+      "poolName": "MOONBOY / SOL",
+      "reserveUsd": 152550778.8752,
+      "baseMint": "BQ8gz3HAWya9RXk8f3hTsLARfJFzHc6V8qdBNKyHu9dD",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "MOONBOY",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "HcjZvfeSNJbNkfLD4eEcRBr96AD3w1GpmMppaeRZf7ur",
+      "dex": "meteora",
+      "poolName": "mSOL / SOL",
+      "reserveUsd": 1047114.6277,
+      "baseMint": "mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "mSOL",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "3M8aiCjADUqeNurHnbgKfXEBPh39k1Mwa65Nq7NHcT1E",
+      "dex": "pumpswap",
+      "poolName": "cooked / SOL",
+      "reserveUsd": 160002.8434,
+      "baseMint": "FnTHvrhifpF8n8QEannssKqG8r1eW9MFz4rxdpfNTTWW",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "cooked",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "EP2ib6dYdEeqD8MfE2ezHCxX3kP3K2eLKkirfPm5eyMx",
+      "dex": "raydium",
+      "poolName": "$WIF / SOL",
+      "reserveUsd": 3698995.8558,
+      "baseMint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "$WIF",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "9Gx2jRszQQxTrExaoLxztgwsbMcWSVLRBsXGojHHAQo7",
+      "dex": "pancakeswap-v3-solana",
+      "poolName": "SOL / cbBTC",
+      "reserveUsd": 750335.847,
+      "baseMint": "So11111111111111111111111111111111111111112",
+      "quoteMint": "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij",
+      "baseSymbol": "SOL",
+      "quoteSymbol": "cbBTC"
+    },
+    {
+      "poolAddress": "58fzJMbX5PatnfJPqWWsqkVFPRKptkbb5r2vCw4Qq3z9",
+      "dex": "raydium",
+      "poolName": "VINE / SOL",
+      "reserveUsd": 1270275.7532,
+      "baseMint": "6AJcP7wuLwmRYLBNbi825wgguaPsWzPBEHcHndpRpump",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "VINE",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "BJbkkbFao2ePCptuoMoRCeqJhLbFxXNF1QsGBQi3eh37",
+      "dex": "raydium-clmm",
+      "poolName": "jimmy / SOL",
+      "reserveUsd": 58140357.1517,
+      "baseMint": "DLp9NAmY1UHsxhPMRNxr8ntZNBCdg3njRAATrgxtH4Vy",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "jimmy",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "3nMFwZXwY1s1M5s8vYAHqd4wGs4iSxXE4LRoUMMYqEgF",
+      "dex": "raydium-clmm",
+      "poolName": "SOL / USDT 0.01%",
+      "reserveUsd": 521852.7867,
+      "baseMint": "So11111111111111111111111111111111111111112",
+      "quoteMint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+      "baseSymbol": "SOL",
+      "quoteSymbol": "USDT"
+    },
+    {
+      "poolAddress": "8WwcNqdZjCY5Pt7AkhupAFknV2txca9sq6YBkGzLbvdt",
+      "dex": "raydium",
+      "poolName": "pippin / SOL",
+      "reserveUsd": 2503802.1161,
+      "baseMint": "Dfh5DzRgSvvCFDoYc2ciTkMrbDfRKybA4SoFbPmApump",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "pippin",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "CWs8xBHafQreaU8euhQVxGWhvj15EUV8DFxK3MY11UmP",
+      "dex": "pumpswap",
+      "poolName": "MEEBO / SOL",
+      "reserveUsd": 178414.0334,
+      "baseMint": "EP2UNSfRWAEWJPDmV1EwLDN9NHTVU9cMzQBJFRnNzANb",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "MEEBO",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "BKFBu5qCATGoGMTXxeHcE67FnCY2xT8uNPRP3RqzwPfT",
+      "dex": "pumpswap",
+      "poolName": "ACR / SOL",
+      "reserveUsd": 1628659.7968,
+      "baseMint": "5MwByHK7aaQ1bXKJU7RiPKErBrUsa5FmWLbYevvkpump",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "ACR",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "zxTpi4BtaWX3mgdAPoezkMD1hxx8CdeCfrqXMWvSCLX",
+      "dex": "meteora",
+      "poolName": "STONK / SOL",
+      "reserveUsd": 501887.9025,
+      "baseMint": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "STONK",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "4cEGSPLd3asaT8LDP5nBAAVA4rrpxrLYjfuWwBbQkmfr",
+      "dex": "pumpswap",
+      "poolName": "PASCAL / SOL",
+      "reserveUsd": 164787.4138,
+      "baseMint": "7zdxqZNyGeyQyy2PaQKnfti3mS9pjRmbUYqPWCaccbmk",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "PASCAL",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "B4PHSkL6CeZbxVqm1aUPQuVpc5ERFcaZj7u9dhtphmVX",
+      "dex": "raydium",
+      "poolName": "ACT / SOL",
+      "reserveUsd": 1010316.805,
+      "baseMint": "GJAFwWjJ3vnTsrQVabjBVK2TYB1YtRCQXRDfDgUnpump",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "ACT",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "Gqerr5y8bBSJ3TEiSoWVMSqyBa4BDyoTbFR4tsBox4ws",
+      "dex": "pumpswap",
+      "poolName": "PQM / SOL",
+      "reserveUsd": 212192.5117,
+      "baseMint": "5HSxYQdBwTvF16JczDbAn6aWLh4Ko1nQ78cncjLoHfUb",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "PQM",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "FyDF3vKQFbcvNTsBi7L7LremrFPmXKbQqgAgnPg1hXXd",
+      "dex": "raydium",
+      "poolName": "ALCH / SOL",
+      "reserveUsd": 1772170.1707,
+      "baseMint": "HNg5PYJmtqcmzXrv6S9zP1CDKk5BgDuyFBxbvNApump",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "ALCH",
+      "quoteSymbol": "SOL"
+    },
+    {
+      "poolAddress": "J3b6dvheS2Y1cbMtVz5TCWXNegSjJDbUKxdUVDPoqmS7",
+      "dex": "raydium",
+      "poolName": "arc / SOL",
+      "reserveUsd": 2185142.8171,
+      "baseMint": "61V8vBaqAGMpgDQi4JcAwo1dmBGHsyhzodcPqnEVpump",
+      "quoteMint": "So11111111111111111111111111111111111111112",
+      "baseSymbol": "arc",
+      "quoteSymbol": "SOL"
+    }
+  ],
+  "skipped": []
+}

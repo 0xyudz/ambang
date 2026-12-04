@@ -1,0 +1,209 @@
+/*
+ * The exit-dependency panel: how much of a token's stable exit runs through this pool.
+ *
+ * ## Why the table is the visual centre
+ *
+ * The headline is one sentence, and a reader who trusts it has no reason to read on. The
+ * table is what makes the sentence checkable: every row is a pool, its reserve, and its
+ * share of the same total the sentence divided by. So the table gets the space and the
+ * numbers are right-aligned in `tabular-nums`, which is what lets a reader compare two
+ * reserves down a column.
+ *
+ * ## Why the reader's own pool is marked with a bar rather than a colour fill
+ *
+ * A filled row would make the reader's venue look selected or recommended, and this
+ * product never recommends a venue. A left rule and a small tag say "this is where you
+ * are" without implying "this is where you should be".
+ *
+ * ## Why the share column is the widest
+ *
+ * It is the only column that is a fraction of the total, so it is the one a reader scans
+ * to see whether the exit is concentrated. Reserve is context; the share is the finding.
+ */
+
+.exit-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.exit-panel__heading {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.exit-panel__lede {
+  margin: 0;
+  max-width: 76ch;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+.exit-panel__lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/*
+ * The verdict line is the one sentence the panel exists for, so it is the largest text
+ * in the panel after the heading and it carries the accent.
+ */
+.exit-panel__line {
+  margin: 0;
+  max-width: 76ch;
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.exit-panel__line:first-child {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/*
+ * A line that reports an absence. It is muted rather than red: not having measured
+ * something is not an error, and colouring it like one would make an ordinary
+ * not-recorded state look like a failure of the page.
+ */
+.exit-panel__line--missing {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.exit-panel__line--missing:first-child {
+  color: var(--text-muted);
+  font-weight: 500;
+  font-style: normal;
+}
+
+/* ---------- the table ---------- */
+
+.exit-panel__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.exit-panel__caption {
+  padding-bottom: var(--space-2);
+  color: var(--text-faint);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: left;
+}
+
+.exit-panel__table thead th {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border-strong);
+  color: var(--text-faint);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.exit-panel__row th,
+.exit-panel__row td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.exit-panel__row:last-child th,
+.exit-panel__row:last-child td {
+  border-bottom: 0;
+}
+
+/*
+ * The reader's own venue: a left rule and a tint, never a recommendation.
+ *
+ * The tint is the brand wash rather than a fill, so the row is marked without becoming
+ * the loudest thing in the table — the share column still has to be readable.
+ */
+.exit-panel__row--this {
+  background: var(--accent-wash);
+}
+
+.exit-panel__row--this th,
+.exit-panel__row--this td {
+  color: var(--text);
+}
+
+.exit-panel__row--this th {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.exit-panel__pool {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.exit-panel__tag {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-wash);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/*
+ * Right-aligned figures with `tabular-nums`, so a column of reserves lines up digit for
+ * digit and a reader can compare magnitudes without reading every character.
+ */
+.exit-panel__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.exit-panel__row .exit-panel__num:last-child {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.exit-panel__disclosure {
+  margin: 0;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+  max-width: 76ch;
+  color: var(--text-faint);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+@media (max-width: 640px) {
+  .exit-panel {
+    padding: var(--space-4);
+  }
+
+  /* The venue column is the one a narrow screen can lose: the pool name already
+   * contains both tokens, and the share is the finding. */
+  .exit-panel__table thead th:nth-child(2),
+  .exit-panel__row td:nth-child(2) {
+    display: none;
+  }
+}

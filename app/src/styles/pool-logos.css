@@ -1,0 +1,66 @@
+/*
+ * Token pair discs.
+ *
+ * ## Why the discs overlap
+ *
+ * A pool is one thing with two sides, and two discs set apart read as two separate
+ * objects. Overlapping them by a quarter of their width draws the pair as a single mark,
+ * which is what the pool's name beside it means.
+ *
+ * ## Why the ring is the page background and not a border colour
+ *
+ * The second disc sits on top of the first. A border in a neutral colour would let the
+ * two edges merge into one blob; a ring in the page colour cuts a clean gap between them
+ * at any surface, including the raised surface a row uses on hover.
+ *
+ * ## Why the fallback is a letter on a tinted disc
+ *
+ * The alternative is a blank, which reads as a broken layout. A letter is honest — it
+ * says the API published no artwork — and it keeps the row's height stable, so a list of
+ * rows does not reflow as the record loads.
+ */
+
+.token-pair {
+  display: inline-flex;
+  align-items: center;
+  margin-right: var(--space-2);
+  vertical-align: middle;
+}
+
+.token-disc {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.token-disc + .token-disc {
+  margin-left: -9px;
+}
+
+/*
+ * The fallback disc. The letter is the recorded ticker's initial, so it is text and
+ * takes the mono stack — a base58 address would be meaningless as a letter, and the
+ * component never falls back to one.
+ */
+.token-disc--initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+@media (max-width: 640px) {
+  .token-disc {
+    width: 24px;
+    height: 24px;
+  }
+}

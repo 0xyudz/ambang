@@ -93,15 +93,23 @@ async function runJudgeLab(page) {
 }
 
 /**
- * The stability grid measures row by row, so the capture waits for it to finish.
+ * The stability profile measures row by row, so the capture waits for it to finish.
  *
  * Photographing it early would capture the progress line, and a screenshot of a
- * loading state in a README is a screenshot of nothing. Waiting on the heatmap
- * itself rather than a timeout means the capture is of the finished grid however
- * long the machine takes.
+ * loading state in a README is a screenshot of nothing. Waiting on the finished
+ * profile chart itself rather than a timeout means the capture is of the completed
+ * line however long the machine takes.
+ *
+ * The chart only exists once the grid is assembled, so its presence is the signal.
+ * `svg.profile` is the class `PeriodProfileChart` puts on the element; it is not the
+ * same element as the `figure` that wraps it, which is why the wait is on the SVG.
  */
-async function waitForGrid(page) {
-  await page.locator("svg.heatmap").waitFor({ state: "visible", timeout: 30_000 });
+async function waitForProfile(page) {
+  await page.locator("svg.profile").waitFor({ state: "visible", timeout: 30_000 });
+  // The width selector is rendered beside the chart, and the profile's numbers are
+  // in the marks rather than in the chart's own attributes. Waiting for one printed
+  // share means the capture is of a drawn line, not an empty frame.
+  await page.locator(".profile__value").first().waitFor({ state: "visible", timeout: 30_000 });
 }
 
 const playwright = await resolvePlaywright();
@@ -122,7 +130,7 @@ const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: SCAL
 await shot(page, "#/pools", "01-pools.png");
 await shot(page, `#/size?pool=${POOL}&date=${DATE}`, "02-configurator.png");
 await shot(page, `#/result?${QUERY}`, "03-result.png");
-await shot(page, `#/stability?${QUERY}`, "04-stability.png", () => waitForGrid(page));
+await shot(page, `#/stability?${QUERY}`, "04-stability.png", () => waitForProfile(page));
 await shot(page, `#/rolling?${QUERY}`, "05-rolling.png");
 await shot(page, "#/methodology", "06-methodology.png");
 await shot(page, "#/judge-lab", "07-judge-lab.png", () => runJudgeLab(page));

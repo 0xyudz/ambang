@@ -4,12 +4,11 @@
  * ## Why this section has its own file
  *
  * It is the only section with **list** validation, and the list rules are the ones
- * that matter: both axes are strictly ascending and unique, because the heatmap
- * draws its columns in array order and interpolates its colour scale across them. A
- * duplicate width would draw one column twice; a descending one would make the chart
- * read right-to-left while its labels still read left-to-right. Those are config
- * problems that look like rendering problems, so they are rejected here rather than
- * discovered on screen.
+ * that matter: both axes are strictly ascending and unique, because the profile draws
+ * its points in array order and places one point per period. A duplicate width would
+ * draw one option twice; a descending one would make the chart read right-to-left
+ * while its labels still read left-to-right. Those are config problems that look like
+ * rendering problems, so they are rejected here rather than discovered on screen.
  *
  * Splitting it out keeps `parse-sections.ts` inside the file-size limit without
  * compressing the other parsers.

@@ -33,7 +33,13 @@ export function App() {
     return () => window.removeEventListener("hashchange", onChange);
   }, []);
 
-  return <Layout>{renderRoute(parseRoute(hash))}</Layout>;
+  const route = parseRoute(hash);
+
+  return (
+    <Layout currentRoute={route.name}>
+      {renderRoute(route)}
+    </Layout>
+  );
 }
 
 function renderRoute(route: Route) {

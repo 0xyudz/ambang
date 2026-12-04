@@ -85,7 +85,7 @@ export type RollingConfig = {
  * These are configuration rather than constants because the grid's size is a
  * product decision with a cost attached — every cell runs one simulation per
  * starting point — and because a judge should be able to see the exact widths the
- * heatmap claims to have measured without reading a component.
+ * profile claims to have measured without reading a component.
  *
  * `widthsPct` is a hand-picked list, not a range with a step. The interesting
  * widths are not evenly spaced: the difference between ±1% and ±2% changes the
@@ -107,6 +107,31 @@ export type StabilityConfig = {
    * long windows look worse purely for having fewer of them.
    */
   readonly survivalTarget: number;
+};
+
+/**
+ * The exit-dependency scan: which mints count as a stable exit, and how deep to page.
+ *
+ * ## Why the stable list is configuration and not a literal in the engine
+ *
+ * "Stable" is an external fact about a token, not a property of this codebase, and
+ * it changes. The list is by **mint address**, never by symbol: a symbol is a string
+ * anyone can reuse, so classifying by symbol would let a token call itself `USDC`
+ * and be counted as an exit. The address is the identity.
+ *
+ * ## Why `maxPages` is bounded and disclosed
+ *
+ * The token→pools endpoint pages 20 rows at a time and publishes no last page. A
+ * bounded scan is affordable and its omission is measurable: every pool it misses
+ * is smaller than the smallest it saw, so the share it reports is an upper bound.
+ * `core/engine/exit/exit-dependency.ts` carries that flag through, and the copy
+ * says "at most", never "exactly".
+ */
+export type ExitDependencyConfig = {
+  /** Mints that count as a stable exit route. Keys are base58 mint addresses. */
+  readonly stableMints: Readonly<Record<string, string>>;
+  /** Pages of 20 pools to read per token. */
+  readonly maxPages: number;
 };
 
 export type TvlBandConfig = {
@@ -171,6 +196,7 @@ export type AmbangConfig = {
   readonly curve: CurveConfig;
   readonly rolling: RollingConfig;
   readonly stability: StabilityConfig;
+  readonly exitDependency: ExitDependencyConfig;
   readonly tvlBand: TvlBandConfig;
   readonly poolTypeByDex: PoolTypeByDexConfig;
   readonly quota: QuotaConfig;

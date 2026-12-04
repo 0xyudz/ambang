@@ -13,9 +13,8 @@ import { histogramBins } from "../../../../core/format/histogram-bins.js";
  * test in this repository.
  *
  * The line chart that used to live here went with the curve screen it was built for.
- * The heatmap that replaced it is drawn from rectangles rather than paths, so its
- * geometry is tested in `heatmap-layout.test.ts` and its markup in
- * `stability-heatmap-render.test.tsx`.
+ * The stability profile is a line chart with its own geometry, tested in
+ * `profile-geometry.test.ts` and `period-profile-chart-render.test.tsx`.
  */
 
 describe("the histogram", () => {

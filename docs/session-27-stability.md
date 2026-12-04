@@ -1,5 +1,11 @@
 # Session 27 — The period you picked
 
+> **Superseded in part by [session 28](session-28-period-profile.md).** The heatmap described
+> here was replaced by a period-axis profile after measurement showed the width axis is
+> monotone on every pool. The arithmetic in this document — the survival share, the worst
+> period, the exhaustive grid, the separate `failures` count — is unchanged and still ships.
+> The five-band colour system and the heatmap modules are gone.
+
 ## What changed, and why
 
 Ambang's first screen answered **"is my range right?"** and the answer was a curve: net

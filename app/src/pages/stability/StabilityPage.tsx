@@ -118,8 +118,8 @@ function Shell({ children }: { readonly children: React.ReactNode }) {
       <h1>Window stability</h1>
       <p className="stability-page__lede">
         A range that worked over the last 30 days may have worked because of those 30
-        days. This grid re-runs the same position from every starting point the
-        snapshot holds, at five period lengths, and shows how often it ended ahead.
+        days. This screen re-runs the same position from every starting point the
+        snapshot holds, at each period length, and shows how often it ended ahead.
       </p>
       {children}
     </section>

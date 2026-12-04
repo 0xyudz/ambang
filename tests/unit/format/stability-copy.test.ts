@@ -5,7 +5,6 @@ import {
   STABILITY_HEADING,
   stabilityVerdict,
   unmeasurableReason,
-  worstPeriodLine,
 } from "../../../core/format/stability-copy.js";
 import type { StabilityCell, StabilityGrid, StabilityRow } from "../../../core/types/stability.js";
 
@@ -13,12 +12,15 @@ import type { StabilityCell, StabilityGrid, StabilityRow } from "../../../core/t
  * The copy is the product's claim, so these tests are about what the sentences
  * are allowed to say, not about their wording.
  *
- * Three rules are pinned here:
+ * Four rules are pinned here:
  *
  * 1. The subject is always the range. No sentence may name a token as good or bad.
  * 2. A grid where nothing was measured is never described as unstable — that is a
  *    different claim from "every width failed".
  * 3. The robust sentence states the condition met, never an instruction.
+ * 4. A grid where nothing cleared the target still prints a figure. "Everything
+ *    failed" alone makes a grid that reached 49% indistinguishable from one that
+ *    reached 3%, and the reader cannot judge urgency from it.
  */
 
 function cell(widthPct: number, windowDays: number, survival: number | null): StabilityCell {
@@ -69,7 +71,9 @@ describe("the verdict when a width held up", () => {
 });
 
 describe("the verdict when nothing held up", () => {
-  const verdict = stabilityVerdict(gridOf([row(1, [0.5, 0.4, 0.3])], null));
+  const verdict = stabilityVerdict(
+    gridOf([row(1, [0.5, 0.4, 0.3]), row(10, [0.6, 0.5, 0.45])], null),
+  );
 
   it("says no width held up", () => {
     expect(verdict).toMatch(/No width/i);
@@ -77,6 +81,18 @@ describe("the verdict when nothing held up", () => {
 
   it("does not suggest going wider", () => {
     expect(verdict).not.toMatch(/wider|increase|try/i);
+  });
+
+  it("prints the best worst-period share the grid reached", () => {
+    // 45% is the highest `worstSurvival` across the two rows, reached at ±10%.
+    expect(verdict).toContain("45%");
+    expect(verdict).toContain("±10%");
+  });
+
+  it("names the width the best figure was reached at, not the first row", () => {
+    // A sentence that printed ±1% beside 45% would attach the figure to the wrong
+    // column — real number, wrong subject.
+    expect(verdict).not.toContain("±1%");
   });
 });
 
@@ -91,43 +107,29 @@ describe("the verdict when nothing could be measured", () => {
     // "Nothing was measured" and "everything failed" are different claims.
     expect(verdict).not.toMatch(/failed|unstable/i);
   });
-});
 
-describe("the worst-period line", () => {
-  it("names the period that was worst", () => {
-    expect(worstPeriodLine(gridOf([row(10, [0.9, 0.5, 0.95])], null), 10)).toContain("30 days");
-  });
-
-  it("reports the worst share and the best share", () => {
-    const line = worstPeriodLine(gridOf([row(10, [0.9, 0.5, 0.95])], null), 10);
-
-    expect(line).toContain("50%");
-    expect(line).toContain("95%");
-  });
-
-  it("says the width could not be measured when no cell is measurable", () => {
-    expect(worstPeriodLine(gridOf([row(10, [null, null, null])], null), 10)).toMatch(
-      /could not be measured/i,
-    );
-  });
-
-  it("says the width could not be measured when it is not in the grid", () => {
-    expect(worstPeriodLine(gridOf([row(10, [0.9, 0.9, 0.9])], null), 42)).toMatch(
-      /could not be measured/i,
-    );
+  it("does not print a share, because there is none", () => {
+    expect(verdict).not.toContain("%");
   });
 });
 
 describe("the unmeasurable reason", () => {
-  it("is empty for a measured cell", () => {
-    expect(unmeasurableReason(cell(10, 30, 0.5), 10)).toBe("");
-  });
-
   it("names the period and the sample it would have needed", () => {
-    const reason = unmeasurableReason(cell(10, 120, null), 10);
+    const reason = unmeasurableReason(120, 27, 0, 10);
 
     expect(reason).toContain("120-day");
     expect(reason).toContain("10");
+    expect(reason).toContain("27");
+  });
+
+  it("distinguishes a thin snapshot from a series the engine refused", () => {
+    // Two different situations: the period is not in the history, or it is and the
+    // model broke on it. The sentence a reader acts on differs.
+    const thin = unmeasurableReason(120, 5, 0, 10);
+    const refused = unmeasurableReason(120, 5, 40, 10);
+
+    expect(thin).toContain("this snapshot supports 5");
+    expect(refused).toContain("40 of 45");
   });
 });
 

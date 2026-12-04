@@ -146,6 +146,7 @@ function render(measured: HourProfileOutcome = hours()): string {
       venues={{ status: "loading" }}
       diagnosis={null}
       feeAudit={{ status: "loading" }}
+      exitDependency={{ status: "not-recorded" }}
       hours={measured}
     />,
   );

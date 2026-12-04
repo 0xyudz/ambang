@@ -27,6 +27,7 @@ import {
   parseTvlBand,
 } from "./parse-sections.js";
 import { parseStability } from "./parse-stability.js";
+import { parseExitDependency } from "./parse-exit-dependency.js";
 import { parsePoolTypeByDex } from "./parse-pool-types.js";
 import { parseSolana } from "./parse-solana.js";
 
@@ -40,6 +41,7 @@ const TOP_LEVEL_KEYS = [
   "curve",
   "rolling",
   "stability",
+  "exitDependency",
   "tvlBand",
   "poolTypeByDex",
   "quota",
@@ -59,6 +61,7 @@ export function parseConfig(raw: unknown): AmbangConfig {
     curve: parseCurve(record.curve),
     rolling: parseRolling(record.rolling),
     stability: parseStability(record.stability),
+    exitDependency: parseExitDependency(record.exitDependency),
     tvlBand: parseTvlBand(record.tvlBand),
     poolTypeByDex: parsePoolTypeByDex(record.poolTypeByDex),
     quota: parseQuota(record.quota),

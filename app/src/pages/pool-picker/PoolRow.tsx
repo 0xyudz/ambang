@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { PoolLogos } from "../../components/PoolLogos.js";
 import type { Snapshot, SnapshotIndexEntry } from "../../../../core/types/snapshot.js";
 import { FEE_SOURCE_SHORT } from "../../../../core/format/fee-source.js";
 import { formatPct } from "../../../../core/format/pct.js";
@@ -12,14 +13,27 @@ import {
 } from "../../../../core/format/usd.js";
 
 /**
- * One pool row. Every figure comes from the committed snapshot or the index,
- * never from a live call. A value the data does not contain renders `—` with a
- * title that says why; `0` would be a claim nobody measured.
+ * One pool, as a card.
  *
- * Numbers go through `core/format` rather than a local `Intl` call, so the row
- * and the result screen cannot disagree about the locale or the compact units.
- * Absence goes through `missing()` for the same reason: a dash is a typed value
- * carrying its reason, not a string a component happens to print.
+ * ## Why every figure comes from a committed file
+ *
+ * The row never calls the API: the TVL, the volume and the fee tier are read from the
+ * snapshot the index named, and the history depth from the index itself. A value the data
+ * does not contain renders `—` with a `title` that says why; `0` would be a claim nobody
+ * measured.
+ *
+ * ## Why the row is a card and not a list item with a border
+ *
+ * A reader compares rows: this pool's TVL against that one's, this fee against that one's.
+ * A card gives each pool its own surface, so the eye can hold one while scanning the next.
+ * The comparison itself is a `.ts-comp`, which puts the labels above the figures and the
+ * units inline, so two rows scanned together line up column for column.
+ *
+ * ## Why the numbers go through `core/format`
+ *
+ * A local `Intl` call would let this row and the result screen disagree about the locale
+ * or the compact units. Absence goes through `missing()` for the same reason: a dash is a
+ * typed value carrying its reason, not a string a component happens to print.
  */
 
 type PoolRowProps = {
@@ -68,31 +82,61 @@ function PoolRowContent({ entry, snapshot }: PoolRowProps) {
     <>
       <div className="pool-row__head">
         <span className="pool-row__title">
+          <PoolLogos pool={entry.pool} />
           {entry.name} · {dexLabel(entry.dex)}
           {entry.candles < 30 ? <span className="pool-row__badge">short history</span> : null}
         </span>
         <span className="pool-row__tvl num">{render(tvlFigure(snapshot))}</span>
       </div>
-      <p className="pool-row__meta num">
-        24h volume{" "}
-        <span title="Volume of the last day stored in the snapshot, not a live figure.">
-          {render(volumeFigure(snapshot))}
-        </span>{" "}
-        · tx {render(missing("The transaction count is not stored in the snapshot."))} · age{" "}
-        {render(ageFigure(snapshot))}
-      </p>
-      <p className="pool-row__meta num">
-        fee tier {render(feeFigure(snapshot))} · history {entry.candles} days
-      </p>
+
+      <div className="ts-comp pool-row__figures">
+        <FigureItem label="24h volume" figure={volumeFigure(snapshot)} hint={VOLUME_HINT} />
+        <FigureItem
+          label="Transactions"
+          figure={missing("The transaction count is not stored in the snapshot.")}
+        />
+        <FigureItem label="Fee tier" figure={feeFigure(snapshot)} />
+        <FigureItem label="History" figure={`${entry.candles} days`} />
+        <FigureItem label="Pool age" figure={ageFigure(snapshot)} />
+      </div>
     </>
+  );
+}
+
+const VOLUME_HINT = "Volume of the last day stored in the snapshot, not a live figure.";
+
+/**
+ * One labelled figure.
+ *
+ * The label sits above the value and the value carries its own unit, so two cards
+ * scanned side by side line up without a table. A missing figure is italic and muted —
+ * an absence is not an error.
+ */
+function FigureItem({
+  label,
+  figure,
+  hint,
+}: {
+  readonly label: string;
+  readonly figure: Figure;
+  /** A `title` for a figure whose provenance needs one sentence. */
+  readonly hint?: string;
+}) {
+  const className =
+    typeof figure === "string" ? "ts-comp__value" : "ts-comp__value ts-comp__value--missing";
+
+  return (
+    <div className="ts-comp__item">
+      <p className="ts-comp__label">{label}</p>
+      <p className={className}>{hint === undefined ? render(figure) : <span title={hint}>{render(figure)}</span>}</p>
+    </div>
   );
 }
 
 function tvlFigure(snapshot: Snapshot | null): Figure {
   if (snapshot === null) return missing("Snapshot not loaded yet.");
-  // `reserveInUsd` is a string so the engine never loses precision. A compact
-  // display figure does not need that precision, and this value is never fed
-  // back into the engine.
+  // `reserveInUsd` is a string so the engine never loses precision. A compact display
+  // figure does not need that precision, and this value is never fed back into the engine.
   const value = Number(snapshot.pool.reserveInUsd);
   if (!Number.isFinite(value)) return missing("TVL is not available from the API.");
   return formatUsdCompact(value);
