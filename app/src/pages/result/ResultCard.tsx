@@ -1,5 +1,5 @@
 /**
- * The result card: the verdict, the figures, the health breakdown, the receipt.
+ * The result card: the verdict, the figures, the qualifications, the receipt.
  *
  * ## Why the assumption lines can block the whole card
  *
@@ -22,27 +22,28 @@
  * nothing to compare against and the block is omitted. Estimating one from a
  * trailing window and presenting it as "the pool's APR today" would be a
  * fabricated figure in the one place a judge is most likely to check it.
+ *
+ * ## Why the qualifications are a separate component
+ *
+ * Four panels sit between the figures and the links, and the order between them is
+ * an argument rather than a layout choice. `ResultPanels` owns that argument so this
+ * component reads as verdict → figures → qualifications → links → receipt.
  */
 import { assumptionLines } from "../../../../core/format/assumption-lines.js";
 import { APP_CONFIG } from "../../state/app-config.js";
-import { DiagnosisPanel } from "./DiagnosisPanel.js";
-import { diagnosisPanel } from "./diagnosis-lines.js";
 import { FigureList } from "./figure-list.js";
-import { HealthBreakdown } from "./HealthBreakdown.js";
 import { NextSteps } from "./NextSteps.js";
 import { RangeVerdict } from "./RangeVerdict.js";
 import { ReceiptFooter } from "./ReceiptFooter.js";
-import { ResolutionPanel } from "./ResolutionPanel.js";
-import { resolutionPanel } from "./resolution-lines.js";
 import { resultFigures } from "./result-figures.js";
-import { VenuePanel } from "./VenuePanel.js";
-import { venuePanel } from "./venue-lines.js";
+import { ResultPanels } from "./ResultPanels.js";
 import type { ResolutionGapOutcome } from "../../../../application/compute-resolution-gap.js";
 import type { Receipt } from "../../../../application/build-receipt.js";
 import type { PositionDiagnosis } from "../../../../core/types/diagnosis.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
 import type { SimulateOutput } from "../../../../core/types/simulate-io.js";
 import type { Snapshot } from "../../../../core/types/snapshot.js";
+import type { FeeAuditState } from "./useFeeAudit.js";
 import type { VenueComparisonState } from "./useVenueComparison.js";
 
 export type ResultCardProps = {
@@ -56,6 +57,8 @@ export type ResultCardProps = {
   readonly venues: VenueComparisonState;
   /** The audit of the score, or `null` when it could not be computed. */
   readonly diagnosis: PositionDiagnosis | null;
+  /** The measured-fee audit's load state. Never blocks the card. */
+  readonly feeAudit: FeeAuditState;
 };
 
 export function ResultCard({
@@ -66,6 +69,7 @@ export function ResultCard({
   resolution,
   venues,
   diagnosis,
+  feeAudit,
 }: ResultCardProps) {
   // The config the engine was run with, so the slippage the cost line names is the
   // slippage the engine charged. Reaching for a different config here would make
@@ -85,30 +89,13 @@ export function ResultCard({
         </p>
       )}
 
-      {/*
-        The panel sits after the figures because it qualifies them: its first
-        sentence is that the figures above rest on daily closes. Placing it before
-        the figures would make it look like context rather than a caveat.
-      */}
-      <ResolutionPanel panel={resolutionPanel(resolution, output.summary)} />
-
-      {/*
-        The venue panel sits after the resolution panel because it inherits its
-        caveat: the same position is being compared at daily resolution, and a
-        reader who has just learned how much resolution moves the numbers is
-        reading the venue rows in the right frame.
-      */}
-      <VenuePanel panel={venuePanel(venues)} />
-
-      <HealthBreakdown health={output.health} />
-
-      {/*
-        The audit sits under the breakdown because it is a statement about the
-        breakdown, not about the position. Above the bars it would read as a
-        retraction of a number the reader had not yet seen; below them, each claim
-        points at something visible.
-      */}
-      <DiagnosisPanel panel={diagnosisPanel(diagnosis)} />
+      <ResultPanels
+        output={output}
+        resolution={resolution}
+        venues={venues}
+        diagnosis={diagnosis}
+        feeAudit={feeAudit}
+      />
 
       {/*
         The links are built from the receipt's own pool and date, not from the URL

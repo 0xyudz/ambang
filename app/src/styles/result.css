@@ -427,6 +427,65 @@
   color: var(--warning);
 }
 
+/*
+ * The fee audit: what the recorded trades say the fee actually was.
+ *
+ * Its own class rather than `.assumption`, for the same reason the resolution,
+ * venue and score panels have theirs — `result-card-render.test.tsx` counts
+ * `.assumption` paragraphs to prove seven figures produce seven claims, and panel
+ * lines under that class would make the count uninterpretable.
+ */
+.fee-audit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.fee-audit__heading {
+  margin: 0;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.fee-audit__disclosure {
+  margin: 0;
+  max-width: 68ch;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.fee-audit__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* Monospace and `pre-wrap` because the label column is padded inside the string,
+ * so a proportional font or collapsed whitespace would destroy the alignment. */
+.fee-audit__line {
+  margin: 0;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.fee-audit__line--missing {
+  color: var(--warning);
+}
+
+.fee-audit__line--pending {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
 /* The receipt footer: hash, file, command. */
 .receipt {
   display: flex;

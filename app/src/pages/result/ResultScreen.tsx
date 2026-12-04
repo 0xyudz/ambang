@@ -1,4 +1,5 @@
 import { ResultCard } from "./ResultCard.js";
+import { useFeeAudit } from "./useFeeAudit.js";
 import { useRunSimulation } from "./useRunSimulation.js";
 import { useVenueComparison } from "./useVenueComparison.js";
 import { positionParams } from "../position/position-params.js";
@@ -70,6 +71,13 @@ function ResultRun({ request }: { readonly request: RunRequest }) {
       ? { snapshot: run.snapshot, output: run.output, params: run.params }
       : null,
   );
+  // The fee audit reads a 104 KB tape, so it is fetched after the run is ready
+  // rather than with it. Called unconditionally for the same reason as `venues`.
+  const feeAudit = useFeeAudit(
+    run.status === "ready"
+      ? { snapshot: run.snapshot, output: run.output, params: run.params }
+      : null,
+  );
 
   if (run.status === "loading") return <Loading />;
   if (run.status === "error") return <Blocked message={run.message} />;
@@ -85,6 +93,7 @@ function ResultRun({ request }: { readonly request: RunRequest }) {
         resolution={run.resolution}
         venues={venues}
         diagnosis={run.diagnosis}
+        feeAudit={feeAudit}
       />
     </section>
   );

@@ -158,6 +158,7 @@ function render(target: SimulateOutput = output()): string {
       resolution={{ kind: "unavailable", reason: "no-hourly-series" }}
       venues={{ status: "loading" }}
       diagnosis={null}
+      feeAudit={{ status: "loading" }}
     />,
   );
 }
@@ -368,6 +369,7 @@ describe("the links out of the card", () => {
         resolution={{ kind: "unavailable", reason: "no-hourly-series" }}
         venues={{ status: "loading" }}
         diagnosis={null}
+        feeAudit={{ status: "loading" }}
       />,
     );
 
@@ -389,6 +391,7 @@ describe("the card withholds the figures when an assumption cannot be built", ()
         resolution={{ kind: "unavailable", reason: "no-hourly-series" }}
         venues={{ status: "loading" }}
         diagnosis={null}
+        feeAudit={{ status: "loading" }}
       />,
     );
 
@@ -442,6 +445,7 @@ describe("the score audit panel is wired into the card", () => {
         resolution={{ kind: "unavailable", reason: "no-hourly-series" }}
         venues={{ status: "loading" }}
         diagnosis={DIAGNOSIS}
+        feeAudit={{ status: "loading" }}
       />,
     );
 
@@ -465,6 +469,7 @@ describe("the score audit panel is wired into the card", () => {
         resolution={{ kind: "unavailable", reason: "no-hourly-series" }}
         venues={{ status: "loading" }}
         diagnosis={DIAGNOSIS}
+        feeAudit={{ status: "loading" }}
       />,
     );
 
