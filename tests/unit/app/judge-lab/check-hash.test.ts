@@ -149,8 +149,8 @@ describe("check 6, recomputation reproduces the result hash", () => {
     });
     const outcome = await run(checkRecompute!);
 
-    expect(outcome.actual).toBe("sha256:161efb66e896…634682");
-    expect(receipt.resultHash.startsWith("sha256:161efb66e896")).toBe(true);
+    expect(outcome.actual).toBe("sha256:2efa2c99accb…c7e893");
+    expect(receipt.resultHash.startsWith("sha256:2efa2c99accb")).toBe(true);
   });
 
   it("is the same digest on a second run, so the row is reproducible", async () => {

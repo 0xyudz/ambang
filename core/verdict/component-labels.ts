@@ -29,7 +29,7 @@ export const COMPONENT_LABEL: Readonly<Record<ComponentId, string>> = {
  * against the module so the two cannot disagree.
  */
 export const COMPONENT_SCALE: Readonly<Record<ComponentId, string>> = {
-  timeInRange: "share of days that closed inside the bounds",
+  timeInRange: "share of closes inside the bounds",
   feeCoversCost: "full marks once fees cover costs",
   drawdown: "0% IL scores full, -50% or worse scores zero",
   costRatio: "full marks at 0% cost/fee, zero at 50%",

@@ -9,7 +9,7 @@ import { computePositionHealth } from "../../../../core/engine/score/position-he
 import type { Receipt } from "../../../../application/build-receipt.js";
 import type { AmbangConfig } from "../../../../core/types/config.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
-import type { SimulateOutput } from "../../../../core/types/simulate-io.js";
+import type { SimulateOutput, Summary } from "../../../../core/types/simulate-io.js";
 import type { Snapshot } from "../../../../core/types/snapshot.js";
 
 /**
@@ -74,7 +74,7 @@ const RECEIPT: Receipt = {
 
 /** The measured output, with the health score the engine actually computes. */
 function output(overrides: Partial<SimulateOutput> = {}): SimulateOutput {
-  const summary = {
+  const summary: Summary = {
     sizeUsd: 1000,
     fee: {
       low: 260.09099397570867,
@@ -95,6 +95,7 @@ function output(overrides: Partial<SimulateOutput> = {}): SimulateOutput {
     breakEvenDay: 15,
     exitCount: 3,
     daysSimulated: 90,
+    interval: "day",
     costsIncluded: true,
   };
 
@@ -195,7 +196,9 @@ describe("the card renders the figures the brief asks for", () => {
     const html = render();
 
     expect(html).toContain("49.8%");
-    expect(html).toContain("15 of 90 days");
+    // Both sides of the threshold are candle indices converted to a span, so the
+    // reader can compare them: 15 days into a 90-day window.
+    expect(html).toContain("15 days of 90 days");
     expect(html).toContain(">3<");
   });
 });

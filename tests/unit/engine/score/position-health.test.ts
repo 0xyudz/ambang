@@ -43,6 +43,7 @@ function summaryOf(overrides: Partial<Summary> = {}): Summary {
     breakEvenDay: null,
     exitCount: 0,
     daysSimulated: 30,
+    interval: "day",
     costsIncluded: true,
     ...overrides,
   };

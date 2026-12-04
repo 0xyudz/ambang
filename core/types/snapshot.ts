@@ -27,8 +27,19 @@ export type Provenance = {
   readonly status: number;
 };
 
+/**
+ * The recorded series, one per interval.
+ *
+ * `hour` is **optional** on purpose. A pool created three weeks ago has no
+ * hourly history beyond a few hundred rows, and a snapshot that refused to be
+ * written without it would make every young pool unrecordable. A missing key
+ * means "not recorded", which the UI must render as a reason rather than as an
+ * empty series: an empty series and an unrecorded one look identical to a chart
+ * and mean different things to a reader.
+ */
 export type SnapshotSeries = {
   readonly day: readonly Candle[];
+  readonly hour?: readonly Candle[];
 };
 
 export type Snapshot = {

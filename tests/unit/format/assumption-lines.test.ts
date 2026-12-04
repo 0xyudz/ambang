@@ -83,6 +83,7 @@ function output(overrides: Partial<SimulateOutput> = {}): SimulateOutput {
       breakEvenDay: 15,
       exitCount: 3,
       daysSimulated: 90,
+      interval: "day",
       costsIncluded: true,
     },
     health: {

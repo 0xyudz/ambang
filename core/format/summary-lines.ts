@@ -26,7 +26,7 @@ import { labelledLine } from "./labelled-line.js";
 import { assertBounds, assertPrice } from "./price-bounds.js";
 import { formatPctPoints } from "./pct.js";
 import { formatUsd, formatUsdWhole } from "./usd.js";
-import type { Bounds } from "../engine/range/bounds.js";
+import { closeCountLabel } from "./window-span.js";import type { Bounds } from "../engine/range/bounds.js";
 import type { Summary } from "../types/simulate-io.js";
 
 export type SummaryLineInput = {
@@ -47,11 +47,14 @@ export function timeInRangeAssumption(input: SummaryLineInput): string {
   if (summary.timeInRange === null) {
     return labelledLine(
       "Time",
-      "not measured: this window has no daily closes to test against the bounds",
+      "not measured: this window has no closes to test against the bounds",
     );
   }
 
-  const closes = summary.daysSimulated === 1 ? "1 daily close" : `${summary.daysSimulated} daily closes`;
+  // The sample size is a count of closes, so it is named in the series' own
+  // unit. Saying "90 daily closes" for an hourly window would understate the
+  // sample by a factor of 24, which is the same error as calling it 720 days.
+  const closes = closeCountLabel(summary.daysSimulated, summary.interval);
   return labelledLine(
     "Time",
     `${closes} against ${formatUsd(bounds.lower)}\u2013${formatUsd(bounds.upper)}`,

@@ -27,6 +27,7 @@
  */
 import { formatPctPoints } from "../format/pct.js";
 import { formatUsd, formatUsdWhole } from "../format/usd.js";
+import { windowSpanLabel } from "../format/window-span.js";
 import type { Summary } from "../types/simulate-io.js";
 
 export type Risk = {
@@ -101,7 +102,9 @@ function feesNeverCoveredCosts(summary: Summary): Risk | null {
 
   return {
     severity: 1,
-    text: `fees never covered the cost threshold in ${summary.daysSimulated} days`,
+    text:
+      "fees never covered the cost threshold in " +
+      windowSpanLabel(summary.daysSimulated, summary.interval),
   };
 }
 
@@ -146,12 +149,14 @@ function slowCostThreshold(summary: Summary): Risk | null {
   if (summary.breakEvenDay === null || summary.breakEvenDay === 0) return null;
   if (summary.daysSimulated <= 0) return null;
 
+  // Both counts are candle indices, so the ratio is unit-free whatever the
+  // resolution is. Only the rendered span needs converting.
   const share = summary.breakEvenDay / summary.daysSimulated;
   if (share <= COST_THRESHOLD_RISK_SHARE) return null;
 
   return {
     severity: Math.min(1, share),
-    text: `cost threshold ${summary.breakEvenDay} days`,
+    text: `cost threshold ${windowSpanLabel(summary.breakEvenDay, summary.interval)}`,
   };
 }
 

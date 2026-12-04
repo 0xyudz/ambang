@@ -57,9 +57,11 @@ describe("sliceWindow", () => {
 
   it("throws when the snapshot is shorter, naming both numbers", () => {
     // Both numbers matter: "requested 300" alone does not tell the caller
-    // whether the request was wrong or the snapshot was shallow.
+    // whether the request was wrong or the snapshot was shallow. The unit is
+    // candles, because that is what the parameter counts — it equals days only
+    // on a daily series.
     expect(() => sliceWindow(series(216), 300)).toThrow(
-      "Requested 300 days but snapshot has 216.",
+      "Requested 300 candles but snapshot has 216.",
     );
   });
 

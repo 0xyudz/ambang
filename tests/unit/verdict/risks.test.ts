@@ -39,6 +39,7 @@ function summaryOf(overrides: Partial<Summary> = {}): Summary {
     breakEvenDay: 5,
     exitCount: 1,
     daysSimulated: 90,
+    interval: "day",
     costsIncluded: true,
     ...overrides,
   };
@@ -110,10 +111,22 @@ describe("each rule fires on its own condition", () => {
     expect(texts(summaryOf({ timeInRange: null, rebalanceCount: 0 }))).toEqual([]);
   });
 
-  it("reports how many days the cost threshold took", () => {
+  it("reports how long the cost threshold took, in the series' own unit", () => {
     expect(texts(summaryOf({ breakEvenDay: 34, rebalanceCount: 0 }))).toContain(
       "cost threshold 34 days",
     );
+  });
+
+  it("converts an hourly threshold to a real span rather than calling it days", () => {
+    // 300 hourly candles inside a 720-candle window is past the first third, so
+    // the rule fires. It is 12.5 days, and calling it "300 days" would overstate
+    // the threshold by a factor of 24 in the direction that makes a position look
+    // like it took most of a year to pay for itself.
+    expect(
+      texts(
+        summaryOf({ breakEvenDay: 300, daysSimulated: 720, interval: "hour", rebalanceCount: 0 }),
+      ),
+    ).toContain("cost threshold 12.5 days");
   });
 
   it("does not report a threshold reached on day zero as a delay", () => {

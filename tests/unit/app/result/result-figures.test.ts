@@ -76,6 +76,7 @@ function output(overrides: Partial<SimulateOutput> = {}): SimulateOutput {
       breakEvenDay: 15,
       exitCount: 3,
       daysSimulated: 90,
+      interval: "day",
       costsIncluded: true,
     },
     health: { total: 75.29747931448982, max: 100, band: "safe", isComplete: true, components: [] },
@@ -196,10 +197,23 @@ describe("the figures are the measured values", () => {
   });
 
   it("prints the cost threshold against the window it was measured in", () => {
-    // "day 15" alone does not say whether that is early or late; "15 of 90" does.
+    // "day 15" alone does not say whether that is early or late; naming both
+    // sides of the window does. Both are candle indices converted to a span.
     const threshold = figuresOf(output()).find((figure) => figure.key === "threshold");
 
-    expect(threshold?.value).toEqual({ kind: "text", text: "15 of 90 days" });
+    expect(threshold?.value).toEqual({ kind: "text", text: "15 days of 90 days" });
+  });
+
+  it("converts both sides of the threshold for an hourly window", () => {
+    // The same pair of indices over an hourly series is 15 hours inside 30 days.
+    // Calling the numerator "15 days" would overstate it by a factor of 24.
+    const daily = output();
+    const threshold = figuresOf({
+      ...daily,
+      summary: { ...daily.summary, daysSimulated: 720, breakEvenDay: 15, interval: "hour" },
+    }).find((figure) => figure.key === "threshold");
+
+    expect(threshold?.value).toEqual({ kind: "text", text: "15 hours of 30 days" });
   });
 
   it("says the fee never covered the threshold rather than printing a zero", () => {

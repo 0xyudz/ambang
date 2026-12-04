@@ -43,6 +43,7 @@ import { mapCandles } from "../adapters/coingecko/mappers/ohlcv.js";
 import { mapPool, readPoolDex } from "../adapters/coingecko/mappers/pool.js";
 import type { RawPoolResource } from "../adapters/coingecko/mappers/pool.js";
 import { resolveFeeTier } from "../adapters/coingecko/mappers/fee-tier.js";
+import { seriesSpecFor } from "../adapters/coingecko/series-specs.js";
 
 /**
  * The snapshot format version.
@@ -90,13 +91,19 @@ export async function buildSnapshot(
     );
   }
 
+  // Hourly is best-effort: a pool too young to have it is still a valid pool,
+  // and refusing the whole snapshot would make every new pool unrecordable. The
+  // failure is recorded in provenance by the recorder itself, so a reader can
+  // tell "not fetched" from "fetched and empty".
+  const hour = await readHourSeries(deps, recorder.client, poolAddress, fetchedAt);
+
   return seal(deps.hasher, {
     schemaVersion: SNAPSHOT_SCHEMA_VERSION,
     network: NETWORK,
     pool,
     fetchedAt,
     provenance: recorder.calls(),
-    series: { day },
+    series: hour === null ? { day } : { day, hour },
   });
 }
 
@@ -163,6 +170,46 @@ async function readSeries(
 
   const inWindow = mapCandles(range.rows).filter((candle) => candle[0] >= oldestWantedTs);
   return closedDaysOnly(inWindow, fetchedAt);
+}
+
+/**
+ * Pages the hourly series, or returns `null` when the pool has none.
+ *
+ * Unlike the daily series this does not throw on a short result. The hourly
+ * window is a **comparison** input, not the primary one: when it is absent the
+ * Resolution Gap feature reports that it cannot run, which is a truthful answer.
+ * Throwing here would instead make the whole pool unrecordable, and a young pool
+ * with good daily data would disappear from the product entirely.
+ *
+ * `closedDaysOnly` is not applied. It drops rows from the UTC day in progress,
+ * which is right for a daily series where that row is a partial day. An hourly
+ * row is a complete hour regardless of which day it falls in, so dropping the
+ * current day would throw away up to 24 usable hours.
+ */
+async function readHourSeries(
+  deps: BuildSnapshotDeps,
+  client: ApiClient,
+  poolAddress: string,
+  fetchedAt: string,
+): Promise<readonly Candle[] | null> {
+  const spec = seriesSpecFor("hour");
+  const oldestWantedTs = windowStart(fetchedAt, deps.targetDays);
+  try {
+    const range = await fetchOhlcvRange(client, {
+      network: NETWORK,
+      pool: poolAddress,
+      timeframe: spec.timeframe,
+      oldestWantedTs,
+      maxPages: spec.maxPages,
+    });
+    const candles = mapCandles(range.rows);
+    return candles.length === 0 ? null : candles;
+  } catch {
+    // A pool without hourly history is a normal pool. The recorder already
+    // captured the failing status, so the absence is evidenced rather than
+    // silent.
+    return null;
+  }
 }
 
 /**

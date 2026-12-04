@@ -1,5 +1,6 @@
 import type { Candle } from "./candle.js";
 import type { PoolMeta } from "./pool-meta.js";
+import type { SeriesInterval } from "./series-interval.js";
 import type { EngineConfig, SimParams } from "./sim-params.js";
 import type { FeeBand } from "../engine/fees/sensitivity-band.js";
 import type { ModelChoice } from "../engine/il/select-model.js";
@@ -71,6 +72,20 @@ export type Summary = {
   readonly breakEvenDay: number | null;
   readonly exitCount: number;
   readonly daysSimulated: number;
+  /**
+   * The resolution of the series this summary was computed from, measured from
+   * the candles rather than declared by the caller.
+   *
+   * `daysSimulated` counts **candles**, which equals days only on a daily series.
+   * A 720-candle hourly window is 30 days, and without this field every label
+   * built from that count would be wrong by a factor of 24 in the direction that
+   * flatters a position.
+   *
+   * `null` means the series was too short to have a measurable gap — one candle
+   * has no resolution. It is not "day", and a caller that renders it as days is
+   * making the guess this field exists to prevent.
+   */
+  readonly interval: SeriesInterval | null;
   /** The UI must never show `netUsd` without this flag. */
   readonly costsIncluded: boolean;
 };

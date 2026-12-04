@@ -64,6 +64,7 @@ describe("every component id has a label and a scale", () => {
       breakEvenDay: 15,
       exitCount: 3,
       daysSimulated: 90,
+      interval: "day",
       costsIncluded: true,
     };
 
@@ -73,8 +74,10 @@ describe("every component id has a label and a scale", () => {
 });
 
 describe("the scale descriptions match the engine", () => {
-  it("describes the time-in-range component as a share of days", () => {
-    expect(COMPONENT_SCALE.timeInRange).toContain("share of days");
+  it("describes the time-in-range component as a share of closes", () => {
+    // "closes" rather than "days": the component is a share of the series'
+    // candles, and on an hourly window those are hours.
+    expect(COMPONENT_SCALE.timeInRange).toContain("share of closes");
   });
 
   it("describes fee-covers-cost as full marks, which is what the engine awards", () => {

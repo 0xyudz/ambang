@@ -14,10 +14,16 @@ import type { Candle } from "../types/candle.js";
  * window than the one asked, and the answer would look just as confident. The
  * message carries both counts so the caller can tell a short snapshot from a
  * mistaken request.
+ *
+ * The message says **candles**, not days. The parameter is a candle count that
+ * happens to equal days on a daily series; naming it days made the error message
+ * claim a 720-candle hourly request was 720 days long.
  */
 export function sliceWindow(candles: readonly Candle[], lookbackDays: number): readonly Candle[] {
   if (candles.length < lookbackDays) {
-    throw new RangeError(`Requested ${lookbackDays} days but snapshot has ${candles.length}.`);
+    throw new RangeError(
+      `Requested ${lookbackDays} candles but snapshot has ${candles.length}.`,
+    );
   }
 
   return candles.slice(candles.length - lookbackDays);

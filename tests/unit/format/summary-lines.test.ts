@@ -52,6 +52,7 @@ function summaryOf(overrides: Partial<Summary> = {}): Summary {
     breakEvenDay: 15,
     exitCount: 3,
     daysSimulated: 90,
+    interval: "day",
     costsIncluded: true,
     ...overrides,
   };
@@ -64,10 +65,34 @@ describe("timeInRangeAssumption", () => {
     );
   });
 
-  it("uses the singular for a one-day window", () => {
+  it("uses the singular for a one-close window", () => {
     expect(
       timeInRangeAssumption({ summary: summaryOf({ daysSimulated: 1 }), bounds: BOUNDS }),
     ).toContain("1 daily close ");
+  });
+
+  it("counts hourly closes in hours, not in days", () => {
+    // The whole point of the interval fix: 720 hourly closes is the sample size,
+    // and calling it "720 daily closes" would understate it by a factor of 24.
+    const line = timeInRangeAssumption({
+      summary: summaryOf({ daysSimulated: 720, interval: "hour" }),
+      bounds: BOUNDS,
+    });
+
+    expect(line).toContain("720 hourly closes");
+    expect(line).not.toContain("daily");
+  });
+
+  it("says closes rather than days when the interval could not be measured", () => {
+    // `null` is not "day". One candle has no resolution, and guessing would be
+    // the assumption this field exists to remove.
+    const line = timeInRangeAssumption({
+      summary: summaryOf({ daysSimulated: 3, interval: null }),
+      bounds: BOUNDS,
+    });
+
+    expect(line).toContain("3 closes");
+    expect(line).not.toContain("days");
   });
 
   it("states the reason instead of describing a measurement that did not happen", () => {

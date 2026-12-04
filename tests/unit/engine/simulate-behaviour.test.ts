@@ -113,7 +113,7 @@ describe("short window throws", () => {
     // the configured bounds is a different failure and is caught earlier.
     const tooLong = makeInput({ params: { ...PARAMS, lookbackDays: 300 } });
 
-    expect(() => simulate(tooLong)).toThrow(/Requested 300 days but snapshot has 216\./);
+    expect(() => simulate(tooLong)).toThrow(/Requested 300 candles but snapshot has 216\./);
   });
 
   it("does not silently shorten the window", () => {

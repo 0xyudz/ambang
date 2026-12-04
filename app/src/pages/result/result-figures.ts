@@ -26,6 +26,7 @@
  */
 import { formatPct } from "../../../../core/format/pct.js";
 import { missing, formatUsdSigned } from "../../../../core/format/usd.js";
+import { windowSpanLabel } from "../../../../core/format/window-span.js";
 import {
   costThresholdAssumption,
   exitCountAssumption,
@@ -40,7 +41,7 @@ import {
 import type { MissingValue } from "../../../../core/format/usd.js";
 import type { AssumptionInput } from "../../../../core/format/assumptions.js";
 import type { FeeBand } from "../../../../core/engine/fees/sensitivity-band.js";
-import type { SimulateOutput } from "../../../../core/types/simulate-io.js";
+import type { SimulateOutput, Summary } from "../../../../core/types/simulate-io.js";
 
 /** What a figure's value is, before any rendering decision is made. */
 export type FigureValue =
@@ -124,7 +125,7 @@ function behaviourFigures({ output }: ResultFiguresInput): readonly ResultFigure
     {
       key: "threshold",
       label: "Cost threshold",
-      value: thresholdValue(summary.breakEvenDay, summary.daysSimulated),
+      value: thresholdValue(summary.breakEvenDay, summary),
       assumption: costThresholdAssumption({ summary, bounds }),
     },
     {
@@ -151,19 +152,29 @@ function timeValue(timeInRange: number | null): FigureValue {
 }
 
 /**
- * The day the position paid for itself, as `15 of 90 days`.
+ * When the position paid for itself, as `15 days of 90 days`.
  *
  * The denominator is the point: "day 15" alone does not say whether that is early
  * or late in the window being simulated. `null` means the fee never covered
  * `|IL| + entry + exit`, which is a result rather than a missing value, so the
  * dash carries that sentence instead of a generic reason.
+ *
+ * **Both** figures are candle indices, so both are converted to real spans. On a
+ * daily series they read `15 days of 90 days`, exactly as before. On an hourly
+ * series the same pair of indices is 15 hours inside a 30-day window, and calling
+ * the numerator `15 days` would overstate the threshold by a factor of 24 — the
+ * error the whole interval fix exists to remove.
  */
-function thresholdValue(breakEvenDay: number | null, daysSimulated: number): FigureValue {
+function thresholdValue(breakEvenDay: number | null, summary: Summary): FigureValue {
+  const span = windowSpanLabel(summary.daysSimulated, summary.interval);
   if (breakEvenDay === null) {
     return {
       kind: "missing",
-      value: missing(`The fee never covered |IL| + entry + exit inside these ${daysSimulated} days.`),
+      value: missing(`The fee never covered |IL| + entry + exit inside these ${span}.`),
     };
   }
-  return { kind: "text", text: `${breakEvenDay} of ${daysSimulated} days` };
+  return {
+    kind: "text",
+    text: `${windowSpanLabel(breakEvenDay, summary.interval)} of ${span}`,
+  };
 }

@@ -7,6 +7,7 @@
  */
 import { fractionInRangeSeries } from "./range/fraction-in-range.js";
 import { cumulativeFeeByDay, findBreakEvenDay } from "./break-even.js";
+import { detectInterval } from "./detect-interval.js";
 import { holdValue } from "./series.js";
 import type { Candle } from "../types/candle.js";
 import type { SimParams } from "../types/sim-params.js";
@@ -75,6 +76,9 @@ export function assembleSummary(input: AssembleInput): Summary {
     ),
     exitCount: costs.rebalanceCount,
     daysSimulated: input.candles.length,
+    // Measured, never assumed. `daysSimulated` above is a candle count and only
+    // equals days on a daily series, so the resolution has to travel with it.
+    interval: detectInterval(input.candles),
     costsIncluded: params.includeCosts,
   };
 }
