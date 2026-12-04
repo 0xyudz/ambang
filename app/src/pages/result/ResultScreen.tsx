@@ -1,5 +1,6 @@
 import { ResultCard } from "./ResultCard.js";
 import { useRunSimulation } from "./useRunSimulation.js";
+import { useVenueComparison } from "./useVenueComparison.js";
 import { positionParams } from "../position/position-params.js";
 import type { RunRequest } from "./useRunSimulation.js";
 import type { SnapshotLoad } from "../position/useSnapshotLookup.js";
@@ -62,6 +63,13 @@ export function ResultScreen({
 /** The run, once the parameters are known. */
 function ResultRun({ request }: { readonly request: RunRequest }) {
   const run = useRunSimulation(request);
+  // Called unconditionally, before the early returns: hooks cannot run after a
+  // conditional return, and the card is not rendered until the run is ready.
+  const venues = useVenueComparison(
+    run.status === "ready"
+      ? { snapshot: run.snapshot, output: run.output, params: run.params }
+      : null,
+  );
 
   if (run.status === "loading") return <Loading />;
   if (run.status === "error") return <Blocked message={run.message} />;
@@ -75,6 +83,7 @@ function ResultRun({ request }: { readonly request: RunRequest }) {
         snapshot={run.snapshot}
         params={run.params}
         resolution={run.resolution}
+        venues={venues}
       />
     </section>
   );

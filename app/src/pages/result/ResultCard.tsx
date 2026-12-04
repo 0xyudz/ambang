@@ -33,11 +33,14 @@ import { ReceiptFooter } from "./ReceiptFooter.js";
 import { ResolutionPanel } from "./ResolutionPanel.js";
 import { resolutionPanel } from "./resolution-lines.js";
 import { resultFigures } from "./result-figures.js";
+import { VenuePanel } from "./VenuePanel.js";
+import { venuePanel } from "./venue-lines.js";
 import type { ResolutionGapOutcome } from "../../../../application/compute-resolution-gap.js";
 import type { Receipt } from "../../../../application/build-receipt.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
 import type { SimulateOutput } from "../../../../core/types/simulate-io.js";
 import type { Snapshot } from "../../../../core/types/snapshot.js";
+import type { VenueComparisonState } from "./useVenueComparison.js";
 
 export type ResultCardProps = {
   readonly output: SimulateOutput;
@@ -46,9 +49,11 @@ export type ResultCardProps = {
   readonly params: SimParams;
   /** The hourly comparison, or the reason it could not be made. */
   readonly resolution: ResolutionGapOutcome;
+  /** The venue comparison's load state. Never blocks the card. */
+  readonly venues: VenueComparisonState;
 };
 
-export function ResultCard({ output, receipt, snapshot, params, resolution }: ResultCardProps) {
+export function ResultCard({ output, receipt, snapshot, params, resolution, venues }: ResultCardProps) {
   // The config the engine was run with, so the slippage the cost line names is the
   // slippage the engine charged. Reaching for a different config here would make
   // the line describe a run that did not happen.
@@ -73,6 +78,14 @@ export function ResultCard({ output, receipt, snapshot, params, resolution }: Re
         the figures would make it look like context rather than a caveat.
       */}
       <ResolutionPanel panel={resolutionPanel(resolution, output.summary)} />
+
+      {/*
+        The venue panel sits after the resolution panel because it inherits its
+        caveat: the same position is being compared at daily resolution, and a
+        reader who has just learned how much resolution moves the numbers is
+        reading the venue rows in the right frame.
+      */}
+      <VenuePanel panel={venuePanel(venues)} />
 
       <HealthBreakdown health={output.health} />
 

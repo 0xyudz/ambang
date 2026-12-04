@@ -48,3 +48,36 @@ export function formatPctPoints(value: number, digits: number = DEFAULT_DIGITS):
   const safe = Object.is(value, -0) ? 0 : value;
   return `${formatNumber(safe, digits)}%`;
 }
+
+/**
+ * A multiplicative factor, as `1.48x`.
+ *
+ * ## Why this is not `formatPct`
+ *
+ * A ratio of two fees is not a percentage of anything. `1.48x` reads as "one and a
+ * half times", and `148%` reads as a share of a whole — the second invites the
+ * reader to ask "of what?", and there is no answer. The `x` suffix also makes the
+ * factors of a product visibly multiply, which is the whole point of printing them
+ * that way.
+ *
+ * ## Why the digits depend on the magnitude
+ *
+ * The factors span three orders of magnitude on the committed data: a share ratio
+ * of `0.30` and a volume ratio of `4.08` sit in one sentence. Two decimals renders
+ * `0.30x` and `4.08x`, both legible. A factor below `0.01` would round to `0.00x`,
+ * which reads as "none", so small factors get an extra digit rather than a lie.
+ */
+export function formatRatio(factor: number): string {
+  if (!Number.isFinite(factor)) {
+    throw new RangeError(`formatRatio: ${String(factor)} is not a finite number.`);
+  }
+  if (factor <= 0) {
+    throw new RangeError(
+      `formatRatio: a factor must be positive, got ${String(factor)}. ` +
+        "A ratio against zero is not a factor a reader can multiply.",
+    );
+  }
+
+  const digits = factor < 0.01 ? 4 : 2;
+  return `${formatNumber(factor, digits)}x`;
+}

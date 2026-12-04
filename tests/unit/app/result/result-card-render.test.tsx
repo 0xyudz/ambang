@@ -121,6 +121,7 @@ function render(target: SimulateOutput = output()): string {
       snapshot={SNAPSHOT}
       params={PARAMS}
       resolution={{ kind: "unavailable", reason: "no-hourly-series" }}
+        venues={{ status: "loading" }}
     />,
   );
 }
@@ -329,6 +330,7 @@ describe("the links out of the card", () => {
         snapshot={{ ...SNAPSHOT, pool: { ...SNAPSHOT.pool, reserveInUsd: "" } }}
         params={PARAMS}
         resolution={{ kind: "unavailable", reason: "no-hourly-series" }}
+        venues={{ status: "loading" }}
       />,
     );
 
@@ -348,6 +350,7 @@ describe("the card withholds the figures when an assumption cannot be built", ()
         snapshot={{ ...SNAPSHOT, pool: { ...SNAPSHOT.pool, reserveInUsd: "" } }}
         params={PARAMS}
         resolution={{ kind: "unavailable", reason: "no-hourly-series" }}
+        venues={{ status: "loading" }}
       />,
     );
 

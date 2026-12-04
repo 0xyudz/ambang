@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { formatPct, formatPctPoints } from "../../../core/format/pct.js";
+import { formatPct, formatPctPoints, formatRatio } from "../../../core/format/pct.js";
 
 /**
  * The two functions exist because one function cannot serve both conventions
@@ -97,5 +97,39 @@ describe("the two conventions are visibly different", () => {
   it("agrees only when the fraction happens to be a hundredth of the points", () => {
     expect(formatPct(0.1)).toBe("10.00%");
     expect(formatPctPoints(10)).toBe("10.00%");
+  });
+});
+
+describe("formatRatio", () => {
+  it("renders a factor with the multiplication suffix", () => {
+    // `1.48x` reads as "one and a half times". `148%` would read as a share of a
+    // whole, and there is no whole here — a ratio of two fees is not a percentage
+    // of anything.
+    expect(formatRatio(1.48188718878466)).toBe("1.48x");
+    expect(formatRatio(1.2)).toBe("1.20x");
+  });
+
+  it("renders a factor below one, which is the measured share ratio", () => {
+    // Orca's share is 0.30x Raydium's. This is the number the whole finding rests
+    // on, and it must not round to something that reads as zero.
+    expect(formatRatio(0.3023883661208813)).toBe("0.30x");
+  });
+
+  it("keeps small factors legible instead of rounding them to zero", () => {
+    // `0.00x` would read as "none", which is a different and false claim.
+    expect(formatRatio(0.004)).toBe("0.0040x");
+    expect(formatRatio(0.0001)).toBe("0.0001x");
+  });
+
+  it("refuses a non-positive factor", () => {
+    // A ratio against zero is not a factor a reader can multiply, and printing
+    // `0.00x` or `Infinityx` would both be worse than refusing.
+    expect(() => formatRatio(0)).toThrow(RangeError);
+    expect(() => formatRatio(-1)).toThrow(RangeError);
+  });
+
+  it("refuses a non-finite factor", () => {
+    expect(() => formatRatio(Number.NaN)).toThrow(RangeError);
+    expect(() => formatRatio(Number.POSITIVE_INFINITY)).toThrow(RangeError);
   });
 });
