@@ -115,7 +115,13 @@ function output(overrides: Partial<SimulateOutput> = {}): SimulateOutput {
 
 function render(target: SimulateOutput = output()): string {
   return renderToStaticMarkup(
-    <ResultCard output={target} receipt={RECEIPT} snapshot={SNAPSHOT} params={PARAMS} />,
+    <ResultCard
+      output={target}
+      receipt={RECEIPT}
+      snapshot={SNAPSHOT}
+      params={PARAMS}
+      resolution={{ kind: "unavailable", reason: "no-hourly-series" }}
+    />,
   );
 }
 
@@ -322,6 +328,7 @@ describe("the links out of the card", () => {
         receipt={RECEIPT}
         snapshot={{ ...SNAPSHOT, pool: { ...SNAPSHOT.pool, reserveInUsd: "" } }}
         params={PARAMS}
+        resolution={{ kind: "unavailable", reason: "no-hourly-series" }}
       />,
     );
 
@@ -340,6 +347,7 @@ describe("the card withholds the figures when an assumption cannot be built", ()
         receipt={RECEIPT}
         snapshot={{ ...SNAPSHOT, pool: { ...SNAPSHOT.pool, reserveInUsd: "" } }}
         params={PARAMS}
+        resolution={{ kind: "unavailable", reason: "no-hourly-series" }}
       />,
     );
 

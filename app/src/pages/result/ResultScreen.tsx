@@ -74,6 +74,7 @@ function ResultRun({ request }: { readonly request: RunRequest }) {
         receipt={run.receipt}
         snapshot={run.snapshot}
         params={run.params}
+        resolution={run.resolution}
       />
     </section>
   );

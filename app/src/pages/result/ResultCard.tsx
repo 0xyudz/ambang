@@ -30,7 +30,10 @@ import { HealthBreakdown } from "./HealthBreakdown.js";
 import { NextSteps } from "./NextSteps.js";
 import { RangeVerdict } from "./RangeVerdict.js";
 import { ReceiptFooter } from "./ReceiptFooter.js";
+import { ResolutionPanel } from "./ResolutionPanel.js";
+import { resolutionPanel } from "./resolution-lines.js";
 import { resultFigures } from "./result-figures.js";
+import type { ResolutionGapOutcome } from "../../../../application/compute-resolution-gap.js";
 import type { Receipt } from "../../../../application/build-receipt.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
 import type { SimulateOutput } from "../../../../core/types/simulate-io.js";
@@ -41,9 +44,11 @@ export type ResultCardProps = {
   readonly receipt: Receipt;
   readonly snapshot: Snapshot;
   readonly params: SimParams;
+  /** The hourly comparison, or the reason it could not be made. */
+  readonly resolution: ResolutionGapOutcome;
 };
 
-export function ResultCard({ output, receipt, snapshot, params }: ResultCardProps) {
+export function ResultCard({ output, receipt, snapshot, params, resolution }: ResultCardProps) {
   // The config the engine was run with, so the slippage the cost line names is the
   // slippage the engine charged. Reaching for a different config here would make
   // the line describe a run that did not happen.
@@ -61,6 +66,13 @@ export function ResultCard({ output, receipt, snapshot, params }: ResultCardProp
           assumptions they were computed under.
         </p>
       )}
+
+      {/*
+        The panel sits after the figures because it qualifies them: its first
+        sentence is that the figures above rest on daily closes. Placing it before
+        the figures would make it look like context rather than a caveat.
+      */}
+      <ResolutionPanel panel={resolutionPanel(resolution, output.summary)} />
 
       <HealthBreakdown health={output.health} />
 

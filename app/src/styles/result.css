@@ -138,6 +138,63 @@
   overflow-wrap: anywhere;
 }
 
+/*
+ * The resolution panel: the same position measured twice.
+ *
+ * Its lines use `.resolution__line` rather than `.assumption` on purpose. The
+ * card's own figures are counted by `result-card-render.test.tsx` to prove that
+ * seven figures produce seven claims, and panel lines under the same class would
+ * make that count uninterpretable.
+ */
+.resolution {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.resolution__heading {
+  margin: 0;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.resolution__disclosure {
+  margin: 0;
+  max-width: 68ch;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.resolution__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/*
+ * Monospace and `pre-wrap` for the same reason `.assumption` needs them: the label
+ * column is padded inside the string, so a proportional font or collapsed
+ * whitespace would destroy the alignment that makes the lines scannable.
+ */
+.resolution__line {
+  margin: 0;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.resolution__line--missing {
+  color: var(--warning);
+}
+
 /* The fee band, which is never shown as a single number. */
 .band {
   display: inline-flex;

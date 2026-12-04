@@ -10,6 +10,16 @@
     "lastTs": 1796083200
   },
   {
+    "pool": "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv",
+    "name": "SOL / USDC",
+    "dex": "raydium-clmm",
+    "date": "2026-12-04",
+    "canonicalHash": "sha256:cbd07394ad26d8534e82c07b3365fad154aa30734718f0594d4f76808aa9d54b",
+    "candles": 218,
+    "firstTs": 1777507200,
+    "lastTs": 1796256000
+  },
+  {
     "pool": "4sC7TFsmHodm4sfFFBcKXKbL1K2V5pav52zAiokufnQy",
     "name": "USDT / USDC",
     "dex": "pancakeswap-v3-solana",
@@ -20,6 +30,16 @@
     "lastTs": 1796083200
   },
   {
+    "pool": "4sC7TFsmHodm4sfFFBcKXKbL1K2V5pav52zAiokufnQy",
+    "name": "USDT / USDC",
+    "dex": "pancakeswap-v3-solana",
+    "date": "2026-12-04",
+    "canonicalHash": "sha256:0ff7d4ff56f28c7cf1d1f9ef158d7888af21177a6957d84425762e19650b761f",
+    "candles": 513,
+    "firstTs": 1751587200,
+    "lastTs": 1796256000
+  },
+  {
     "pool": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
     "name": "SOL / USDC",
     "dex": "orca",
@@ -28,5 +48,15 @@
     "candles": 215,
     "firstTs": 1777593600,
     "lastTs": 1796083200
+  },
+  {
+    "pool": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+    "name": "SOL / USDC",
+    "dex": "orca",
+    "date": "2026-12-04",
+    "canonicalHash": "sha256:2f9c37d09356fdf07025fd2216c9d0cbe428054d7447c11c15be4e2aea7e6127",
+    "candles": 217,
+    "firstTs": 1777593600,
+    "lastTs": 1796256000
   }
 ]

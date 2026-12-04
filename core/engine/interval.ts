@@ -32,6 +32,23 @@ const HOURS_PER_CANDLE: Readonly<Record<SeriesInterval, number>> = {
 /** Hours in one day. Named so the arithmetic below reads as a conversion. */
 const HOURS_PER_DAY = 24;
 
+/** Seconds in one hour, so `candleSeconds` is a conversion rather than a literal. */
+const SECONDS_PER_HOUR = 3_600;
+
+/**
+ * Seconds covered by one candle of the given interval.
+ *
+ * A candle's timestamp labels the **start** of its bucket (see
+ * `core/types/candle.ts`), so a daily candle at `t` closes at `t + 86_400` and an
+ * hourly candle at `t` closes at `t + 3_600`. Anything that has to line two
+ * series up — `core/engine/resolution/align-window.ts` does — needs that close
+ * instant, and deriving it from this table is what keeps the two resolutions from
+ * drifting apart.
+ */
+export function candleSeconds(interval: SeriesInterval): number {
+  return HOURS_PER_CANDLE[interval] * SECONDS_PER_HOUR;
+}
+
 /**
  * Hours covered by `candles` candles of the given interval.
  *

@@ -32,7 +32,9 @@
 import { useEffect, useRef, useState } from "react";
 
 import { runSimulation } from "../../../../application/run-simulation.js";
+import { computeResolutionGap } from "../../../../application/compute-resolution-gap.js";
 import type { Receipt } from "../../../../application/build-receipt.js";
+import type { ResolutionGapOutcome } from "../../../../application/compute-resolution-gap.js";
 import { sha256 } from "../../../../core/hash/sha256.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
 import type { SimulateOutput } from "../../../../core/types/simulate-io.js";
@@ -48,6 +50,8 @@ export type SimulationRun =
       readonly receipt: Receipt;
       readonly snapshot: Snapshot;
       readonly params: SimParams;
+      /** The hourly comparison, or the reason it could not be made. */
+      readonly resolution: ResolutionGapOutcome;
     }
   | { readonly status: "error"; readonly message: string };
 
@@ -118,9 +122,36 @@ async function execute(request: RunRequest): Promise<SimulationRun> {
       receipt: result.receipt,
       snapshot: result.snapshot,
       params: request.params,
+      resolution: resolutionFor(result.snapshot, request.params),
     };
   } catch (error) {
     return { status: "error", message: describe(error) };
+  }
+}
+
+/**
+ * The hourly comparison, computed beside the run rather than inside it.
+ *
+ * `runSimulation` is the evidence chain — read, verify the hash, simulate, build
+ * the receipt — and the gap is deliberately not part of it. Adding a second series
+ * to the receipt's inputs would move `resultHash` for every stored receipt, so the
+ * gap is computed here from the same snapshot and the receipt keeps hashing exactly
+ * what it hashed before.
+ *
+ * A refusal is a value, not a throw: no hourly series, a window too short and two
+ * series that disagree are all ordinary. The one thing this function will not do is
+ * let a defect in the gap code replace a card whose own numbers are correct.
+ */
+function resolutionFor(snapshot: Snapshot, params: SimParams): ResolutionGapOutcome {
+  try {
+    return computeResolutionGap({
+      snapshot,
+      params,
+      config: APP_CONFIG,
+      now: snapshot.fetchedAt,
+    });
+  } catch {
+    return { kind: "unavailable", reason: "computation-failed" };
   }
 }
 

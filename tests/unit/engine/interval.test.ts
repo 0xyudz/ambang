@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { spanDays, spanHours, wholeDays } from "../../../core/engine/interval.js";
+import { spanDays, spanHours, wholeDays, candleSeconds } from "../../../core/engine/interval.js";
 
 describe("spanHours", () => {
   it("counts one hour per candle for an hourly series", () => {
@@ -54,5 +54,21 @@ describe("wholeDays", () => {
 
   it("returns zero for an empty window", () => {
     expect(wholeDays(0, "hour")).toBe(0);
+  });
+});
+
+describe("candleSeconds", () => {
+  it("is a whole day for a daily candle", () => {
+    expect(candleSeconds("day")).toBe(86_400);
+  });
+
+  it("is an hour for an hourly candle", () => {
+    expect(candleSeconds("hour")).toBe(3_600);
+  });
+
+  it("is what makes a close instant derivable from a bucket label", () => {
+    // The alignment in `align-window.ts` depends on exactly this: a candle's
+    // timestamp is the start of its bucket, so its close is one candle later.
+    expect(candleSeconds("day")).toBe(candleSeconds("hour") * 24);
   });
 });
