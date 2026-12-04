@@ -1,5 +1,15 @@
 [
   {
+    "pool": "13MEx6gjRadJNUdmToaGSzgeWHLH7FzScUQS9Mc5nYF5",
+    "name": "MU / USDC",
+    "dex": "meteora",
+    "date": "2026-12-04",
+    "canonicalHash": "sha256:edb4524baa87acc4acbf9737b43f29bb1c017d5adce860ccb0298de128578d32",
+    "candles": 163,
+    "firstTs": 1782086400,
+    "lastTs": 1796256000
+  },
+  {
     "pool": "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv",
     "name": "SOL / USDC",
     "dex": "raydium-clmm",
@@ -57,6 +67,26 @@
     "canonicalHash": "sha256:2f9c37d09356fdf07025fd2216c9d0cbe428054d7447c11c15be4e2aea7e6127",
     "candles": 217,
     "firstTs": 1777593600,
+    "lastTs": 1796256000
+  },
+  {
+    "pool": "DPAU7wDyMXDgNAfzQYMfyNqmTjzcoRsSPA2LeGH71hgi",
+    "name": "SKHY / USDC",
+    "dex": "meteora",
+    "date": "2026-12-04",
+    "canonicalHash": "sha256:60b73b2c8c0aa11483c2643ad405c67cffc3fd05b577c915b21fc918f2c84b68",
+    "candles": 146,
+    "firstTs": 1783728000,
+    "lastTs": 1796256000
+  },
+  {
+    "pool": "FjuBy7jjf9DXj9d3R7cHpvcnoFW2iQxf7F7P3vqx4Jza",
+    "name": "SPCX / USDC",
+    "dex": "raydium-clmm",
+    "date": "2026-12-04",
+    "canonicalHash": "sha256:426e81024f8c148429ab472cc09a85ea82e983562d4ac9b35d92870d9c70aac8",
+    "candles": 175,
+    "firstTs": 1781222400,
     "lastTs": 1796256000
   }
 ]

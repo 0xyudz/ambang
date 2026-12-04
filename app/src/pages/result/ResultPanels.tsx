@@ -25,11 +25,14 @@ import { feeAuditPanel } from "./fee-audit-lines.js";
 import { HealthBreakdown } from "./HealthBreakdown.js";
 import { ResolutionPanel } from "./ResolutionPanel.js";
 import { resolutionPanel } from "./resolution-lines.js";
+import { TradingHoursPanelView } from "../hours/TradingHoursPanel.js";
+import { tradingHoursPanel } from "../hours/trading-hours-lines.js";
 import { VenuePanel } from "./VenuePanel.js";
 import { venuePanel } from "./venue-lines.js";
 import type { ResolutionGapOutcome } from "../../../../application/compute-resolution-gap.js";
 import type { PositionDiagnosis } from "../../../../core/types/diagnosis.js";
 import type { SimulateOutput } from "../../../../core/types/simulate-io.js";
+import type { HourProfileOutcome } from "../../../../core/types/trading-hours.js";
 import type { FeeAuditState } from "./useFeeAudit.js";
 import type { VenueComparisonState } from "./useVenueComparison.js";
 
@@ -39,9 +42,17 @@ export type ResultPanelsProps = {
   readonly venues: VenueComparisonState;
   readonly diagnosis: PositionDiagnosis | null;
   readonly feeAudit: FeeAuditState;
+  readonly hours: HourProfileOutcome;
 };
 
-export function ResultPanels({ output, resolution, venues, diagnosis, feeAudit }: ResultPanelsProps) {
+export function ResultPanels({
+  output,
+  resolution,
+  venues,
+  diagnosis,
+  feeAudit,
+  hours,
+}: ResultPanelsProps) {
   return (
     <>
       {/*
@@ -68,6 +79,15 @@ export function ResultPanels({ output, resolution, venues, diagnosis, feeAudit }
         points at something visible.
       */}
       <DiagnosisPanel panel={diagnosisPanel(diagnosis)} />
+
+      {/*
+        The trading-hours panel follows the score audit and precedes the fee audit
+        because it is the *assumption* the fee audit then tests. A reader who has
+        just learned when the volume happens is reading the fee audit's "the model
+        charged $15.39" in the right frame: the concentration is why a single daily
+        close can be wrong by that much.
+      */}
+      <TradingHoursPanelView panel={tradingHoursPanel(hours)} />
 
       {/*
         The fee audit is the last qualification of a figure the reader has already

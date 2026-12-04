@@ -3,6 +3,7 @@ import { useFeeAudit } from "./useFeeAudit.js";
 import { useRunSimulation } from "./useRunSimulation.js";
 import { useVenueComparison } from "./useVenueComparison.js";
 import { positionParams } from "../position/position-params.js";
+import { tradingHoursProfile } from "../../../../core/engine/hours/trading-hours.js";
 import type { RunRequest } from "./useRunSimulation.js";
 import type { SnapshotLoad } from "../position/useSnapshotLookup.js";
 import type { SimulationRequest } from "./result-params.js";
@@ -94,6 +95,7 @@ function ResultRun({ request }: { readonly request: RunRequest }) {
         venues={venues}
         diagnosis={run.diagnosis}
         feeAudit={feeAudit}
+        hours={tradingHoursProfile(run.snapshot.series.hour)}
       />
     </section>
   );

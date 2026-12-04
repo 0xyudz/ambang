@@ -43,6 +43,7 @@ import type { PositionDiagnosis } from "../../../../core/types/diagnosis.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
 import type { SimulateOutput } from "../../../../core/types/simulate-io.js";
 import type { Snapshot } from "../../../../core/types/snapshot.js";
+import type { HourProfileOutcome } from "../../../../core/types/trading-hours.js";
 import type { FeeAuditState } from "./useFeeAudit.js";
 import type { VenueComparisonState } from "./useVenueComparison.js";
 
@@ -59,6 +60,8 @@ export type ResultCardProps = {
   readonly diagnosis: PositionDiagnosis | null;
   /** The measured-fee audit's load state. Never blocks the card. */
   readonly feeAudit: FeeAuditState;
+  /** When this pool's volume happens, or the reason it could not be measured. */
+  readonly hours: HourProfileOutcome;
 };
 
 export function ResultCard({
@@ -70,6 +73,7 @@ export function ResultCard({
   venues,
   diagnosis,
   feeAudit,
+  hours,
 }: ResultCardProps) {
   // The config the engine was run with, so the slippage the cost line names is the
   // slippage the engine charged. Reaching for a different config here would make
@@ -95,6 +99,7 @@ export function ResultCard({
         venues={venues}
         diagnosis={diagnosis}
         feeAudit={feeAudit}
+        hours={hours}
       />
 
       {/*

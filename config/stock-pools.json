@@ -1,0 +1,22 @@
+{
+  "pools": [
+    {
+      "address": "13MEx6gjRadJNUdmToaGSzgeWHLH7FzScUQS9Mc5nYF5",
+      "label": "MU / USDC (Backpack Securities)",
+      "issuer": "backpack-securities-ecosystem",
+      "symbol": "MU"
+    },
+    {
+      "address": "FjuBy7jjf9DXj9d3R7cHpvcnoFW2iQxf7F7P3vqx4Jza",
+      "label": "SPCX / USDC (Backpack Securities)",
+      "issuer": "backpack-securities-ecosystem",
+      "symbol": "SPCX"
+    },
+    {
+      "address": "DPAU7wDyMXDgNAfzQYMfyNqmTjzcoRsSPA2LeGH71hgi",
+      "label": "SKHY / USDC (Backpack Securities)",
+      "issuer": "backpack-securities-ecosystem",
+      "symbol": "SKHY"
+    }
+  ]
+}

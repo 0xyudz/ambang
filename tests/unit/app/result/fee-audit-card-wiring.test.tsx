@@ -157,6 +157,7 @@ function render(feeAudit: FeeAuditState = FEE_AUDIT): string {
       venues={{ status: "loading" }}
       diagnosis={null}
       feeAudit={feeAudit}
+      hours={{ kind: "unavailable", reason: "no-hourly-series" }}
     />,
   );
 }

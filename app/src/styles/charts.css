@@ -102,6 +102,14 @@
   fill-opacity: 0.55;
 }
 
+/* The busiest hours, filled solid. The panel's sentence names these hours by
+ * clock time, so the chart must single out exactly the same set -- opacity alone
+ * would be a difference a reader has to hunt for. */
+.chart__bar--peak {
+  fill: var(--chart-bar);
+  fill-opacity: 1;
+}
+
 .chart__zero {
   stroke: var(--chart-zero);
   stroke-width: 1.5;

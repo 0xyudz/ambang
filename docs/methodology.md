@@ -452,6 +452,64 @@ same range on every possible entry date, and the UI says so next to the histogra
 
 ---
 
+## 7a. The trading-hours profile
+
+The fee model spreads each day's volume evenly across it, because a daily candle gives four
+prices and one volume and says nothing about when the volume happened. The trading-hours
+profile measures the assumption underneath that one: **when** the volume landed, by UTC hour.
+
+```
+share of a UTC hour = volume in that hour / total volume
+mean per candle    = volume in that hour / candles in that hour
+```
+
+Hours are ranked by **volume per candle**, not by total. The hourly series is not perfectly
+contiguous — measured on MU/USDC, 27 of 999 gaps were two hours and 9 were three — so some
+UTC hours hold 38 candles and others 44, and ranking by total would favour the hours that
+happen to appear more often. The share is still taken from the totals, so the percentages
+sum to 1.
+
+`TOP_HOURS` is 4, and that number is measured rather than chosen: on the pools measured on
+2026-12-04 the top four hours hold between 29.36% and 77.44% of volume, while `hoursToHalf`
+ranges from 1 to 9. A larger set would blur the difference; a smaller one would make a
+24-hour market look concentrated by construction.
+
+### What the measurement says
+
+| Pool | Top-four-hour share | Peak hour | Hours to half | Busiest / quietest |
+|---|---|---|---|---|
+| Orca SOL/USDC | 29.79% | 14Z | 9 | 3.70x |
+| Raydium SOL/USDC | 29.36% | 15Z | 9 | 3.89x |
+| PancakeSwap USDT/USDC | **77.44%** | 20Z | 1 | 110.78x |
+| MU/USDC | 38.78% | 14Z | 7 | 10.55x |
+| SPCX/USDC | 33.89% | 14Z | 7 | 6.61x |
+| SKHY/USDC | 36.09% | 14Z | 7 | 6.56x |
+
+Every tokenized equity peaks at 14Z, the US open. But **the most concentrated pool measured
+is a stablecoin pair**: PancakeSwap USDT/USDC at 77.44%, more than any equity. Concentration
+is a property of the pool, not of the asset class, and the panel states that refutation
+before a reader can form the opposite inference from the number.
+
+### What this lane refuses to measure
+
+The brief's R1 asked for three things. One is measurable; two are not.
+
+- **Open-gap distribution — refused.** `open` equals the previous candle's `close`
+  **exactly** in 4,578 of 4,578 contiguous hourly pairs across MU, SPCX, SKHY, TSLA and
+  META (max gap 0.00 bp). The OHLCV carries no session structure, so there is no gap to
+  distribute. A span-based estimate would be measuring intraday range and labelling it a gap.
+- **Premium against the underlying — refused.** `/rwas/{issuerId}/market-chart`,
+  `/rwas/issuers/{id}/market-chart`, `/rwas/{tokenId}/market-chart` and `/rwas/tokens/{id}`
+  all return **404**. There is no underlying price to compare against, and inferring one from
+  the pool's own series would be circular — the pool price is the thing that would be at a
+  premium.
+- **Trading-hours profile — shipped.** The section above.
+
+Both refusals are stated here rather than filled with an estimate, because an estimate with
+the wrong label is worse than an absence with the right one.
+
+---
+
 ## 8. Canonicalization: reproducing a hash without the source
 
 Two hashes exist and both are computed the same way.
@@ -559,6 +617,9 @@ Each item names its consequence, not just the gap.
 | Daily history is shallow | The deepest pool found holds 625 candles; the lookback is capped at 730 days |
 | There is no capital-efficiency term | The range curve is monotonically increasing, so the product shows where it flattens rather than claiming an optimum |
 | There is no price prediction | A range that survived the last 90 days is not a forecast that it survives the next 90 |
+| The OHLCV has no session structure | An open-gap distribution for tokenized stocks cannot be measured; `open` equals the previous `close` in 100% of contiguous hourly pairs |
+| No endpoint serves the underlying price | A tokenized stock's premium against the real share cannot be measured; `/rwas/{id}/market-chart` returns 404 |
+| Volume concentration is not an asset-class signal | The most concentrated pool measured is a stablecoin pair at 77.44%, more than any equity; the panel refuses the inference |
 
 ---
 
@@ -582,7 +643,7 @@ scope, and both limits are stated on this page rather than hidden.
 
 ## 11. Test map
 
-123 test files. The suite is organised to mirror the source tree, so the path of a test names
+173 test files. The suite is organised to mirror the source tree, so the path of a test names
 the module it covers: `core/engine/x/y.ts` → `tests/unit/engine/x/y.test.ts`.
 
 | Area | Files | What is pinned |
@@ -628,6 +689,11 @@ it is meant to distrust.
 - **No APR aggregation.** A snapshot records candles, a reserve and a volume — not an APR. The
   block is omitted entirely rather than estimated from a trailing window.
 - **No alerting.** Webhooks are not part of hackathon API access.
+- **No open-gap distribution for tokenized stocks.** Not because it is out of scope, but
+  because the data does not contain it: `open` equals the previous `close` in every
+  contiguous hourly pair measured.
+- **No premium against the underlying.** The endpoint that would serve it returns 404, and
+  inferring it from the pool's own series would be circular.
 - **No `utils.ts`.** Every helper has a named home.
 
 A missing value renders as `—` with a reason. Never `0`.

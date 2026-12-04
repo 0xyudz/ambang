@@ -28,6 +28,6 @@ export type BuildFacts = {
 export const BUILD_FACTS: BuildFacts = {
   clampFunctions: 6,
   layers: 4,
-  coreModules: 69,
-  testFiles: 164,
+  coreModules: 71,
+  testFiles: 173,
 };

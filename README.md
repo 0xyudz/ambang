@@ -38,7 +38,7 @@ Every image below is a capture of the built bundle served from `dist/`, with **n
 present** — the committed snapshots are the only data source. Raydium CLMM SOL/USDC,
 `2026-12-02`, $1,000 at ±10% over 90 days, fee tier 0.30%.
 
-**`#/pools` — three recorded pools, each with its history length and the fee tier's provenance.**
+**`#/pools` — six recorded pools — three Solana pairs and three tokenized equities — each with its history length and the fee tier's provenance.**
 
 ![Pool picker](docs/screenshots/01-pools.png)
 
@@ -94,7 +94,8 @@ must never reach a client.
 | `/onchain/networks/{network}/pools/{pool}/ohlcv/{timeframe}` | All | Daily price and USD volume series, paged backwards |
 | `/onchain/networks/{network}/pools/{pool}/trades/range` | Analyst | Measured trade data, used by gate G5 |
 | `/onchain/pools/megafilter` | Analyst | Cross-check of pool discovery during Phase 0 |
-| `/rwas/issuers/list` | — | Tokenized-stock lane, used by gate G4 |
+| `/rwas/issuers/list` | — | The 34 tokenized-stock issuers, used by the lane and by gate G4 |
+| `/rwas/issuers/{id}` | — | One issuer's tokens, each with a `platforms.solana` mint |
 | `/onchain/networks/{network}/tokens/multi/{addresses}` | All | Pool lookup for the tokenized-stock lane, batched 50 at a time |
 
 **Every call happens in `scripts/` or `adapters/coingecko/`, never in the browser.** Two
@@ -204,9 +205,52 @@ invocation would ask the registry for a package that is not there.)
 | **Costs** | Entry and exit swap cost, plus rebalance cost for every exit from range |
 | **Net** | Fees minus IL minus costs, against holding the same value |
 | **Health** | Four components — time in range, fee covers cost, drawdown, cost ratio — weighted into one score |
+| **Trading hours** | When a pool's volume actually happens, by UTC hour, from the hourly series |
 
 The published formulas are on the methodology page (`#/methodology`) in the order the
 computation runs.
+
+### The qualification panels
+
+Six panels on the result card qualify the figures above them. Each one has the fee, the
+window, the score or the pool as its subject — never the range — so the one-question
+contract holds.
+
+| Panel | The question it asks |
+|---|---|
+| Resolution gap | Does the answer change at hourly resolution? |
+| Venue comparison | What does the *same* position do on the other pools for this pair? |
+| Score audit | What is the score made of, and which parts are the same number twice? |
+| Fee audit | Was the fee estimate right, against a recorded trade tape? |
+| Trading hours | When does this pool trade, and does the daily model's even-spread assumption hold? |
+
+Two of these panels report a **refusal** rather than a number. The tokenized-stock lane
+was scoped to show an open-gap distribution and a premium against the underlying. Neither
+is measurable: `open` equals the previous candle's `close` exactly in **4,578 of 4,578**
+contiguous hourly pairs across five stock pools, so there is no gap to measure; and the
+`/rwas/{id}/market-chart` path returns 404 for both issuer ids and token ids. The
+methodology page states both as refusals.
+
+### The tokenized-stock lane
+
+Three tokenized equities are recorded beside the three Solana pairs, from Coingecko's
+`/rwas/issuers/list` endpoint (34 issuers, each with `tokens[].platforms.solana`):
+
+| Pool | TVL | DEX | Daily candles |
+|---|---|---|---|
+| MU / USDC | $2.82 M | meteora | 163 |
+| SPCX / USDC | $2.54 M | raydium-clmm | 175 |
+| SKHY / USDC | $2.26 M | meteora | 146 |
+
+None has a `pool_fee_percentage`, so all three use the venue-typical tier and say so. The
+lane is the **same product on the same model** — there is no second analysis engine.
+
+The trading-hours profile is what the lane can honestly publish. Measured top-four-hour
+volume share on 2026-12-04: Orca SOL/USDC **29.79%**, Raydium SOL/USDC **29.36%**,
+MU/USDC **38.78%**, SPCX/USDC **33.89%**, SKHY/USDC **36.09%**, and PancakeSwap USDT/USDC
+**77.44%**. Every stock pool peaks at 14Z, the US open — but the **most concentrated pool
+measured is a stablecoin pair**, so concentration is a property of the pool and not of the
+asset class. The panel says so before a reader can draw the wrong inference.
 
 ### What it refuses to do
 
@@ -394,6 +438,14 @@ the suite can be satisfied by the very code it is meant to distrust.
   coverage, not a recommendation.
 - **Slippage is a model estimate**, not a quote.
 - **No price prediction.** None.
+- **The tokenized-stock lane reports volume timing, not market structure.** The OHLCV
+  carries no session boundaries (`open` equals the previous `close` in 100% of contiguous
+  hourly pairs), so an open-gap distribution cannot be measured, and no endpoint serves the
+  underlying price, so a premium cannot be either. Both are stated as refusals on the
+  methodology page rather than estimated.
+- **Trading-hours concentration is not a stock signal.** The most concentrated pool
+  measured in this repository is a stablecoin pair (77.44% of volume in its top four
+  hours), more than any equity. The panel reports the profile and refuses the inference.
 
 ---
 
@@ -412,8 +464,8 @@ Attribution is rendered in the footer of every screen, as the API terms require.
 
 - [`docs/methodology.md`](docs/methodology.md) — every formula, the assumption table, a fully
   measured worked example, the canonicalization spec, and the test map
-- [`docs/decisions.jsonl`](docs/decisions.jsonl) — 24 decisions, one per line, each with the
-  alternative considered and why it was rejected. Six of them are reversals of an earlier plan
+- [`docs/decisions.jsonl`](docs/decisions.jsonl) — 31 decisions, one per line, each with the
+  alternative considered and why it was rejected. Seven of them are reversals of an earlier plan
 - [`docs/DEPLOY.md`](docs/DEPLOY.md) — from a local build to a public URL, with the checks that
   prove the deploy did not break the data
 - [`docs/language.md`](docs/language.md) — why the surface is English and the name is not

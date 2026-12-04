@@ -11,6 +11,15 @@
  * about `.env`, directories or process exit codes. This file owns exactly those
  * three things, which is why it is a script and not a use case.
  *
+ * ## Why the tokenized-stock lane is recorded here
+ *
+ * `config/pools.json` and `config/stock-pools.json` are separate files because
+ * they change for different reasons — the first is an operational list, the
+ * second records which issuer tokenized which ticker. But they are recorded by
+ * **one** run through **one** `buildSnapshot`: the lane is the same product on the
+ * same model, and a second script would be a second place for the fee chain and
+ * the UTC window alignment to drift apart.
+ *
  * ## Failure policy
  *
  * One bad pool must not cost the other snapshots. Pools are attempted in order;
@@ -31,6 +40,7 @@ import { fileURLToPath } from "node:url";
 
 import { loadConfig } from "../config/load-config.ts";
 import { loadPoolsFile } from "../config/load-pools.ts";
+import { loadStockPoolsFile } from "../config/load-stock-pools.ts";
 import { createClient } from "../adapters/coingecko/client.ts";
 import { createRateLimiter, QuotaExceededError } from "../adapters/coingecko/rate-limit.ts";
 import { sha256 } from "../adapters/storage/sha256.ts";
@@ -116,6 +126,12 @@ function describeFailure(error) {
 async function run() {
   const config = loadConfig();
   const { pools } = loadPoolsFile();
+  // The tokenized-stock lane is recorded by the same run, through the same
+  // `buildSnapshot`, into the same index. A second script would be a second place
+  // for the fee chain and the window alignment to drift, and the lane is the same
+  // product on the same model.
+  const { pools: stockPools } = loadStockPoolsFile();
+  const targets = [...pools, ...stockPools];
   const limiter = createRateLimiter({
     requestsPerSecond: config.quota.requestsPerSecond,
     maxCalls: config.quota.maxCallsPerRun,
@@ -141,7 +157,7 @@ async function run() {
   let attempted = 0;
   let aborted = null;
 
-  for (const target of pools) {
+  for (const target of targets) {
     if (aborted !== null) {
       failures.push({ label: target.label, reason: aborted });
       continue;
@@ -167,8 +183,8 @@ async function run() {
     console.error(`failed  ${failure.label}  ${failure.reason}`);
   }
   console.log(`ok ${ok}, failed ${failures.length}, calls ${limiter.count()}`);
-  if (attempted < pools.length) {
-    console.log(`not attempted: ${pools.length - attempted} pool(s), quota exhausted`);
+  if (attempted < targets.length) {
+    console.log(`not attempted: ${targets.length - attempted} pool(s), quota exhausted`);
   }
 
   return failures.length === 0 ? 0 : 1;
