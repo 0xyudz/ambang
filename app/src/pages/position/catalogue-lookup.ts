@@ -9,7 +9,7 @@
  * in the catalogue, and the result page's hook loaded an exact pair. Each was
  * correct on its own and the three disagreed at the edges, which is how `#/size`
  * and `#/result` came to show an empty state when reached from the nav while
- * `#/curve` and `#/rolling` showed real numbers from the same click.
+ * `#/stability` and `#/rolling` showed real numbers from the same click.
  *
  * So the rule is written once, as a value a page can name and a test can call:
  *

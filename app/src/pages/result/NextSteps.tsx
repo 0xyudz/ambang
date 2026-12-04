@@ -10,7 +10,7 @@
  *
  * ## Why the detail text is visible rather than a `title`
  *
- * A link labelled "See the width curve" does not say what the curve screen does,
+ * A link labelled "See the width curve" does not say what the screen does,
  * and a reader who has never seen it has to click to find out. The one-sentence
  * description is what lets them decide whether it is worth clicking. A tooltip
  * would hide exactly the sentence that makes the link a choice rather than a guess.

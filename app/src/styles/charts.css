@@ -2,38 +2,52 @@
  * Chart and analysis styles. Tokens live in `tokens.css`, shell styles in
  * `app.css`.
  *
- * The two series colours are defined here rather than in `tokens.css` because
- * they are the only place the product spends colour on anything but text: one
- * accent for the costs-excluded curve, one muted blue for costs-included. Both
- * keep their contrast against `--surface` at the sizes the chart draws, and
- * neither is the accent used for actions, so a line can never be mistaken for a
- * control.
+ * The series colours are defined here rather than in `tokens.css` because they are
+ * the only place the product spends colour on anything but text: one accent for the
+ * primary series, one muted blue for the comparison series. Both keep their contrast
+ * against `--surface` at the sizes the charts draw, and neither is the accent used
+ * for actions, so a mark can never be mistaken for a control.
  *
- * Every chart series also carries a dash pattern and a legend entry. Colour is
- * the third cue, never the only one.
+ * The heatmap's five bands (`--chart-band-0` … `--chart-band-4`) are a sequential
+ * ramp for the same reason: a band is a magnitude, and a reader who cannot tell two
+ * bands apart still gets every number printed inside its cell. Colour is the third
+ * cue, never the only one.
  */
 
 :root {
   --chart-series-1: #5eead4;
-  --chart-series-2: #93b4f5;
   --chart-grid: #1d2632;
   --chart-axis: #34445a;
   --chart-text: #9aa7b4;
   --chart-bar: #2dd4bf;
   --chart-bar-muted: #234a4a;
   --chart-zero: #34445a;
+
+  /*
+   * The heatmap's five bands, one hue at five lightnesses.
+   *
+   * A single hue rather than five colours: the cell holds one share, and a rainbow
+   * would imply the bands are different kinds of thing rather than different amounts
+   * of the same thing. The top band is the accent because it is the band the verdict
+   * names. Every band also prints its number, so colour is the second cue.
+   */
+  --chart-band-0: #14212b;
+  --chart-band-1: #16323a;
+  --chart-band-2: #17514f;
+  --chart-band-3: #1a7a6f;
+  --chart-band-4: #2dd4bf;
 }
 
 /* ---------- page shells ---------- */
 
-.curve-page h1,
+.stability-page h1,
 .rolling-page h1 {
   margin: 0 0 var(--space-2);
   font-size: clamp(1.6rem, 4vw, 2.4rem);
   letter-spacing: -0.03em;
 }
 
-.curve-page__lede,
+.stability-page__lede,
 .rolling-page__lede {
   margin: 0 0 var(--space-5);
   max-width: 68ch;
@@ -214,9 +228,9 @@
   font-family: var(--font-sans);
 }
 
-/* ---------- curve page ---------- */
+/* ---------- stability page ---------- */
 
-.curve-headline {
+.stability__headline {
   margin: 0 0 var(--space-4);
   padding: var(--space-4);
   border: 1px solid var(--border);
@@ -224,59 +238,129 @@
   background: var(--surface);
 }
 
-.curve-headline__line {
+.stability__title {
+  margin: 0 0 var(--space-2);
+  font-size: clamp(1.1rem, 2.6vw, 1.5rem);
+  letter-spacing: -0.02em;
+}
+
+.stability__lede {
+  margin: 0 0 var(--space-3);
+  max-width: 78ch;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+.stability__verdict {
   margin: 0 0 var(--space-2);
   max-width: 78ch;
+  font-weight: 600;
   line-height: 1.5;
 }
 
-.curve-headline__line:last-child {
-  margin-bottom: 0;
-}
-
-.curve-headline__line--shift {
-  color: var(--text-muted);
-}
-
-.curve-headline__line--flatten {
+.stability__position {
+  margin: 0;
   padding-top: var(--space-2);
   border-top: 1px solid var(--border);
-  color: var(--accent);
-}
-
-.curve-slider {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-4);
-  padding: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-}
-
-.curve-slider__label {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  max-width: 78ch;
   color: var(--text-muted);
-  font-size: 0.9rem;
+  line-height: 1.55;
 }
 
-.curve-slider__input {
-  width: 100%;
-  accent-color: var(--accent-strong);
-}
-
-.curve-slider__readout {
-  margin: 0;
-  font-family: var(--font-mono);
+.stability__disclosure {
+  margin: 0 0 var(--space-3);
+  max-width: 78ch;
+  color: var(--text-faint);
   font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+/*
+ * The heatmap's bands.
+ *
+ * Five steps of one hue rather than five hues: the quantity is a single share, and a
+ * rainbow would imply the bands are different kinds of thing. The top band takes the
+ * accent because it is the one the verdict names. Every band also carries its number
+ * in the cell, so colour is never the only cue.
+ */
+.heatmap__band--0 {
+  fill: var(--chart-band-0);
+}
+
+.heatmap__band--1 {
+  fill: var(--chart-band-1);
+}
+
+.heatmap__band--2 {
+  fill: var(--chart-band-2);
+}
+
+.heatmap__band--3 {
+  fill: var(--chart-band-3);
+}
+
+.heatmap__band--4 {
+  fill: var(--chart-band-4);
+}
+
+/*
+ * A cell that could not be measured: hatched, not blank.
+ *
+ * A blank cell and a 0% cell are indistinguishable at a glance and mean opposite
+ * things, so "not measured" gets a pattern and an em dash.
+ */
+.heatmap__band--unknown {
+  fill: url(#heatmap-unknown);
+  stroke: var(--chart-axis);
+  stroke-width: 0.5;
+  stroke-dasharray: 3 3;
+}
+
+.heatmap__header {
+  fill: var(--chart-text);
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
-.curve__skipped,
-.curve__disclosure,
+.heatmap__value {
+  fill: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+.heatmap__value--unknown {
+  fill: var(--chart-text);
+}
+
+.heatmap__cell--selected .heatmap__band {
+  stroke: var(--accent-strong);
+  stroke-width: 2;
+}
+
+.heatmap__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.heatmap__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.heatmap__legend-item .heatmap__band {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+
 .rolling__disclosure {
   margin: 0 0 var(--space-3);
   max-width: 78ch;

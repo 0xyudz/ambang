@@ -200,14 +200,14 @@ describe("the fee audit panel is wired into the card", () => {
     const html = render({ status: "error", message: "HTTP 500" });
 
     expect(html).toContain("could not be read");
-    expect(html).toContain('href="#/curve?');
+    expect(html).toContain('href="#/stability?');
   });
 
   it("still renders the links when no tape was recorded", () => {
     const html = render({ status: "ready", outcome: { kind: "unavailable", reason: "no-tape" } });
 
     expect(html).toContain("no trade tape is recorded");
-    expect(html).toContain('href="#/curve?');
+    expect(html).toContain('href="#/stability?');
   });
 
   it("does not add any assumption lines, so the card's own count is unchanged", () => {

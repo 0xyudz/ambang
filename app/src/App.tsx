@@ -5,9 +5,9 @@ import { ConfiguratorPage } from "./pages/configurator/ConfiguratorPage.js";
 import { JudgeLabPage } from "./pages/judge-lab/JudgeLabPage.js";
 import { MethodologyPage } from "./pages/methodology/MethodologyPage.js";
 import { PoolPickerPage } from "./pages/pool-picker/PoolPickerPage.js";
-import { RangeCurvePage } from "./pages/range-curve/RangeCurvePage.js";
 import { ResultPage } from "./pages/result/ResultPage.js";
 import { RollingEntryPage } from "./pages/rolling-entry/RollingEntryPage.js";
+import { StabilityPage } from "./pages/stability/StabilityPage.js";
 import { parseRoute } from "./routes.js";
 import type { Route } from "./routes.js";
 
@@ -40,7 +40,7 @@ function renderRoute(route: Route) {
   if (route.name === "pools") return <PoolPickerPage />;
   if (route.name === "size") return <ConfiguratorPage pool={route.pool} />;
   if (route.name === "result") return <ResultPage query={route.query} />;
-  if (route.name === "curve") return <RangeCurvePage query={route.query} />;
+  if (route.name === "stability") return <StabilityPage query={route.query} />;
   if (route.name === "rolling") return <RollingEntryPage query={route.query} />;
   if (route.name === "methodology") return <MethodologyPage />;
 

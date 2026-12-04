@@ -21,11 +21,19 @@ the product.
 
 Ambang is an LP range planner for Solana pools. It answers one question:
 
-> Is the range I am about to enter a good range for this pool, over this window?
+> **How much of this result is the period you picked?**
 
-It does not predict prices, it does not tell you which token to buy, and it does not score
-tokens. Every number it prints is about the **position** — the range you drew — and every one
-of them comes with the assumption it was computed under.
+A width that earned 12% over the last 30 days may have earned it *because of those 30 days*.
+So the product's central screen re-runs the same position from **every starting point the
+snapshot holds**, at five period lengths, and reports the share of starts that ended ahead
+after fees, slippage and rebalance costs. A width that survives every period is a width whose
+result is not an artefact of when you looked.
+
+Everything else on the card — the verdict, the figures, the receipt — is evidence for that
+reading rather than a second claim. The product does not predict prices, does not tell you
+which token to buy, and does not score tokens. Every number it prints is about the
+**position** — the range you drew — and every one of them comes with the assumption it was
+computed under.
 
 Built for the Superteam × CoinGecko **Long Tail** hackathon,
 track `long-tail-trading-and-financial-markets-with-coingecko-data`.
@@ -46,10 +54,11 @@ present** — the committed snapshots are the only data source. Raydium CLMM SOL
 
 ![Result card](docs/screenshots/03-result.png)
 
-**`#/curve` — every width from 1% to 99% swept, with and without costs. The headline says
-where the curve flattens; it does not call the widest width the best one.**
+**`#/stability` — every width from ±1% to ±99% re-run from every starting point in the
+snapshot, at five period lengths. Each cell is the share of starts that ended ahead after
+costs. The headline is the narrowest width whose *worst* period clears 80%.**
 
-![Range curve](docs/screenshots/04-curve.png)
+![Window stability](docs/screenshots/04-stability.png)
 
 **`#/judge-lab` — six checks computed on a button click, with the elapsed milliseconds. Stored
 answers could not produce that column.**
@@ -275,6 +284,54 @@ MU/USDC **38.78%**, SPCX/USDC **33.89%**, SKHY/USDC **36.09%**, and PancakeSwap 
 measured is a stablecoin pair**, so concentration is a property of the pool and not of the
 asset class. The panel says so before a reader can draw the wrong inference.
 
+### The stability grid
+
+The screen the product is built around. `#/stability` answers the one question the rest of
+the card cannot: **how much of this result is the period you picked?**
+
+| Property | Value | Why |
+|---|---|---|
+| Columns | `±1, 2, 3, 5, 7, 10, 15, 20, 30, 50, 99` % | The widths the config declares, drawn categorically |
+| Rows | `7, 14, 30, 60, 120` days | The period lengths the snapshot is asked about |
+| Cell value | Share of starting points with `netUsd > 0` **after costs** | Never a median: the tail is the finding |
+| Starting points | **Every one the snapshot supports** | Sampling was rejected — see below |
+| Headline | Narrowest width whose **worst** period clears 80% | An average lets a strong 7-day row carry a failing 120-day row |
+
+**Exhaustive, not sampled.** An earlier build simulated a fixed budget of starting points
+per cell. The published width moved with the budget — ±30% → ±20% → ±15% on Raydium and
+±20% → ±15% on SKHY at budgets of 20/40/60 — so the number was a property of the budget
+rather than of the pool. A number that changes when you spend more time is not a measurement,
+so the budget was removed. The exhaustive grid is ~1.4 s for 28,842 simulations on the
+largest snapshot: affordable, so there was no reason to approximate.
+
+Measured on the committed snapshots at $1,000:
+
+| Pool | Narrowest width that survived every period | Worst share there | Grid time |
+|---|---|---|---|
+| Orca SOL/USDC | ±10% | 84% | 528 ms |
+| Raydium SOL/USDC | ±15% | 82% | 451 ms |
+| PancakeSwap USDT/USDC | **none** | — | 1142 ms |
+| MU / USDC | ±10% | 82% | 201 ms |
+| SPCX / USDC | **none** | — | 217 ms |
+| SKHY / USDC | ±15% | 80% | 147 ms |
+
+**Two of six pools have no width that survives every period.** That is the finding the
+previous screen could not express: a monotone curve never says "none".
+
+Four further rules, each of which is a test:
+
+- **A refused window is counted separately.** `failures` is its own field and is never
+  folded into `windows`, so a share cannot be inflated by dropping what the engine refused.
+- **An unmeasured cell is its own band** — hatched, an em dash, and the reason in the readout.
+  It is never a `0`, because "not measured" and "never worked" are opposite readings.
+- **The width is only published once every configured width has a row.** A width that never
+  got measured must not be reported as the narrowest that held.
+- **"Break-even width" was measured and rejected.** The width at which net crosses zero
+  swings from ±1.0% to ±15.5% depending on the window, so it is not a property of the pool.
+
+The grid computes in the browser, one width per `setTimeout(0)`, and shows how many widths
+are done. A spinner would hide that the work is real; the progress line names it.
+
 ### What it refuses to do
 
 - **No price prediction.** Every figure is historical. There is no forecast anywhere.
@@ -295,14 +352,14 @@ A missing value renders as `—` with a reason. Never `0`.
 |---|---|
 | `#/pools` | Which pool am I looking at? |
 | `#/size` | How big, how wide, over what window? |
-| `#/result` | Is this range right? Verdict, figures, assumptions, receipt |
-| `#/curve` | What does every other width do? Swept ±1% to ±99%, with and without costs |
+| `#/result` | What did this one position do? Verdict, figures, assumptions, receipt |
+| `#/stability` | How much of that result is the period I picked? |
 | `#/rolling` | What if I had entered on each date in the window? |
 | `#/methodology` | What is computed, assumed, refused, and out of reach |
 | `#/judge-lab` | Six claims, one button, six live numbers |
 
-`#/result`, `#/curve` and `#/rolling` all carry the same seven parameters in the URL,
-so a result is linkable and the chart you open from it describes the same position.
+`#/result`, `#/stability` and `#/rolling` all carry the same seven parameters in the URL,
+so a result is linkable and the grid you open from it describes the same position.
 
 A bare route — the nav's own href — opens the newest committed snapshot at the
 product's default position, and the screen prints which pool and date it chose. Only a
@@ -369,16 +426,16 @@ built-ins, read a clock, use `Math.random`, call `fetch`, or reach upward into
 
 | Layer | Files | Lines | What it holds |
 |---|---:|---:|---|
-| `core/` | 56 | 5,644 | Types, clamps, canonical hash, formatting, the engine. Pure: no I/O, no clock, no randomness |
-| `adapters/` | 15 | 1,707 | CoinGecko client and mappers, snapshot storage, Solana memo and RPC |
-| `application/` | 5 | 535 | Use cases: build a snapshot, run a simulation, build a receipt, verify a result |
-| `app/src/` | 114 | 9,111 | React UI, hand-built SVG charts, judge lab. Fenced off from `adapters/coingecko/` |
-| `config/` | 8 | 570 | `config.json` plus the validators that decide whether every number is trustworthy |
-| `scripts/` | 19 | 2,678 | Gates, snapshotting, stamping, verification, screenshot capture, architecture and guard checks |
-| `tests/` | 125 | 20,178 | Unit and integration tests, fixtures, and the `.mjs` type declarations |
+| `core/` | 89 | 8,390 | Types, clamps, canonical hash, formatting, the engine. Pure: no I/O, no clock, no randomness |
+| `adapters/` | 17 | 1,622 | CoinGecko client and mappers, snapshot storage, Solana memo and RPC |
+| `application/` | 9 | 1,071 | Use cases: build a snapshot, run a simulation, build a receipt, verify a result |
+| `app/src/` | 127 | 9,619 | React UI, hand-built SVG charts, judge lab. Fenced off from `adapters/coingecko/` |
+| `config/` | 11 | 699 | `config.json` plus the validators that decide whether every number is trustworthy |
+| `scripts/` | 22 | 2,988 | Gates, snapshotting, stamping, verification, screenshot capture, architecture and guard checks |
+| `tests/` | 182 | 23,835 | Unit and integration tests, fixtures, and the `.mjs` type declarations |
 
 Those counts are measured with a directory walk, not estimated. Tests are almost exactly as
-large as the product: 20,178 lines against 20,245 lines of source. A product whose entire claim
+large as the product: 23,835 lines against 24,389 lines of source. A product whose entire claim
 is checkable arithmetic earns that ratio — the alternative is a demo whose numbers nobody can
 verify.
 
@@ -429,12 +486,12 @@ regex can count exactly.
 ```
 typecheck     tsc --noEmit                                    clean
 lint          eslint .                                        clean
-test          2016 tests / 123 files                          passed
-check:arch    layer purity 126 files / file size 328 files /
-              test coverage 64 source files, 58 tested, 6 exempt (types)
+test          2633 tests / 180 files                          passed
+check:arch    layer purity 171 files / file size 432 files /
+              test coverage 100 source files, 86 tested, 14 exempt (types)
 check:guards  13 guards held, 5 controls clean
-build         202 modules
-build:engine  dist/engine.mjs 28.95 kB
+build         243 modules
+build:engine  dist/engine.mjs 30.51 kB
 verify        receipt-sample-2026-12-03                       MATCH
 ```
 
@@ -456,9 +513,11 @@ the suite can be satisfied by the very code it is meant to distrust.
   record intraday distribution, so time-in-range is an approximation.
 - **TVL is assumed constant over the window.** The API does not provide TVL history,
   which is why fees are shown as a band rather than a single number.
-- **No tick-level liquidity.** The model has no capital-efficiency term, which is why
-  a wider range looks better on the curve screen. That is a property of range
-  coverage, not a recommendation.
+- **No tick-level liquidity.** The model has no capital-efficiency term. That is why the
+  stability grid measures *survival* — did the position end ahead — rather than net result
+  against width: without a capital-efficiency term, a wider range always looks better, and a
+  curve of net against width rises monotonically on every committed pool. The grid's second
+  axis is what restores the structure.
 - **Slippage is a model estimate**, not a quote.
 - **No price prediction.** None.
 - **The tokenized-stock lane reports volume timing, not market structure.** The OHLCV
@@ -487,8 +546,10 @@ Attribution is rendered in the footer of every screen, as the API terms require.
 
 - [`docs/methodology.md`](docs/methodology.md) — every formula, the assumption table, a fully
   measured worked example, the canonicalization spec, and the test map
-- [`docs/decisions.jsonl`](docs/decisions.jsonl) — 32 decisions, one per line, each with the
-  alternative considered and why it was rejected. Seven of them are reversals of an earlier plan
+- [`docs/decisions.jsonl`](docs/decisions.jsonl) — 38 decisions, one per line, each with the
+  alternative considered and why it was rejected. Seven begin with a reversal verb
+  (`Reverse`, `Replace`, `Delete`), so `grep -c '^{"date":"[^"]*","decision":"\(Reverse\|Replace\|Delete\)'`
+  counts them
 - [`docs/DEPLOY.md`](docs/DEPLOY.md) — from a local build to a public URL, with the checks that
   prove the deploy did not break the data
 - [`docs/language.md`](docs/language.md) — why the surface is English and the name is not

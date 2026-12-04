@@ -17,7 +17,7 @@ import type { SnapshotLoad } from "../position/useSnapshotLookup.js";
  *
  * The nav links to `#/size` with nothing after it. This page used to answer "Pick a
  * pool first on the Find Pool screen." — which made the second step of a five-step
- * nav the one step that did nothing, while `#/curve` and `#/rolling` opened real
+ * nav the one step that did nothing, while `#/stability` and `#/rolling` opened real
  * numbers from the same click. The loader now falls back to the newest snapshot, and
  * the form's header prints the pool name, the venue and the snapshot date, so the
  * choice is visible rather than implied. `#/pools` is one click away for a

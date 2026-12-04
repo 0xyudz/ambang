@@ -39,9 +39,9 @@ import type { Candle } from "../../../../core/types/candle.js";
  * render.
  *
  * The form's legal range is the intersection, so the control never offers a value
- * the engine refuses. The curve sweep keeps its own 1..100 range and counts the
- * one skipped width, because that hole is documented and load-bearing; this bound
- * is about what a user may type, not about what the sweep explores.
+ * the engine refuses. The judge lab's cost search keeps its own `1..100` range and
+ * counts the one skipped width, because that hole is documented and load-bearing;
+ * this bound is about what a user may type, not about what a search explores.
  */
 export const MAX_SIMULATABLE_WIDTH_PCT = 99;
 

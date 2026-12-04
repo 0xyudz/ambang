@@ -14,8 +14,8 @@
  *
  * The nav links to `#/rolling` with nothing after it. A reader arriving there has
  * not chosen a position, so the page falls back to the newest snapshot and the
- * product's default position — the same fallback the curve page uses, through the
- * same module, so the two screens cannot disagree about what a default is.
+ * product's default position — the same fallback the stability page uses, through
+ * the same module, so the two screens cannot disagree about what a default is.
  *
  * ## Why the run is in the browser
  *

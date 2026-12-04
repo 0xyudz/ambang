@@ -3,7 +3,7 @@
  *
  * ## Why this is one function and not a copy per page
  *
- * `#/result`, `#/curve` and `#/rolling` ask the engine the same question about the
+ * `#/result`, `#/stability` and `#/rolling` ask the engine the same question about the
  * same seven values, and each used to decide "link or default" for itself. Two of
  * them decided it identically and the third did not decide at all — it refused a
  * link that named no position, so the nav's own `#/result` rendered an error while

@@ -79,6 +79,36 @@ export type RollingConfig = {
   readonly minEntryDates: number;
 };
 
+/**
+ * The window-stability grid: which widths to test, against which period lengths.
+ *
+ * These are configuration rather than constants because the grid's size is a
+ * product decision with a cost attached — every cell runs one simulation per
+ * starting point — and because a judge should be able to see the exact widths the
+ * heatmap claims to have measured without reading a component.
+ *
+ * `widthsPct` is a hand-picked list, not a range with a step. The interesting
+ * widths are not evenly spaced: the difference between ±1% and ±2% changes the
+ * answer more than the difference between ±50% and ±99%, so a uniform step would
+ * spend most of its budget on the flat right-hand side.
+ *
+ * There is deliberately **no sampling budget**. Every starting point in the
+ * snapshot is measured. An earlier version sampled with an even stride, and the
+ * published width moved with the budget (Raydium ±30% at 20 windows, ±15% at 60),
+ * which made the number a property of the sampler rather than of the pool.
+ */
+export type StabilityConfig = {
+  readonly widthsPct: readonly number[];
+  readonly windowDays: readonly number[];
+  readonly minWindowsPerCell: number;
+  /**
+   * The survival share at which a width is called stable. A share rather than a
+   * count, because the cells have different sample sizes and a count would make
+   * long windows look worse purely for having fewer of them.
+   */
+  readonly survivalTarget: number;
+};
+
 export type TvlBandConfig = {
   readonly lowFactor: number;
   readonly highFactor: number;
@@ -140,6 +170,7 @@ export type AmbangConfig = {
   readonly score: ScoreConfig;
   readonly curve: CurveConfig;
   readonly rolling: RollingConfig;
+  readonly stability: StabilityConfig;
   readonly tvlBand: TvlBandConfig;
   readonly poolTypeByDex: PoolTypeByDexConfig;
   readonly quota: QuotaConfig;

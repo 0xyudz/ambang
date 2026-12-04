@@ -43,7 +43,7 @@ const REQUEST = {
 
 const STEPS = nextSteps(REQUEST);
 
-function hrefOf(id: "curve" | "rolling" | "methodology"): string {
+function hrefOf(id: "stability" | "rolling" | "methodology"): string {
   const step = STEPS.find((candidate) => candidate.id === id);
   if (step === undefined) throw new Error(`no step ${id}`);
   return step.href;
@@ -56,8 +56,8 @@ function queryOf(href: string): string {
 }
 
 describe("the step list", () => {
-  it("offers exactly three doors, curve then rolling then methodology", () => {
-    expect(STEPS.map((step) => step.id)).toEqual(["curve", "rolling", "methodology"]);
+  it("offers exactly three doors, stability then rolling then methodology", () => {
+    expect(STEPS.map((step) => step.id)).toEqual(["stability", "rolling", "methodology"]);
   });
 
   it("gives every step a label and a sentence, so a link is a choice not a guess", () => {
@@ -81,10 +81,10 @@ describe("the step list", () => {
 });
 
 describe("the chart links carry the position", () => {
-  it("opens the curve screen for this pool and date", () => {
-    const href = hrefOf("curve");
+  it("opens the stability screen for this pool and date", () => {
+    const href = hrefOf("stability");
 
-    expect(href.startsWith("#/curve?")).toBe(true);
+    expect(href.startsWith("#/stability?")).toBe(true);
     expect(href).toContain(`pool=${REQUEST.pool}`);
     expect(href).toContain("date=2026-12-02");
   });
@@ -101,7 +101,7 @@ describe("the chart links carry the position", () => {
     // The assertion that fails when a key is renamed on one side: the href is read
     // back by the same parser the destination screen uses, and must describe the
     // position the card just ran.
-    for (const id of ["curve", "rolling"] as const) {
+    for (const id of ["stability", "rolling"] as const) {
       const parsed = parsePositionQuery(queryOf(hrefOf(id)));
 
       expect(parsed.ok).toBe(true);
@@ -119,7 +119,7 @@ describe("the chart links carry the position", () => {
   it("carries the fee as a fraction, the unit the reader expects", () => {
     // `fee=0.0025`, not `fee=0.25`. A percent value here would come back a hundred
     // times too small, which is a different position rather than a rounding error.
-    for (const id of ["curve", "rolling"] as const) {
+    for (const id of ["stability", "rolling"] as const) {
       const parsed = parseResultQuery(queryOf(hrefOf(id)));
 
       expect(parsed.ok).toBe(true);
@@ -129,16 +129,16 @@ describe("the chart links carry the position", () => {
   });
 
   it("carries the costs flag explicitly, so a link never has to guess it", () => {
-    for (const id of ["curve", "rolling"] as const) {
+    for (const id of ["stability", "rolling"] as const) {
       expect(hrefOf(id)).toContain("costs=1");
     }
   });
 
   it("writes costs=0 for a run without costs, rather than omitting the key", () => {
     const noCosts = nextSteps({ ...REQUEST, params: { ...PARAMS, includeCosts: false } });
-    const curve = noCosts.find((step) => step.id === "curve");
+    const stability = noCosts.find((step) => step.id === "stability");
 
-    expect(curve?.href).toContain("costs=0");
+    expect(stability?.href).toContain("costs=0");
   });
 });
 
@@ -160,8 +160,9 @@ describe("the methodology link", () => {
 
 describe("the wording", () => {
   it("does not promise a recommendation the product refuses to make", () => {
-    // The curve screen's own finding is that the curve flattens; on the committed
-    // data the widest width wins, which is a fact about range coverage, not advice.
+    // The stability screen reports which widths survived every period; it does not
+    // say which one to enter, because the fee model cannot price the capital a
+    // narrow range locks up.
     const text = STEPS.map((step) => `${step.label} ${step.detail}`).join(" ").toLowerCase();
 
     for (const promise of ["optimal", "best width", "recommend", "you should", "maximise"]) {

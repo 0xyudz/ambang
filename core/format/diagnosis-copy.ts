@@ -12,7 +12,7 @@
  * **Claim two: the score rises with width.** Measured monotone on every pool and
  * window, maximum at the widest width. The sentence must not turn that into "so use
  * a wide range" — the cause is the model's missing capital-efficiency term, which
- * `range-curve.ts` documents, and presenting a model artefact as advice is the exact
+ * `daily-fee.ts` documents, and presenting a model artefact as advice is the exact
  * failure this product is built to avoid.
  *
  * ## Why every line here names the score rather than the position

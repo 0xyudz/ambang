@@ -14,7 +14,13 @@ implementer can reproduce a hash without reading the source.
 
 One question, about one subject:
 
-> Given that I enter this pool at this price, is this range a good range for this window?
+> **How much of this result is the period you picked?**
+
+A range that earned 12% over the last 30 days may have earned it *because of those 30 days*.
+The stability grid re-runs the same position from every starting point the snapshot holds, at
+five period lengths, and reports the share of starts that ended ahead after costs. The rest of
+the card — the verdict, the figures, the receipt — is evidence for that reading rather than a
+second, competing claim.
 
 The subject is always the **position** — the range that was drawn. No verdict, score, or log
 line in this product is about a token. That is structural rather than a promise: the score
@@ -264,18 +270,61 @@ band and `mid` is the only edge that corresponds to a measurement rather than a 
 Every score figure carries the label *"Computed by Ambang from simulation output. Not a
 Coingecko field."*
 
-### 3.9 Range curve and the plateau
+### 3.9 The stability grid
 
-`computeRangeCurve` sweeps `widthPct` from 1 to 99 in 1-point steps and calls the same
-`simulate` for each step, so the curve and the single simulation cannot disagree. Widths the
-engine refuses are skipped and **counted**, never silently dropped; more than 10% of the sweep
-failing is treated as a broken input rather than a set of unsimulatable widths.
+The grid is a Cartesian product of two configured lists, and every cell is computed by calling
+the same `simulate` the single-position card calls:
 
-`findOptimum` returns a **plateau** whenever several adjacent measured widths sit within
-`plateauTolerance` (relative, not absolute) of the best one. Reporting `widthPct: 27` would
-claim the model can tell 27 from 25; on a curve where every width near the peak is
-indistinguishable, it cannot. A plateau never spans a width that was not measured: expansion
-stops when the gap between neighbouring widths stops matching the sweep's own step.
+```
+widthsPct   = [1, 2, 3, 5, 7, 10, 15, 20, 30, 50, 99]      columns
+windowDays  = [7, 14, 30, 60, 120]                          rows
+```
+
+For a cell at width `w` and period `d`, the engine walks **every** starting candle `i` such
+that a `d`-day window fits inside the snapshot, runs the position from `i`, and counts:
+
+```
+windows  = number of starting points the engine simulated
+failures = number of starting points the engine refused
+survival = |{ i : netUsd(i) > 0 }| / windows        (null when windows < minWindowsPerCell)
+```
+
+Three rules that are arithmetic rather than presentation:
+
+- **A zero is not a survival.** The test is `netUsd > 0`, not `>= 0`. A position that exactly
+  broke even still paid its entry and exit cost, so counting it as a win would flatter every
+  width.
+- **Refused windows are never folded into `windows`.** `failures` is a separate field, so a
+  share cannot be raised by dropping the starts the engine declined to simulate.
+- **`null` is not `0`.** A cell with fewer than `minWindowsPerCell` (10) simulated starts has no
+  share at all, and the grid draws it hatched with an em dash and a reason.
+
+Row aggregates are the **worst** and best share in the row, and the published width is:
+
+```
+robustWidthPct = min { w : min over d of survival(w, d) >= survivalTarget }   or null
+```
+
+The **worst** period governs, not the mean, because a width that only works at short horizons
+is a width whose result is an artefact of the horizon. `robustWidthPct` is only published once
+`assembleGrid` has confirmed that **every configured width has a row** — a width that never got
+measured must not be reported as the narrowest that held.
+
+The grid is exhaustive: there is no sampling budget and no `maxWindowsPerCell`. An earlier
+build sampled and the published width moved with the budget (±30 → ±20 → ±15 on Raydium,
+±20 → ±15 on SKHY at budgets 20/40/60), which is a property of the budget rather than of the
+pool. The whole grid costs 28,842 simulations in 1,396 ms — about 0.048 ms per `simulate` call
+— so there was no reason to approximate.
+
+Bands are five equal slices of `[0, 1]` with the top edge at `survivalTarget`:
+
+```
+edges = [0, 0.2, 0.4, 0.6, 0.8]        for survivalTarget = 0.8
+```
+
+The edge arithmetic passes through `toPrecision(12)` because `0.8 * 3 / 4` evaluates to
+`0.6000000000000001` in binary floating point, and a cell at exactly 60% would otherwise fall
+into the band below the one the legend draws it in.
 
 ### 3.10 Rolling entry distribution
 
@@ -393,14 +442,11 @@ every screen the figure appears on.
 
 ---
 
-## 6. The range curve, and what it actually shows
+## 6. The stability grid, and what it actually shows
 
-The brief expected an interior optimum: a tight range earns more fee per dollar, exits
-constantly, and once exits are priced the best width moves outward. Measured on all three
-committed snapshots, **it does not happen.** `netUsd` is monotonically increasing across the
-whole sweep, with the optimum at the widest width, with costs and without.
-
-Raydium SOL/USDC, 90 days, `$1,000`, `feeTier 0.003`:
+The screen this replaced drew net result against width with the window held fixed. On all six
+committed pools that curve rose monotonically, with costs and without, and the optimum was
+always the widest width measured:
 
 | Curve | Points | Skipped | Monotonicity violations | Optimum |
 |---|---|---|---|---|
@@ -422,9 +468,51 @@ multiplying `share` by a width-efficiency factor would count the same capital tw
 reports `$236,000` of fees on a `$1,000` position over 90 days. The input that would be needed
 is the tick-level liquidity distribution, which the API does not expose.
 
-**So the UI shows where the curve flattens, never a monotone curve as evidence that wider is
-better.** A plateau from 82% to 99% says extra width stops buying anything past 82%. That is a
-fact about range coverage, not a recommendation.
+**So the screen no longer asks net-against-width.** A quantity that rises monotonically can only
+say "wider", and that is a fact about range coverage rather than a reading of a position. The
+grid asks a bounded question instead — *did the position end ahead, and how often* — and adds
+the axis the curve was missing.
+
+Measured on the committed snapshots, size `$1,000`, exhaustive:
+
+| Pool | `robustWidthPct` | Worst share at that width | Grid time |
+|---|---|---|---|
+| Orca SOL/USDC | ±10% | 84% | 528 ms |
+| Raydium SOL/USDC | ±15% | 82% | 451 ms |
+| PancakeSwap USDT/USDC | **none** | — | 1142 ms |
+| MU / USDC | ±10% | 82% | 201 ms |
+| SPCX / USDC | **none** | — | 217 ms |
+| SKHY / USDC | ±15% | 80% | 147 ms |
+
+Raydium SOL/USDC, the pool the README screenshots use, as a grid (share of starting points that
+ended ahead after costs):
+
+| Period \ Width | ±1% | ±3% | ±7% | ±10% | ±15% | ±30% | ±99% |
+|---|---|---|---|---|---|---|---|
+| 7d | 32% | 66% | 82% | 92% | 95% | 100% | 100% |
+| 14d | 26% | 54% | 75% | 83% | 90% | 100% | 100% |
+| 30d | 16% | 42% | 64% | 72% | 87% | 100% | 100% |
+| 60d | 15% | 43% | 70% | 75% | 84% | 98% | 100% |
+| 120d | 18% | 53% | 82% | 90% | 97% | 100% | 100% |
+
+Two readings follow, and neither was available from the curve:
+
+1. **The period matters most where the range is narrow.** At ±1% survival falls from 32% to 15%
+   between 7 and 60 days, then rises again at 120 — the width is too tight to hold for a month,
+   but a long enough window catches a favourable stretch. A single-window screen reports
+   whichever of those numbers its window happened to produce.
+2. **±99% is 100% everywhere**, which is the monotone answer in another form. The informative
+   column is the *narrowest* one that survives every period: ±15%, at 84% in its worst row. The
+   grid's headline names that width, not the widest.
+
+**The width the reader arrived with gets its own sentence.** On Raydium at ±10% the card says
+its worst period was 30 days, where 72% of starts ended ahead — so a reader who chose ±10% can
+see that their width held in four periods and fell short in one, rather than being told only
+what the grid's best column does.
+
+Two of the six pools have **no** width that survives every period. PancakeSwap USDT/USDC and
+SPCX/USDC fail at every width on at least one period. That is the finding the curve could never
+express: a monotone line never says none.
 
 ---
 
@@ -663,7 +751,7 @@ Each item names its consequence, not just the gap.
 | Slippage is a depth-based estimate | A large position pays more than the model says; the estimate is capped at 5% of the position |
 | No fee field exists for Solana pools | The tier is a typical tier for the venue or one you typed, and every fee figure names which |
 | Daily history is shallow | The deepest pool found holds 625 candles; the lookback is capped at 730 days |
-| There is no capital-efficiency term | The range curve is monotonically increasing, so the product shows where it flattens rather than claiming an optimum |
+| There is no capital-efficiency term | Net result rises monotonically with width, so the product measures survival rather than net-against-width, and adds the period axis the curve lacked |
 | There is no price prediction | A range that survived the last 90 days is not a forecast that it survives the next 90 |
 | The OHLCV has no session structure | An open-gap distribution for tokenized stocks cannot be measured; `open` equals the previous `close` in 100% of contiguous hourly pairs |
 | No endpoint serves the underlying price | A tokenized stock's premium against the real share cannot be measured; `/rwas/{id}/market-chart` returns 404 |
@@ -692,7 +780,7 @@ scope, and both limits are stated on this page rather than hidden.
 
 ## 11. Test map
 
-177 test files. The suite is organised to mirror the source tree, so the path of a test names
+180 test files. The suite is organised to mirror the source tree, so the path of a test names
 the module it covers: `core/engine/x/y.ts` → `tests/unit/engine/x/y.test.ts`.
 
 | Area | Files | What is pinned |
@@ -701,7 +789,7 @@ the module it covers: `core/engine/x/y.ts` → `tests/unit/engine/x/y.test.ts`.
 | `tests/unit/engine/range` | 3 | Bounds exactness at 99 widths, fraction overlap, exit counting |
 | `tests/unit/engine/fees` | 5 | Four-factor product, share denominator, band ordering and its inversion |
 | `tests/unit/engine/costs` | 3 | Swap cost, slippage cap visibility, rebalance doubling |
-| `tests/unit/engine/curve` | 2 | Sweep completeness, skip counting, plateau expansion |
+| `tests/unit/engine/stability` | 3 | Every starting point, refused windows counted apart, the completeness guard on `robustWidthPct` |
 | `tests/unit/engine/rolling` | 3 | Entry-date eligibility, failure collection, interpolated percentiles |
 | `tests/unit/engine/score` | 2 | Component scales, missing-component handling, band boundaries |
 | `tests/unit/engine/resolution` | 4 | Interval detection, the shortened window, each of the seven refusal reasons |
@@ -710,13 +798,13 @@ the module it covers: `core/engine/x/y.ts` → `tests/unit/engine/x/y.test.ts`.
 | `tests/unit/engine/diagnosis` | 2 | Risk extraction and severity ordering |
 | `tests/unit/engine` | 9 | The simulator itself: windowing, clamps, summary assembly, behaviour |
 | `tests/unit/hash` | 6 | FIPS vectors, comparison against `node:crypto`, canonicalization rules |
-| `tests/unit/format` | 23 | Every rendered string, including the assumption lines and each panel's sentences |
+| `tests/unit/format` | 24 | Every rendered string, including the assumption lines, each panel's sentences and the stability copy |
 | `tests/unit/verdict` | 3 | Band words, band verdicts, risk severity |
 | `tests/unit/venue` | 1 | The three verified venue URLs, and the refusals |
 | `tests/unit/fee` | 1 | The venue-typical tier lookup |
 | `tests/unit/memo` | 1 | Memo format and parse round-trip |
 | `tests/unit/validation` | 1 | One clamp per parameter, and the error message each produces |
-| `tests/unit/config` | 10 | Config validation, including every rejection path |
+| `tests/unit/config` | 11 | Config validation, including every rejection path and the grid's two ascending axes |
 | `tests/unit/adapters` | 7 | Mappers, fee chain, rate limiter, paging, memo text, SHA-256 |
 | `tests/unit/app` | 67 | Render tests via `renderToStaticMarkup`, plus routing and state |
 | `tests/unit/scripts` | 8 | The gate readers, the fact scanner, and the architecture checks |

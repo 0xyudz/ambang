@@ -12,11 +12,12 @@
  *
  * ## Why the chart links say "this position" and not "the best position"
  *
- * The curve screen's own finding is that the curve flattens; on the committed data
- * it rises monotonically and the widest width measured wins, which is a fact about
- * how often a range is in range, not advice. A link labelled "find your optimum"
- * would promise a recommendation this product deliberately does not make. The
- * detail text states what the screen shows and leaves the reading to it.
+ * The stability screen's own finding is that survival depends on the period as much
+ * as on the width: on the committed data two of six pools have no width that holds
+ * across every period, and the width that does hold is not the widest one measured.
+ * A link labelled "find your optimum" would promise a recommendation this product
+ * deliberately does not make. The detail text states what the screen shows and
+ * leaves the reading to it.
  *
  * ## Why the methodology link is here at all
  *
@@ -29,7 +30,7 @@ import { positionHref } from "../position/position-link.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
 
 /** Named so a test can assert the set without depending on order. */
-export type NextStepId = "curve" | "rolling" | "methodology";
+export type NextStepId = "stability" | "rolling" | "methodology";
 
 export type NextStep = {
   readonly id: NextStepId;
@@ -47,19 +48,27 @@ export type NextStepRequest = {
 /**
  * The three doors out of a result, in the order a reader is likely to want them.
  *
- * Curve and rolling carry the position; methodology does not, because it is not
+ * Stability and rolling carry the position; methodology does not, because it is not
  * about this position — it is about how any position is computed. Sending the
  * parameters there would suggest the page could answer a question about them.
+ *
+ * ## Why stability comes first
+ *
+ * The card above has just reported one number from one window. The most important
+ * thing a reader can learn next is that the number depends on which window it came
+ * from, and that is what the stability grid measures. Putting it first is the
+ * ordering the thesis asks for: the result is the claim, stability is how much of
+ * the claim is luck.
  */
 export function nextSteps(request: NextStepRequest): readonly NextStep[] {
   return [
     {
-      id: "curve",
-      href: positionHref("curve", request),
-      label: "See the width curve",
+      id: "stability",
+      href: positionHref("stability", request),
+      label: "See how much depends on the window",
       detail:
-        "This exact position, swept across every width the config allows, with and " +
-        "without costs. Read where the curve flattens, not where it peaks.",
+        "This exact position re-run from every starting point the snapshot holds, at " +
+        "five period lengths, so you can see which widths survived all of them.",
     },
     {
       id: "rolling",

@@ -20,7 +20,7 @@ const REFUSALS = [
   {
     id: "no-routing",
     claim: "It does not route a trade or build a transaction.",
-    why: "Ambang answers whether a range is right. It never moves funds.",
+    why: "Ambang measures how a range behaved. It never moves funds.",
   },
   {
     id: "no-signing",

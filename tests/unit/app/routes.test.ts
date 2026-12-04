@@ -7,7 +7,7 @@ import { parseRoute } from "../../../app/src/routes.js";
  *
  * Two claims live here. An unknown hash must land somewhere useful rather than on a
  * blank page, and a screen whose state is its query must receive that query intact —
- * including a query that is empty, because the nav links to `#/curve` with nothing
+ * including a query that is empty, because the nav links to `#/stability` with nothing
  * after it.
  */
 
@@ -37,12 +37,12 @@ describe("the named screens", () => {
     const query = "pool=abc&date=2026-12-02&size=1000&width=10&lookback=90&fee=0.0025&costs=1";
 
     expect(parseRoute(`#/result?${query}`)).toEqual({ name: "result", query });
-    expect(parseRoute(`#/curve?${query}`)).toEqual({ name: "curve", query });
+    expect(parseRoute(`#/stability?${query}`)).toEqual({ name: "stability", query });
     expect(parseRoute(`#/rolling?${query}`)).toEqual({ name: "rolling", query });
   });
 
   it("keeps an empty query empty, because the nav links to the bare route", () => {
-    expect(parseRoute("#/curve")).toEqual({ name: "curve", query: "" });
+    expect(parseRoute("#/stability")).toEqual({ name: "stability", query: "" });
     expect(parseRoute("#/rolling")).toEqual({ name: "rolling", query: "" });
   });
 
@@ -57,7 +57,7 @@ describe("an unknown hash", () => {
     // A stale bookmark, a typo, or a link from a version with a screen this one does
     // not have should all land somewhere useful.
     expect(parseRoute("#/nope")).toEqual({ name: "pools" });
-    expect(parseRoute("#/curve/extra")).toEqual({ name: "pools" });
+    expect(parseRoute("#/stability/extra")).toEqual({ name: "pools" });
   });
 
   it("is not confused by a query on an unknown route", () => {

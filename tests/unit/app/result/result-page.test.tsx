@@ -13,7 +13,7 @@ import type { Snapshot } from "../../../../core/types/snapshot.js";
  *
  * `#/result` from the main navigation used to render "This link does not name a pool
  * and a snapshot date" — a refusal about a link the user never wrote, on a screen
- * they reached by clicking a menu item. `#/curve` and `#/rolling` rendered real
+ * they reached by clicking a menu item. `#/stability` and `#/rolling` rendered real
  * numbers from the same click.
  *
  * The fix has two halves and this file is the second: `parsePositionQuery` must

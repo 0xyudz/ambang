@@ -12,7 +12,7 @@ import type { Snapshot } from "../../../../core/types/snapshot.js";
  *
  * `#/size` is the second of five nav items, and it used to render "Pick a pool
  * first on the Find Pool screen." — an empty state on a screen the user had just
- * asked for, while `#/curve` and `#/rolling` opened real numbers from the same
+ * asked for, while `#/stability` and `#/rolling` opened real numbers from the same
  * click. `catalogue-lookup.test.ts` proves the fallback is *chosen*; this file
  * proves the screen renders a form from it.
  *

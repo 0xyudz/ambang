@@ -23,7 +23,7 @@ import type { Summary } from "../../../../core/types/simulate-io.js";
  * close is inside the bounds. On Orca at 30 days it runs 44.5 -> 79.0 and holds from
  * ±35% outward.
  *
- * The cause is documented in `range-curve.ts`: of the four fee factors only
+ * The cause is documented in `daily-fee.ts`: of the four fee factors only
  * `fractionInRange` responds to width, and it can only rise. So the score cannot rank
  * two ranges the way a reader assumes — it is partly a description of width.
  *

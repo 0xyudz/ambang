@@ -42,7 +42,7 @@ The seven routes, and what each must show:
 | `#/pools` | Three pools, each with a history length and a fee-tier provenance |
 | `#/size` | Live absolute bounds around the entry price |
 | `#/result` | Verdict, figures with their assumptions, receipt |
-| `#/curve` | Two curves, with and without costs |
+| `#/stability` | The grid, every cell numbered, the narrowest surviving width in the headline |
 | `#/rolling` | A histogram over the entry dates |
 | `#/methodology` | Formulas, assumptions, refusals, scanned counts |
 | `#/judge-lab` | Six rows, all green after one click |
@@ -157,9 +157,13 @@ script prints the command that fixes it and exits `2` rather than throwing.
 The seven files it writes are the ones `README.md` embeds — the names must stay:
 
 ```
-01-pools.png  02-configurator.png  03-result.png  04-curve.png
+01-pools.png  02-configurator.png  03-result.png  04-stability.png
 05-rolling.png  06-methodology.png  07-judge-lab.png
 ```
+
+The stability capture waits on `svg.heatmap` rather than a timeout, because the grid is
+computed row by row in the browser: photographing it early captures the progress line, and a
+screenshot of a loading state in a README is a screenshot of nothing.
 
 Then confirm the judge lab row is green in the captured image. A screenshot of a red judge lab
 is worse than no screenshot.
@@ -209,9 +213,9 @@ address bar is part of the evidence.
 
 | Beat | Length | Content |
 |---|---|---|
-| The problem | 20s | APR is a past number on someone else's range |
+| The problem | 20s | APR is a past number on someone else's range, over a period they picked |
 | The tool | 90s | Pick a pool → set a width → read the bounds → run it → read the card |
-| The insight | 40s | The dual curve, and the plateau the data actually shows |
+| The insight | 40s | The stability grid: two of six pools have no width that survives every period, and the curve screen could never say that |
 | The proof | 40s | The judge lab, then the verifier on a terminal |
 | Close | 10s | The one-liner and the repo link |
 

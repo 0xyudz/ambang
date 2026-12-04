@@ -10,7 +10,7 @@ import type { SimParams } from "../../../../core/types/sim-params.js";
 /**
  * The link reader three screens share.
  *
- * `#/result`, `#/curve` and `#/rolling` all ask the same engine the same question
+ * `#/result`, `#/stability` and `#/rolling` all ask the same engine the same question
  * with the same seven parameters, so all three carry the same keys in the same
  * units. Three parsers would be three opinions about what is legal, and the
  * difference would surface only on a hand-edited link. These tests pin the one
@@ -99,14 +99,14 @@ describe("a query that names a position", () => {
 
 describe("positionHref", () => {
   it("prefixes the result query with the route it was asked for", () => {
-    expect(positionHref("curve", REQUEST)).toBe(`#/curve?${resultQuery(REQUEST)}`);
+    expect(positionHref("stability", REQUEST)).toBe(`#/stability?${resultQuery(REQUEST)}`);
     expect(positionHref("rolling", REQUEST)).toBe(`#/rolling?${resultQuery(REQUEST)}`);
   });
 
   it("produces a link the shared reader can read back", () => {
     // The writer and the reader have to agree; a rename on one side would produce a
     // page that says the parameter is missing.
-    const href = positionHref("curve", REQUEST);
+    const href = positionHref("stability", REQUEST);
     const parsed = parsePositionQuery(href.slice(href.indexOf("?") + 1));
 
     expect(parsed.ok).toBe(true);

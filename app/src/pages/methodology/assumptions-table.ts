@@ -136,7 +136,7 @@ function entryAssumption(): Assumption {
     id: "entry-centred",
     assumption: "The range is centred on the entry price, not on today's price.",
     why:
-      "The question is whether a range is right given that you enter here, and a range " +
+      "The question is about the position you would actually have entered, and a range " +
       "that does not contain its own entry cannot answer it.",
     consequence:
       "A range can be in profit while the price now sits outside it. Every screen shows " +

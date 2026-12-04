@@ -25,7 +25,7 @@ import type { SnapshotRef } from "../position/catalogue-lookup.js";
  *
  * The nav links to `#/result` with nothing after it. This page used to answer "This
  * link does not name a pool and a snapshot date" — a sentence about a link nobody
- * wrote, on a screen reached by clicking a menu item — while `#/curve` and
+ * wrote, on a screen reached by clicking a menu item — while `#/stability` and
  * `#/rolling` rendered real numbers from the same click. `parsePositionQuery`
  * distinguishes "names no position" from "names something unusable", and only the
  * second is a refusal.

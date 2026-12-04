@@ -12,7 +12,7 @@ const NAV = [
   { href: "#/pools", label: "Find Pool" },
   { href: "#/size", label: "Size" },
   { href: "#/result", label: "Result" },
-  { href: "#/curve", label: "Curve" },
+  { href: "#/stability", label: "Stability" },
   { href: "#/rolling", label: "Rolling" },
 ] as const;
 

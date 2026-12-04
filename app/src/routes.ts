@@ -26,7 +26,7 @@ export type Route =
   | { readonly name: "pools" }
   | { readonly name: "size"; readonly pool: string | null }
   | { readonly name: "result"; readonly query: string }
-  | { readonly name: "curve"; readonly query: string }
+  | { readonly name: "stability"; readonly query: string }
   | { readonly name: "rolling"; readonly query: string }
   | { readonly name: "methodology" }
   | { readonly name: "judge-lab" };
@@ -35,7 +35,7 @@ const ROUTE_NAMES = [
   "pools",
   "size",
   "result",
-  "curve",
+  "stability",
   "rolling",
   "methodology",
   "judge-lab",
@@ -50,9 +50,9 @@ type RouteName = (typeof ROUTE_NAMES)[number];
  * a branch in `App.tsx` — not editing a chain of comparisons that a reader has to
  * check one by one.
  */
-const QUERY_ROUTES: ReadonlySet<RouteName> = new Set(["result", "curve", "rolling"]);
+const QUERY_ROUTES: ReadonlySet<RouteName> = new Set(["result", "stability", "rolling"]);
 
-function isQueryRoute(name: RouteName): name is "result" | "curve" | "rolling" {
+function isQueryRoute(name: RouteName): name is "result" | "stability" | "rolling" {
   return QUERY_ROUTES.has(name);
 }
 

@@ -69,7 +69,12 @@ async function loadTargets(): Promise<JudgeTargetsLoad> {
     const snapshot = await loadSnapshot(entry.pool, entry.date);
     const params = defaultPosition(snapshot);
     if (params === null) {
-      skipped.push(`${snapshot.pool.name} (${entry.pool.slice(0, 8)}…) has no known fee tier.`);
+      // The date is part of the sentence because a pool can be committed on more than
+      // one day: without it, two PancakeSwap snapshots produce the same sentence twice
+      // and the reader cannot tell whether one pool was skipped or two.
+      skipped.push(
+        `${snapshot.pool.name} (${entry.pool.slice(0, 8)}…) on ${entry.date} has no known fee tier.`,
+      );
       continue;
     }
     targets.push({ snapshot, params });

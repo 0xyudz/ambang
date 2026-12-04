@@ -8,7 +8,7 @@
  * its maximum sits at the widest width. On Orca at 30 days it runs 44.5 -> 99.0; on
  * PancakeSwap at 90 days, 89.9 -> 97.0.
  *
- * The cause is the same one `core/engine/curve/range-curve.ts` documents: of the four
+ * The cause is the same one `core/engine/fees/daily-fee.ts` documents: of the four
  * fee factors only `fractionInRange` responds to width, and it can only rise. So the
  * score cannot rank two ranges the way a reader assumes it does — a wider range
  * scores better, always, and the number is therefore partly a description of width.

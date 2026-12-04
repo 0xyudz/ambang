@@ -6,7 +6,7 @@
  * costs are, so turning it off is an informed choice rather than a way to make
  * the number look better.
  *
- * The dual-curve comparison on the result screen depends on users knowing this
+ * The costs toggle on the result screen depends on users knowing this
  * toggle exists, which is why it is here and not buried in a settings panel.
  */
 export function CostToggle({

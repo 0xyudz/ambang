@@ -8,7 +8,7 @@
  * pair) — and each was correct about its own screen. The bug they produced was
  * invisible from inside any one of them: the nav's bare `#/size` and `#/result`
  * reached the configurator with no pool and the result page with no pair, and both
- * screens rendered an empty state while `#/curve` and `#/rolling`, opened by the
+ * screens rendered an empty state while `#/stability` and `#/rolling`, opened by the
  * same click, rendered real numbers. Three loaders meant three answers to "which
  * file am I looking at", and only two of the three had a fallback.
  *

@@ -31,6 +31,12 @@
   },
   "curve": { "minWidthPct": 1, "maxWidthPct": 100, "stepPct": 1, "plateauTolerance": 0.01 },
   "rolling": { "horizonDays": 30, "minEntryDates": 10 },
+  "stability": {
+    "widthsPct": [1, 2, 3, 5, 7, 10, 15, 20, 30, 50, 99],
+    "windowDays": [7, 14, 30, 60, 120],
+    "minWindowsPerCell": 10,
+    "survivalTarget": 0.8
+  },
   "tvlBand": { "lowFactor": 0.5, "highFactor": 2 },
   "poolTypeByDex": {
     "clmm": [

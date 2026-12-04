@@ -334,10 +334,10 @@ describe("the receipt footer", () => {
 });
 
 describe("the links out of the card", () => {
-  it("offers the curve, the rolling screen and the methodology page", () => {
+  it("offers the stability screen, the rolling screen and the methodology page", () => {
     const html = render();
 
-    expect(html).toContain('href="#/curve?');
+    expect(html).toContain('href="#/stability?');
     expect(html).toContain('href="#/rolling?');
     expect(html).toContain('href="#/methodology"');
   });
@@ -375,7 +375,7 @@ describe("the links out of the card", () => {
       />,
     );
 
-    expect(html).toContain('href="#/curve?');
+    expect(html).toContain('href="#/stability?');
     expect(html).toContain("Where to go next");
   });
 });

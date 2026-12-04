@@ -109,11 +109,26 @@ describe("the running state", () => {
 describe("the skipped snapshots", () => {
   it("says which files were dropped and why, rather than quietly checking fewer", () => {
     const html = render(null, {
-      skipped: ["USDT / USDC (4sC7TFs m…) has no known fee tier."],
+      skipped: ["USDT / USDC (4sC7TFs m…) on 2026-12-02 has no known fee tier."],
     });
 
     expect(text(html)).toContain("USDT / USDC");
     expect(text(html)).toContain("has no known fee tier");
+  });
+
+  it("names the date, so two snapshots of one pool are two distinguishable sentences", () => {
+    // PancakeSwap has no configured tier, and it is committed on two dates. Without
+    // the date the panel prints the same sentence twice and the reader cannot tell
+    // whether one file was skipped or two.
+    const html = render(null, {
+      skipped: [
+        "USDT / USDC (4sC7TFs m…) on 2026-12-02 has no known fee tier.",
+        "USDT / USDC (4sC7TFs m…) on 2026-12-04 has no known fee tier.",
+      ],
+    });
+
+    expect(text(html)).toContain("2026-12-02");
+    expect(text(html)).toContain("2026-12-04");
   });
 
   it("renders nothing when every snapshot was usable", () => {

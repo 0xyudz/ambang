@@ -39,8 +39,15 @@ export function MethodComputes() {
       </p>
       <p>
         The range is centred on the <strong>entry price</strong> — the first close of the
-        window, not today's price — because the question is whether a range is right given
-        that you enter here.
+        window, not today's price — because the question is about the position you would
+        actually have entered, not one centred on a price you never paid.
+      </p>
+      <p>
+        One simulation is one window, and one window is the thing the stability grid exists
+        to distrust. So the same function is re-run from <strong>every starting point the
+        snapshot holds</strong>, at five period lengths, and the grid reports the share of
+        starts that ended ahead after costs. That is the product's central claim; the rest
+        of this page is how each of its terms is computed.
       </p>
       <ul className="method__formulas">
         {items.map((item) => (

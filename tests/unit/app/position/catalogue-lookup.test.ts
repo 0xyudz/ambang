@@ -17,7 +17,7 @@ import type { SnapshotIndexEntry } from "../../../../core/types/snapshot.js";
  *
  * A user opened `#/size` and `#/result` from the main navigation and both screens
  * rendered an empty state: "Pick a pool first on the Find Pool screen." and "This
- * link does not name a pool and a snapshot date." Meanwhile `#/curve` and
+ * link does not name a pool and a snapshot date." Meanwhile `#/stability` and
  * `#/rolling`, clicked from the same nav, rendered real numbers — because those two
  * pages had a fallback for a bare href and the other two did not.
  *

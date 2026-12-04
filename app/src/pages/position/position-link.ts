@@ -3,7 +3,7 @@
  *
  * ## Why three screens share one reader
  *
- * `#/result`, `#/curve` and `#/rolling` all ask the same engine about the same
+ * `#/result`, `#/stability` and `#/rolling` all ask the same engine about the same
  * seven parameters, so all three carry the same query keys in the same units. Three
  * parsers would be three opinions about what is legal, and they would drift: one
  * screen would accept a fee tier another refused, and the difference would show up
@@ -13,13 +13,13 @@
  *
  * ## Why a bare route is not a bad link
  *
- * The nav links to `#/curve` and `#/rolling` with nothing after them, and that is a
+ * The nav links to `#/stability` and `#/rolling` with nothing after them, and that is a
  * legitimate entry point: a reader who wants to see the shape before choosing a
  * position. A blank query means "the newest snapshot, at the product's default
  * position", which is what the configurator would have offered. Only a link that
  * *names* something unusable is refused, and `parseResultQuery` is what decides
  * that — including the case of a link that names a pool but no date, which it
- * refuses because the curve would then have to guess which snapshot was meant.
+ * refuses because the grid would then have to guess which snapshot was meant.
  */
 import { parseResultQuery, resultQuery } from "../result/result-params.js";
 import type { SimulationRequest } from "../result/result-params.js";
@@ -62,7 +62,7 @@ export function requestRef(request: SimulationRequest | null): SnapshotRef | nul
  * parameter because the three screens differ only in their prefix.
  */
 export function positionHref(
-  route: "curve" | "rolling",
+  route: "stability" | "rolling",
   request: {
     readonly pool: string;
     readonly date: string;
