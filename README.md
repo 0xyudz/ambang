@@ -229,9 +229,34 @@ contract holds.
 |---|---|
 | Resolution gap | Does the answer change at hourly resolution? |
 | Venue comparison | What does the *same* position do on the other pools for this pair? |
+| Exit dependency | If I wanted out, how much of the exit runs through this one pool? |
 | Score audit | What is the score made of, and which parts are the same number twice? |
-| Fee audit | Was the fee estimate right, against a recorded trade tape? |
 | Trading hours | When does this pool trade, and does the daily model's even-spread assumption hold? |
+| Fee audit | Was the fee estimate right, against a recorded trade tape? |
+
+The exit panel is the one risk a price series cannot contain. Every other figure on the
+card is computed from this pool's own candles, so a pool holding most of a token's stable
+exit looks exactly like one holding almost none. It is arithmetic on recorded reserves:
+this pool's `reserve_in_usd` over the reserves of every pool pairing the same token against
+a configured stablecoin mint. Measured on the committed scans, the spread is wide enough to
+change a decision:
+
+| Token | Share of stable exit in this pool | HHI | Effective venues | Stable routes |
+|---|---|---|---|---|
+| SKHY | **87.216%** | 0.7665 | 1.3046 | 8 |
+| MU | 71.307% | 0.5501 | 1.8180 | 12 |
+| SPCX | 57.921% | 0.4087 | 2.4467 | 9 |
+| SOL (Orca) | 35.855% | 0.2110 | 4.7456 | 11 |
+| SOL (Raydium) | 11.366% | 0.2110 | 4.7456 | 11 |
+
+Three rules make it checkable rather than merely suggestive. Routes are classified by
+**base58 mint address, never by symbol** — two tokens can share a ticker, and a symbol match
+would silently attribute another asset's depth to this one. The share is always an **upper
+bound**: the token-to-pools endpoint pages 20 rows with no last-page signal, so every scan
+committed here is `truncated: true`, the flag travels with the data, and every sentence says
+"At most". And there is **no price impact, no stress scenario and no depth model**, because
+the pool resource returns one current reserve and no tick-level liquidity — any impact figure
+would be a model output wearing a measurement's clothes.
 
 Two of these panels report a **refusal** rather than a number. The tokenized-stock lane
 was scoped to show an open-gap distribution and a premium against the underlying. Neither

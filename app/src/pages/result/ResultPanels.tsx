@@ -1,21 +1,24 @@
 /**
- * The four qualification panels, in the order a reader needs them.
+ * The qualification panels, in the order a reader needs them.
  *
  * ## Why these are separate from the card
  *
  * Each panel exists to qualify a figure the card has already shown, and the order
  * between them is an argument: resolution qualifies the window, venues inherit that
- * caveat, the score audit qualifies the breakdown, and the fee audit asks whether the
- * fee estimate was right. Keeping that argument in one component means the card itself
- * reads as verdict → figures → qualifications → links → receipt, and the reasons each
- * panel sits where it does live beside the panel rather than buried in a long render.
+ * caveat, exit dependency covers the risk the series cannot contain, the score audit
+ * qualifies the breakdown, trading hours exposes the fee model's assumption, and the
+ * fee audit asks whether the fee estimate was right. Keeping that argument in one
+ * component means the card itself reads as verdict → figures → qualifications →
+ * links → receipt, and the reasons each panel sits where it does live beside the
+ * panel rather than buried in a long render.
  *
  * ## Why the order is not configurable
  *
  * Every step of the order is a claim: the score audit goes *below* the bars so each
- * claim points at something visible above it, and the venue panel goes *after* the
+ * claim points at something visible above it, the venue panel goes *after* the
  * resolution panel so the reader meets the rows already knowing how much resolution
- * moves the numbers. A caller that could reorder them could break those claims without
+ * moves the numbers, and the exit panel goes *after* the venue rows because it
+ * qualifies them. A caller that could reorder them could break those claims without
  * touching a comment, so the order is fixed here and nowhere else.
  */
 import { DiagnosisPanel } from "./DiagnosisPanel.js";

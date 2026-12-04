@@ -388,6 +388,59 @@ range look safer than it is. The return type carries the failure count so it can
 forgotten. Caller mistakes (an entry date with no full window) throw before any simulation runs,
 because a count of "40 failures" would look like a market result instead of a programming error.
 
+### 3.11 Exit dependency
+
+Every other figure in this document is computed from one pool's price series. That series
+cannot contain the one risk a reader most needs before entering: whether they can leave. A
+pool holding most of a token's stable exit looks, from its own candles, exactly like one
+holding almost none.
+
+The measurement is arithmetic on recorded reserves:
+
+```
+sharePct = thisPoolReserveUsd / Σ reserveUsd over stable routes   × 100
+```
+
+A **stable route** is a pool that pairs this token against a mint listed in
+`config.exitDependency.stableMints`, which is keyed by base58 mint and not by symbol. Symbol
+matching is refused: two tokens can share a ticker, and a symbol match would silently
+attribute another asset's depth to this one. The counterparty mint is derived from which side
+of the pair this token is on, so a `USDC / TOKEN` pool and a `TOKEN / USDC` pool are the same
+route.
+
+Two further rules:
+
+- **This pool's reserve is only counted when it is itself a stable route.** A position in
+  `TOKEN / SOL` is not on the token's stable exit path, so dividing its reserve by the stable
+  total would compare a pool against a set it does not belong to. That case is
+  `this-pool-not-stable` — a measured fact — which is a different sentence from
+  `this-pool-not-scanned`, an absence of evidence. Reporting the second as the first would
+  turn a page-limit artefact into a finding about the pool.
+- **The share is always an upper bound.** `/networks/{network}/tokens/{address}/pools` pages
+  20 rows with no last-page signal, so the scan stops at a page limit and may have missed
+  routes. Every scan committed here is `truncated: true`, the flag travels with the data, and
+  every sentence on screen says "At most". A missing route can only make the denominator
+  smaller, so the true share is lower — never higher.
+
+Concentration is reported beside the share as a Herfindahl index over the stable routes'
+shares, and as `1 / HHI` effective venues. The two answer different questions: the share is
+"how much runs through your pool", the index is "how many real alternatives exist". A pool
+holding 30% of a two-venue market is not the same position as one holding 30% of a five-venue
+market, and only the index says so.
+
+Measured on the committed scans:
+
+| Token | Pool | Share | HHI | Effective venues | Stable routes | Excluded |
+|---|---|---|---|---|---|---|
+| SKHY | `DPAU7w…` | 87.216% | 0.7665 | 1.3046 | 8 | 72 |
+| MU | `13MEx6…` | 71.307% | 0.5501 | 1.8180 | 12 | 68 |
+| SPCX | `FjuBy7…` | 57.921% | 0.4087 | 2.4467 | 9 | 71 |
+| SOL | `Czfq3x…` (Orca) | 35.855% | 0.2110 | 4.7456 | 11 | 69 |
+| SOL | `3ucNos…` (Raydium) | 11.366% | 0.2110 | 4.7456 | 11 | 69 |
+
+The ordering is the opposite of the stability profile's, which is the point: the pool that
+survives every period most easily is not the one that is easiest to leave.
+
 ---
 
 ## 4. The assumption table
