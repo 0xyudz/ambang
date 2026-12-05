@@ -5,7 +5,7 @@
  * ## The question
  *
  * A tokenized stock does not trade as one token. Micron's tokenized form exists as
- * eleven separate wrappers across seven issuers, and the tracked pool holds exactly
+ * eleven separate wrappers across ten issuers, and the tracked pool holds exactly
  * one of them. Each wrapper is priced by its own market. So "what is this position
  * worth" has a denominator the price series cannot supply, and a range drawn around
  * one wrapper's price is not a range around the asset.
@@ -72,8 +72,8 @@ export type WrapperQuote = {
  * Why a basis could not be stated.
  *
  * Each is a different sentence and none is a zero. `no-sibling-wrapper` is the
- * ordinary case for a Solana pair: SOL has no second wrapper, so there is nothing to
- * compare and the panel says so instead of implying the basis is zero.
+ * ordinary case for a pair whose token is issued once on this network, so there is
+ * nothing to compare and the panel says so instead of implying the basis is zero.
  *
  * `this-pool-not-counted` is the interesting one: the reader's own wrapper exists in
  * the catalogue but its market was too thin to price, so a spread computed from the

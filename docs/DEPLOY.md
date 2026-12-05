@@ -154,17 +154,23 @@ dependency — it is resolved at runtime from the npx cache, because nothing in 
 a 300 MB browser and a judge's `npm install` should not download one. If it is missing, the
 script prints the command that fixes it and exits `2` rather than throwing.
 
-The seven files it writes are the ones `README.md` embeds — the names must stay:
+The eight files it writes are the ones `README.md` embeds — the names must stay:
 
 ```
 01-pools.png  02-configurator.png  03-result.png  04-stability.png
-05-rolling.png  06-methodology.png  07-judge-lab.png
+05-rolling.png  06-methodology.png  07-judge-lab.png  08-wrapper-basis.png
 ```
 
 The stability capture waits on `svg.profile` and a printed `.profile__value` rather than a
 timeout, because the grid is computed row by row in the browser: photographing it early captures
 the progress line, and a screenshot of a loading state in a README is a screenshot of nothing.
 Waiting for one printed share means the capture is of a drawn line rather than an empty frame.
+
+The wrapper-basis capture uses a **different pool** — Micron, not the SOL/USDC pair the other
+seven use. SOL has no wrapper market, so its card correctly renders that panel as "not
+measured"; a judge looking only at `03-result.png` would conclude the feature does not exist.
+The eighth capture waits on `.basis-panel__row` for the same reason as the stability wait: the
+panel heading renders in every state, including the one where the scan has not arrived.
 
 Then confirm the judge lab row is green in the captured image. A screenshot of a red judge lab
 is worse than no screenshot.

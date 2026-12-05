@@ -40,7 +40,7 @@ export function BasisPanelView({ panel }: { readonly panel: BasisPanel }) {
       <h2 className="basis-panel__heading" id="basis-panel-heading">
         {panel.heading}
       </h2>
-      <p className="basis-panel__lede">{panel.lede}</p>
+      {panel.lede === null ? null : <p className="basis-panel__lede">{panel.lede}</p>}
 
       <div className="basis-panel__lines" aria-label="Wrapper basis">
         {panel.lines.map((line) => (
@@ -52,7 +52,9 @@ export function BasisPanelView({ panel }: { readonly panel: BasisPanel }) {
 
       {panel.rows.length > 0 ? <BasisTable panel={panel} /> : null}
 
-      <p className="basis-panel__disclosure">{panel.disclosure}</p>
+      {panel.disclosure === null ? null : (
+        <p className="basis-panel__disclosure">{panel.disclosure}</p>
+      )}
     </section>
   );
 }

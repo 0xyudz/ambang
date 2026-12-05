@@ -18,9 +18,9 @@ import type { RawWrapperQuote } from "../../../../core/engine/basis/wrapper-quot
  * wrapper really is the cheapest — which is why it must not be confused with the `null`
  * that means "could not be stated".
  *
- * The measured data behind these cases: one tracked wrapper reported `vol=$0`, and the
- * floor that removes it also removes rows at `$821`, `$10,359`, `$19,666`, `$56,497` and
- * `$63,657`.
+ * The measured data behind these cases: four wrappers across the three committed scans
+ * published a price with `vol=$0`, and the floor that removes them also removes six rows
+ * between `$24` and `$63,633`.
  */
 
 const FLOOR = 100_000;
@@ -32,8 +32,9 @@ function quote(overrides: Partial<RawWrapperQuote> = {}): RawWrapperQuote {
     name: "Micron Technology (Backpack Securities)",
     issuerId: "backpack-securities-ecosystem",
     issuerName: "Backpack Securities",
-    priceUsd: 721.54,
-    volumeUsd: 8_307_864,
+    // The recorded Backpack price and volume for Micron.
+    priceUsd: 716.27,
+    volumeUsd: 8_065_956,
     mint: "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1",
     ...overrides,
   };
@@ -51,13 +52,14 @@ describe("isCounted", () => {
   });
 
   it("excludes a wrapper that traded less than the floor", () => {
-    expect(isCounted(quote({ volumeUsd: 63_657 }), FLOOR)).toBe(false);
+    // The recorded xStock volume for Micron, which is the largest below-floor row.
+    expect(isCounted(quote({ volumeUsd: 63_633 }), FLOOR)).toBe(false);
   });
 
   it("excludes a wrapper with zero volume even though it carries a price", () => {
-    // `micron-technology-astock` published $710.11 with vol=$0. That is the last value
+    // `micron-technology-astock` published $710.10 with vol=$0. That is the last value
     // someone left behind, not a market.
-    expect(isCounted(quote({ priceUsd: 710.11, volumeUsd: 0 }), FLOOR)).toBe(false);
+    expect(isCounted(quote({ priceUsd: 710.1, volumeUsd: 0 }), FLOOR)).toBe(false);
   });
 
   it("excludes a wrapper the API published no price for", () => {
@@ -80,10 +82,11 @@ describe("isCounted", () => {
 
 describe("sortQuotes", () => {
   it("orders cheapest first", () => {
+    // Three recorded Micron prices, out of order.
     const sorted = sortQuotes([
-      quote({ coinId: "b", priceUsd: 720.81 }),
-      quote({ coinId: "a", priceUsd: 714.08 }),
-      quote({ coinId: "c", priceUsd: 721.69 }),
+      quote({ coinId: "b", priceUsd: 717.93 }),
+      quote({ coinId: "a", priceUsd: 715.21 }),
+      quote({ coinId: "c", priceUsd: 718.36 }),
     ]);
 
     expect(sorted.map((entry) => entry.coinId)).toEqual(["a", "b", "c"]);
@@ -94,7 +97,7 @@ describe("sortQuotes", () => {
     // informative rows where the reader looks first.
     const sorted = sortQuotes([
       quote({ coinId: "unpriced", priceUsd: null }),
-      quote({ coinId: "priced", priceUsd: 721.54 }),
+      quote({ coinId: "priced", priceUsd: 716.27 }),
     ]);
 
     expect(sorted.map((entry) => entry.coinId)).toEqual(["priced", "unpriced"]);
@@ -124,16 +127,16 @@ describe("spreadPctOf", () => {
   });
 
   it("returns zero when this wrapper is the cheapest, because that is a measurement", () => {
-    expect(spreadPctOf(714.08, 714.08)).toBe(0);
+    expect(spreadPctOf(715.21, 715.21)).toBe(0);
   });
 
   it("returns null when either price is missing, never zero", () => {
-    expect(spreadPctOf(null, 714.08)).toBeNull();
-    expect(spreadPctOf(721.54, null)).toBeNull();
+    expect(spreadPctOf(null, 715.21)).toBeNull();
+    expect(spreadPctOf(716.27, null)).toBeNull();
   });
 
   it("returns null when the denominator is not positive", () => {
-    expect(spreadPctOf(721.54, 0)).toBeNull();
+    expect(spreadPctOf(716.27, 0)).toBeNull();
   });
 });
 

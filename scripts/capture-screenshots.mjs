@@ -1,5 +1,5 @@
 /**
- * Captures the seven README screenshots from a running instance of the app.
+ * Captures the eight README screenshots from a running instance of the app.
  *
  * ```
  * node scripts/capture-screenshots.mjs http://localhost:4173 docs/screenshots
@@ -41,6 +41,18 @@ const OUT = process.argv[3] ?? "docs/screenshots";
 const POOL = "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv";
 const DATE = "2026-12-02";
 const QUERY = `pool=${POOL}&date=${DATE}&size=1000&width=10&lookback=90&fee=0.003&costs=1`;
+
+/**
+ * A tokenized-equity pool, for the wrapper-basis capture.
+ *
+ * The main screenshots use a SOL/USDC pool, and SOL has no wrapper market — so that
+ * result card legitimately renders the basis panel as "not measured". A judge looking at
+ * it would conclude the feature does not exist. This pool is one of the three with a
+ * recorded wrapper scan, so its card shows the measured spread and the table.
+ */
+const STOCK_POOL = "13MEx6gjRadJNUdmToaGSzgeWHLH7FzScUQS9Mc5nYF5";
+const STOCK_DATE = "2026-12-04";
+const STOCK_QUERY = `pool=${STOCK_POOL}&date=${STOCK_DATE}&size=1000&width=10&lookback=90&fee=0.003&costs=1`;
 
 const VIEWPORT = { width: 1280, height: 1000 };
 const SCALE = 2;
@@ -112,6 +124,19 @@ async function waitForProfile(page) {
   await page.locator(".profile__value").first().waitFor({ state: "visible", timeout: 30_000 });
 }
 
+/**
+ * The wrapper-basis panel resolves through two fetches — the catalogue, then the scan — so
+ * the capture waits for a table row rather than for the panel.
+ *
+ * Waiting on the panel's heading would photograph the loading sentence: the heading renders
+ * in every state, including the one where the scan has not arrived. A row only exists once
+ * the scan is parsed and the engine has produced the set, so its presence is the signal that
+ * the capture is of a measured panel.
+ */
+async function waitForBasis(page) {
+  await page.locator(".basis-panel__row").first().waitFor({ state: "visible", timeout: 30_000 });
+}
+
 const playwright = await resolvePlaywright();
 if (playwright === null) {
   console.error(
@@ -134,6 +159,7 @@ await shot(page, `#/stability?${QUERY}`, "04-stability.png", () => waitForProfil
 await shot(page, `#/rolling?${QUERY}`, "05-rolling.png");
 await shot(page, "#/methodology", "06-methodology.png");
 await shot(page, "#/judge-lab", "07-judge-lab.png", () => runJudgeLab(page));
+await shot(page, `#/result?${STOCK_QUERY}`, "08-wrapper-basis.png", () => waitForBasis(page));
 
 await browser.close();
-console.log(`\n7 screenshots written to ${OUT} from ${BASE}`);
+console.log(`\n8 screenshots written to ${OUT} from ${BASE}`);

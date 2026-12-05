@@ -50,7 +50,15 @@ export type BasisRow = {
 
 export type BasisPanel = {
   readonly heading: string;
-  readonly lede: string;
+  /**
+   * The framing, or `null` when there is nothing to frame.
+   *
+   * The lede says "this pool holds one of them", which is a claim about the pool. It is
+   * only true once the scan has established that the pool's token resolved to a tokenized
+   * asset, so a state that has not established it renders no lede rather than a lede the
+   * reader would take as fact.
+   */
+  readonly lede: string | null;
   readonly lines: readonly {
     readonly key: string;
     readonly text: string;
@@ -58,7 +66,14 @@ export type BasisPanel = {
   }[];
   readonly rows: readonly BasisRow[];
   readonly rowsCaption: string;
-  readonly disclosure: string;
+  /**
+   * The disclosure, or `null` when no figure is on screen.
+   *
+   * It opens "Both prices are the aggregated onchain tokenized market", which describes
+   * two numbers. Printing it under a state that measured nothing would put a sentence
+   * about prices under no prices.
+   */
+  readonly disclosure: string | null;
 };
 
 export function basisPanel(state: WrapperBasisState): BasisPanel {
@@ -72,24 +87,42 @@ export function basisPanel(state: WrapperBasisState): BasisPanel {
 function measured(reading: WrapperBasis): BasisPanel {
   return {
     heading: BASIS_HEADING,
-    lede: BASIS_LEDE,
-    lines: [
-      {
-        key: "basis-verdict",
-        text: basisVerdict(reading),
-        kind: reading.unavailable === null ? "finding" : "unavailable",
-      },
-      {
-        key: "basis-range",
-        text: basisRangeLine(reading),
-        kind: reading.countedCount >= 2 ? "finding" : "unavailable",
-      },
-      { key: "basis-coverage", text: basisCoverageLine(reading), kind: "finding" },
-    ],
+    // The lede asserts "this pool holds one of them". That is a fact only once the
+    // pool's token resolved to a tokenized asset, so the reason that says it did not
+    // suppresses the framing instead of printing a claim the reading contradicts.
+    lede: reading.unavailable === "not-a-tokenized-asset" ? null : BASIS_LEDE,
+    lines: linesFor(reading),
     rows: reading.quotes.map((quote) => row(quote, reading)),
     rowsCaption: "Wrappers of the same asset, cheapest first",
-    disclosure: BASIS_DISCLOSURE,
+    // The disclosure opens "Both prices are the aggregated onchain tokenized market",
+    // so it needs prices on screen. With none, it would describe numbers that are not
+    // there — the same failure as printing a figure with no rows behind it.
+    disclosure: reading.quotes.length > 0 ? BASIS_DISCLOSURE : null,
   };
+}
+
+/**
+ * The measured state's three sentences.
+ *
+ * The coverage line is dropped when the scan returned no wrappers at all, because
+ * "0 of 0 wrappers cleared the floor; every wrapper is counted" is arithmetically true
+ * and completely misleading: there is no wrapper set to describe. The verdict and the
+ * range line already say what happened.
+ */
+function linesFor(reading: WrapperBasis): BasisPanel["lines"] {
+  const verdict = {
+    key: "basis-verdict",
+    text: basisVerdict(reading),
+    kind: reading.unavailable === null ? ("finding" as const) : ("unavailable" as const),
+  };
+  const range = {
+    key: "basis-range",
+    text: basisRangeLine(reading),
+    kind: reading.countedCount >= 2 ? ("finding" as const) : ("unavailable" as const),
+  };
+  if (reading.quotes.length === 0) return [verdict, range];
+
+  return [verdict, range, { key: "basis-coverage", text: basisCoverageLine(reading), kind: "finding" }];
 }
 
 function row(quote: WrapperQuote, reading: WrapperBasis): BasisRow {
@@ -130,9 +163,11 @@ function notRecorded(): BasisPanel {
     {
       key: "basis-absent",
       text:
-        "No wrapper scan was recorded for this pool's asset, so whether its price is the " +
-        "asset's price or one wrapper's price was not measured. Run `npm run basis -- <pool>` " +
-        "to record it.",
+        "No wrapper scan covers this pool. The catalogue holds one scan per tokenized asset, " +
+        "so a pool whose token is not a tokenized stock is expected to have none — and this " +
+        "panel cannot tell that case apart from a scan that has not been recorded yet. Either " +
+        "way, nothing about this pool's unit of account was measured here. Run " +
+        "`npm run basis -- <pool>` to record a scan.",
       kind: "unavailable",
     },
   ]);
@@ -150,14 +185,20 @@ function failed(message: string): BasisPanel {
   ]);
 }
 
-/** The shell every non-measured state shares, so no state can render as blank. */
+/**
+ * The shell every non-measured state shares, so no state can render as blank.
+ *
+ * `lede` and `disclosure` are `null` here on purpose: both describe a set of measured
+ * wrapper prices, and no non-measured state has any. The heading and one sentence are
+ * what a state that measured nothing can honestly print.
+ */
 function shell(lines: BasisPanel["lines"]): BasisPanel {
   return {
     heading: BASIS_HEADING,
-    lede: BASIS_LEDE,
+    lede: null,
     lines,
     rows: [],
     rowsCaption: "",
-    disclosure: BASIS_DISCLOSURE,
+    disclosure: null,
   };
 }

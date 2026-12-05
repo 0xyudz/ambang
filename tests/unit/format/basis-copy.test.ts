@@ -41,8 +41,9 @@ function quote(overrides: Partial<WrapperQuote> = {}): WrapperQuote {
   };
 }
 
-const CHEAPEST = quote({ coinId: "cheapest", symbol: "muc", priceUsd: 714.08, volumeUsd: 8_191_175 });
-const DEAREST = quote({ coinId: "dearest", symbol: "mub", priceUsd: 721.69, volumeUsd: 27_030_547 });
+// The recorded Micron extremes: Ondo cheapest, Robinhood dearest, Backpack in between.
+const CHEAPEST = quote({ coinId: "cheapest", symbol: "muon", priceUsd: 715.21, volumeUsd: 1_665_993 });
+const DEAREST = quote({ coinId: "dearest", symbol: "mu", priceUsd: 718.36, volumeUsd: 3_346_292 });
 const THIS = quote({
   coinId: "micron-technology-backpack-securities",
   symbol: "mu",
@@ -60,7 +61,8 @@ function reading(overrides: Partial<WrapperBasis> = {}): WrapperBasis {
     coinId: "micron-technology-backpack-securities",
     coinSymbol: "mu",
     thisWrapper: THIS,
-    spreadPct: 0.3066,
+    // The published spread: $716.27 against $715.21.
+    spreadPct: 0.1482,
     cheapest: CHEAPEST,
     dearest: DEAREST,
     quotes: [CHEAPEST, THIS, DEAREST],
@@ -77,7 +79,7 @@ describe("basisVerdict", () => {
     const sentence = basisVerdict(reading());
 
     expect(sentence).toContain("At least");
-    expect(sentence).toContain("0.31%");
+    expect(sentence).toContain("0.15%");
   });
 
   it("compares the wrapper against siblings, never against the share price", () => {
@@ -153,10 +155,11 @@ describe("basisRangeLine", () => {
   it("reports the full dispersion across counted wrappers", () => {
     const sentence = basisRangeLine(reading());
 
+    // $715.21 to $718.36 is 0.44% across the three rows in this fixture.
     expect(sentence).toContain("3 priced wrappers");
-    expect(sentence).toContain("1.07%");
-    expect(sentence).toContain("$714.08");
-    expect(sentence).toContain("$721.69");
+    expect(sentence).toContain("0.44%");
+    expect(sentence).toContain("$715.21");
+    expect(sentence).toContain("$718.36");
   });
 
   it("says the range is not reported when fewer than two were priced", () => {

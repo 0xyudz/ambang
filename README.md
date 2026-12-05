@@ -65,6 +65,12 @@ answers could not produce that column.**
 
 ![Judge lab](docs/screenshots/07-judge-lab.png)
 
+**`#/result` on a tokenized equity — the wrapper-basis panel, where a SOL/USDC card legitimately
+says "not measured". Eleven Micron wrappers across ten issuers, seven above the volume floor,
+and the pool's own wrapper 0.15% above the cheapest that traded enough to be priced.**
+
+![Wrapper basis](docs/screenshots/08-wrapper-basis.png)
+
 Three more are in [`docs/screenshots/`](docs/screenshots): the configurator with live absolute
 bounds, the rolling-entry distribution over 187 dates, and the methodology page.
 
@@ -260,27 +266,30 @@ the pool resource returns one current reserve and no tick-level liquidity — an
 would be a model output wearing a measurement's clothes.
 
 The wrapper-basis panel covers the other thing the series cannot show: a tokenized stock is
-not one token. Micron's tokenized form exists as **eleven wrappers across seven issuers**,
+not one token. Micron's tokenized form exists as **eleven wrappers across ten issuers**,
 and the tracked pool holds exactly one of them, priced by its own market. So "the price this
 range was drawn around" has a denominator the candles cannot supply. The panel measures the
 dispersion between wrappers that cleared a `$100,000` 24-hour volume floor:
 
-| Asset | Wrappers | Counted | This pool's wrapper vs cheapest | Full range across counted |
-|---|---|---|---|---|
-| Micron Technology | 11 | 7 | **0.1482%** above | 0.4404% |
-| SpaceX | 14 | 9 | **0.7448%** above | 0.9388% |
-| SK Hynix | 10 | 7 | **1.0419%** above | 1.1798% |
+| Asset | Wrappers | Counted | This pool's wrapper vs cheapest | Full range across counted | Cheapest counted | Dearest counted |
+|---|---|---|---|---|---|---|
+| Micron Technology | 11 | 7 | **0.1482%** above | 0.4404% | `$715.21` (Ondo) | `$718.36` (Robinhood) |
+| SpaceX | 14 | 9 | **0.7448%** above | 0.9388% | `$128.89` (Dinari) | `$130.10` (Robinhood) |
+| SK Hynix | 10 | 7 | **1.0419%** above | 1.1798% | `$130.53` (Coinbase) | `$132.07` (wrapped xStock) |
 
 The floor is not decoration: without it the widest spread the feature could report would be
-set by the least traded row in the table — one wrapper published a price with a 24-hour
-volume of **`$0`**, and five more sat between `$821` and `$63,657`. Three disclosures are
-load-bearing. The figure is a **lower bound** and every sentence says "At least", because
-both bounds (a paged catalogue and a volume floor) can only hide a cheaper wrapper and
-therefore shrink the measured gap. It is **dispersion between wrappers, not a premium over
-the share price**: Coingecko states that RWA values reflect the aggregated onchain tokenized
-market rather than the underlying asset's spot market, so no share price exists in this data
-to compare against. And it is **not executable as an arbitrage**, because the wrappers sit on
-different chains under different issuers.
+set by the least traded row in the table — **four wrappers published a price with a 24-hour
+volume of `$0`**, six more sat between `$24` and `$63,633`, and two published no price at
+all. Those rows also move the answer: the same scans with no floor would report 0.87%, 0.74%
+and 2.15% instead of the recorded 0.15%, 0.74% and 1.04%, because the abandoned rows sit
+*below* the market and would anchor the low price. Three disclosures are load-bearing. The
+figure is a **lower bound** and every sentence says "At least", because both bounds (a paged
+catalogue and a volume floor) can only hide a cheaper wrapper and therefore shrink the
+measured gap. It is **dispersion between wrappers, not a premium over the share price**:
+Coingecko states that RWA values reflect the aggregated onchain tokenized market rather than
+the underlying asset's spot market, so no share price exists in this data to compare
+against. And it is **not executable as an arbitrage**, because the wrappers sit on different
+chains under different issuers.
 
 Two of these panels report a **refusal** rather than a number. The tokenized-stock lane was
 scoped to show an open-gap distribution and a premium against the underlying. The gap is not
@@ -542,7 +551,7 @@ Limits, enforced by ESLint and the arch scan:
 | `npm run check:guards` | The thirteen architecture fences, plus five positive controls |
 | `npm run verify -- <receipt>` | Offline receipt verification (add `--signature <sig>` to read the memo back) |
 | `npm run facts` | Re-scan the repository and regenerate the published counts |
-| `npm run screenshots -- <url>` | Capture the seven README screenshots from a running instance |
+| `npm run screenshots -- <url>` | Capture the eight README screenshots from a running instance |
 | `npm run gates -- --run` | Re-run the five Phase 0 gates against the live API (needs a key; ~55 calls) |
 | `npm run snapshot` | Record a snapshot for every tracked pool (needs an API key) |
 
@@ -630,5 +639,5 @@ Attribution is rendered in the footer of every screen, as the API terms require.
 - [`docs/language.md`](docs/language.md) — why the surface is English and the name is not
 - [`docs/gates.md`](docs/gates.md) — every Phase 0 gate, with live evidence
 - [`docs/RUNBOOK.md`](docs/RUNBOOK.md) — setup, from a clean machine to a passing gate
-- `docs/screenshots/` — the seven captures embedded above
+- `docs/screenshots/` - the eight captures embedded above
 - `docs/session-*.md` — one record per build session, including the defects found

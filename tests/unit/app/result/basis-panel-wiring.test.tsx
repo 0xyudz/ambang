@@ -82,8 +82,9 @@ function quote(overrides: Partial<WrapperQuote> = {}): WrapperQuote {
     name: "Micron Technology (Ondo Tokenized Stock)",
     issuerId: "ondo-tokenized-assets",
     issuerName: "Ondo Tokenized Assets",
+    // The recorded Ondo quote.
     priceUsd: 715.21,
-    volumeUsd: 1_680_648,
+    volumeUsd: 1_665_993,
     mint: null,
     isThisPool: false,
     counted: true,
@@ -107,11 +108,17 @@ const MEASURED: WrapperBasisState = {
       mint: MU_MINT,
       isThisPool: true,
     }),
-    spreadPct: 0.3066,
-    cheapest: quote({ coinId: "cheapest", symbol: "muc", priceUsd: 714.08, volumeUsd: 8_191_175 }),
-    dearest: quote({ coinId: "dearest", symbol: "mub", priceUsd: 717.02, volumeUsd: 27_030_547 }),
+    // The published spread: $716.27 against $715.21.
+    spreadPct: 0.1482,
+    cheapest: quote({ coinId: "cheapest", symbol: "muon", priceUsd: 715.21, volumeUsd: 1_665_993 }),
+    dearest: quote({
+      coinId: "dearest",
+      symbol: "mu",
+      priceUsd: 718.36,
+      volumeUsd: 3_346_292,
+    }),
     quotes: [
-      quote({ coinId: "cheapest", symbol: "muc", priceUsd: 714.08, volumeUsd: 8_191_175 }),
+      quote({ coinId: "cheapest", symbol: "muon", priceUsd: 715.21, volumeUsd: 1_665_993 }),
       quote({
         coinId: "micron-technology-backpack-securities",
         symbol: "mu",
@@ -190,7 +197,7 @@ describe("the wrapper-basis panel is wired into the card", () => {
     const html = render(MEASURED);
 
     expect(html).toContain("Is this pool quoting the asset, or one wrapper of it?");
-    expect(html).toContain("At least 0.31%");
+    expect(html).toContain("At least 0.15%");
   });
 
   it("renders one table row per wrapper", () => {
@@ -211,7 +218,7 @@ describe("the wrapper-basis panel is wired into the card", () => {
   it("prints the prices with their cents, so two wrappers cannot look identical", () => {
     const html = render(MEASURED);
 
-    expect(html).toContain("$714.08");
+    expect(html).toContain("$715.21");
     expect(html).toContain("$716.27");
   });
 
@@ -223,9 +230,19 @@ describe("the wrapper-basis panel is wired into the card", () => {
     const html = render({ status: "not-recorded" });
 
     expect(html).toContain("Is this pool quoting the asset, or one wrapper of it?");
-    expect(html).toContain("No wrapper scan was recorded");
+    expect(html).toContain("No wrapper scan covers this pool");
     // No table, because there is nothing measured to tabulate.
     expect(html).not.toContain("basis-panel__table");
+  });
+
+  it("prints no lede or disclosure when nothing was measured", () => {
+    // Both sentences describe measured wrapper prices — the lede claims the pool holds
+    // one wrapper, the disclosure describes "both prices". Under a state that measured
+    // nothing they would describe numbers that are not on the page.
+    const html = render({ status: "not-recorded" });
+
+    expect(html).not.toContain("basis-panel__lede");
+    expect(html).not.toContain("basis-panel__disclosure");
   });
 
   it("says it is loading rather than showing an empty table", () => {

@@ -446,11 +446,12 @@ survives every period most easily is not the one that is easiest to leave.
 ### 3.12 Wrapper basis
 
 A tokenized stock is not one token. Micron's tokenized form exists as **eleven separate
-wrappers across seven issuers** — Backpack, Ondo, Coinbase, Robinhood, xStocks, bStocks,
-Reality — and each is priced by its own market. The tracked pool holds exactly one of them.
-So "the price this range was drawn around" has a denominator the pool's own candles cannot
-supply: a range drawn around one issuer's unit of account is not a range drawn around the
-asset.
+wrappers across ten issuers** — BTech Holdings (bStocks), Ondo Finance, Reality, Backpack
+Securities, EQX SPC, Coinbase, xStocks, Robinhood Assets (Jersey), Anchored Capital and
+Stove Finance — and each is priced by its own market. The tracked pool holds exactly one of
+them. So "the price this range was drawn around" has a denominator the pool's own candles
+cannot supply: a range drawn around one issuer's unit of account is not a range drawn around
+the asset.
 
 The measurement is one ratio of two published prices:
 
@@ -462,14 +463,17 @@ A wrapper **counts** when the API published a price **and** a 24-hour volume at 
 `config.wrapperBasis.minLiquidityUsd` (`$100,000`). Both conditions are required:
 
 - A wrapper with a price and **zero volume** is not a market, it is the last value someone
-  left behind. One tracked wrapper published `$710.11` with `vol=$0`.
+  left behind. Four wrappers across the three scans published a price with `vol=$0` — for
+  example Micron's aStock at `$710.10`.
 - A wrapper with **no price** is not a zero price. Treating a `null` as `0` would make that
   wrapper the cheapest by an enormous margin and make the spread meaningless, so `null`
   propagates as "not counted".
 
-The floor is not decoration. Without it, the widest spread the feature could report would be
-set by the least traded row in the table: the excluded rows on the three tracked assets sit at
-`$0`, `$821`, `$10,359`, `$19,666`, `$56,497` and `$63,657`.
+The floor is not decoration, and it moves the published number. Across the three scans, four
+rows published a price with `$0` volume, six more sat between `$24` and `$63,633`, and two
+published no price. Without the floor the same scans would report 0.87%, 0.74% and 2.15%;
+with it they report 0.15%, 0.74% and 1.04%. The abandoned rows sit *below* the market, so
+letting them anchor the low price would overstate every spread.
 
 Resolution is three hops, and each is **read from the API** rather than derived from a string:
 
@@ -491,9 +495,9 @@ Measured on the committed scans (`data/basis/`, recorded 2026-12-05):
 
 | Asset | Wrappers | Counted | This pool's wrapper vs cheapest | Full range across counted | Cheapest counted | Dearest counted |
 |---|---|---|---|---|---|---|
-| Micron Technology | 11 | 7 | **0.1482%** | 0.4404% | `$715.21` (Ondo) | `$717.02` (bStocks) |
-| SpaceX | 14 | 9 | **0.7448%** | 0.9388% | `$128.89` | `$130.10` |
-| SK Hynix | 10 | 7 | **1.0419%** | 1.1798% | `$130.53` | `$132.07` |
+| Micron Technology | 11 | 7 | **0.1482%** | 0.4404% | `$715.21` (Ondo) | `$718.36` (Robinhood) |
+| SpaceX | 14 | 9 | **0.7448%** | 0.9388% | `$128.89` (Dinari) | `$130.10` (Robinhood) |
+| SK Hynix | 10 | 7 | **1.0419%** | 1.1798% | `$130.53` (Coinbase) | `$132.07` (wrapped xStock) |
 
 Three disclosures are load-bearing, and each closes a reading a reader would otherwise make:
 
