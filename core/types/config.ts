@@ -140,6 +140,30 @@ export type TvlBandConfig = {
 };
 
 /**
+ * The wrapper-basis scan: how liquid a wrapper must be before it is allowed to
+ * anchor the comparison.
+ *
+ * ## Why a floor exists at all
+ *
+ * One wrapper of the tracked assets reported a zero 24-hour volume, and another
+ * reported an eight-digit one. A price printed by a market nobody traded is not
+ * evidence of what the asset is worth, so a thin wrapper's quote is excluded
+ * rather than averaged in. Without the floor, the widest spread the feature could
+ * report would be produced by the least meaningful row in the table.
+ *
+ * ## Why it is configuration
+ *
+ * The floor is a judgement about market quality, not a fact about the codebase, and
+ * a reader is entitled to see the exact number that decided which venues counted.
+ * It is copied into every recorded scan so an old scan is never re-interpreted
+ * under a new floor.
+ */
+export type WrapperBasisConfig = {
+  /** Minimum 24-hour volume, in USD, for a wrapper's price to be counted. */
+  readonly minLiquidityUsd: number;
+};
+
+/**
  * Which DEX ids are concentrated-liquidity venues and which are
  * constant-product venues.
  *
@@ -197,6 +221,7 @@ export type AmbangConfig = {
   readonly rolling: RollingConfig;
   readonly stability: StabilityConfig;
   readonly exitDependency: ExitDependencyConfig;
+  readonly wrapperBasis: WrapperBasisConfig;
   readonly tvlBand: TvlBandConfig;
   readonly poolTypeByDex: PoolTypeByDexConfig;
   readonly quota: QuotaConfig;

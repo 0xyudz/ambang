@@ -3,6 +3,7 @@ import { useExitDependency } from "../exit/useExitDependency.js";
 import { useFeeAudit } from "./useFeeAudit.js";
 import { useRunSimulation } from "./useRunSimulation.js";
 import { useVenueComparison } from "./useVenueComparison.js";
+import { useWrapperBasis } from "../basis/useWrapperBasis.js";
 import { positionParams } from "../position/position-params.js";
 import { tradingHoursProfile } from "../../../../core/engine/hours/trading-hours.js";
 import type { RunRequest } from "./useRunSimulation.js";
@@ -86,6 +87,11 @@ function ResultRun({ request }: { readonly request: RunRequest }) {
   const exitDependency = useExitDependency(
     run.status === "ready" ? { pool: run.snapshot.pool.address } : null,
   );
+  // The wrapper basis reads a small recorded scan keyed by asset, and only three
+  // assets have one. Unconditional for the same reason as the three hooks above.
+  const wrapperBasis = useWrapperBasis(
+    run.status === "ready" ? { pool: run.snapshot.pool.address } : null,
+  );
 
   if (run.status === "loading") return <Loading />;
   if (run.status === "error") return <Blocked message={run.message} />;
@@ -103,6 +109,7 @@ function ResultRun({ request }: { readonly request: RunRequest }) {
         diagnosis={run.diagnosis}
         feeAudit={feeAudit}
         exitDependency={exitDependency}
+        wrapperBasis={wrapperBasis}
         hours={tradingHoursProfile(run.snapshot.series.hour)}
       />
     </section>

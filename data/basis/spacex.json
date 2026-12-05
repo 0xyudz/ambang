@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "network": "solana",
+  "rwaId": "spacex",
+  "rwaName": "SpaceX",
+  "rwaAssetType": "stock",
+  "fetchedAt": "2026-12-05T02:38:28.903Z",
+  "minLiquidityUsd": 100000,
+  "truncated": false,
+  "quotes": [
+    {
+      "coinId": "spacex-bstocks-tokenized-stock",
+      "symbol": "spcxb",
+      "name": "SpaceX (bStocks Tokenized Stock)",
+      "issuerId": "bstocks-ecosystem",
+      "issuerName": "BTech Holdings Limited",
+      "priceUsd": 129.97,
+      "volumeUsd": 35675444.77029789,
+      "mint": null
+    },
+    {
+      "coinId": "spacex-xstocks",
+      "symbol": "spcxx",
+      "name": "SpaceX xStock",
+      "issuerId": "xstocks-ecosystem",
+      "issuerName": "xStocks",
+      "priceUsd": 129.7,
+      "volumeUsd": 7259611.804255311,
+      "mint": "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8"
+    },
+    {
+      "coinId": "spacex-reality-protocol",
+      "symbol": "rspcx",
+      "name": "SpaceX Tokenized Stock (Reality)",
+      "issuerId": "reality-ecosystem",
+      "issuerName": "Reality",
+      "priceUsd": 129.85,
+      "volumeUsd": 1266230.3672084322,
+      "mint": null
+    },
+    {
+      "coinId": "spacex-ondo-tokenized-stock",
+      "symbol": "spcxon",
+      "name": "SpaceX (Ondo Tokenized Stock)",
+      "issuerId": "ondo-tokenized-assets",
+      "issuerName": "Ondo Finance",
+      "priceUsd": 129.86,
+      "volumeUsd": 1914334.123600494,
+      "mint": "wzAyQTorWyoVXuJKj2x8EqKEGJpS13z6EWE9z5Aondo"
+    },
+    {
+      "coinId": "spacex-robinhood-tokenized-stock",
+      "symbol": "spcx",
+      "name": "SpaceX • Robinhood Token",
+      "issuerId": "robinhood-chain-stocks-ecosystem",
+      "issuerName": "Robinhood Assets (Jersey) Limited",
+      "priceUsd": 130.1,
+      "volumeUsd": 15935049.709271682,
+      "mint": null
+    },
+    {
+      "coinId": "spacex-backpack-securities",
+      "symbol": "spcx",
+      "name": "SpaceX (Backpack Securities)",
+      "issuerId": "backpack-securities-ecosystem",
+      "issuerName": "Backpack Securities",
+      "priceUsd": 129.85,
+      "volumeUsd": 15046449.943195354,
+      "mint": "SPCXxcqXj6e5dJDVNovHN8744zkbhM2bYudU45BimGb"
+    },
+    {
+      "coinId": "spacex-coinbase-tokenized-stock",
+      "symbol": "spcxc",
+      "name": "SpaceX (Coinbase Tokenized Stock)",
+      "issuerId": "coinbase-ecosystem",
+      "issuerName": "Coinbase",
+      "priceUsd": 129.88,
+      "volumeUsd": 8755617.706740003,
+      "mint": null
+    },
+    {
+      "coinId": "wrapped-spacex-xstock",
+      "symbol": "wspcxx",
+      "name": "Wrapped SpaceX xStock",
+      "issuerId": "xstocks-ecosystem",
+      "issuerName": "xStocks",
+      "priceUsd": 129.99,
+      "volumeUsd": 2264672.9684435367,
+      "mint": null
+    },
+    {
+      "coinId": "space-exploration-technologies-securitize-tokenized-stock",
+      "symbol": "spcx",
+      "name": "Space Exploration Technologies (Securitize Tokenized Stock)",
+      "issuerId": "securitize-ecosystem",
+      "issuerName": "Securitize",
+      "priceUsd": 132.01,
+      "volumeUsd": 0,
+      "mint": "CkZoZ5vu2uuayHzJgavBjARyEeGrTMWMmbbt867jAFrj"
+    },
+    {
+      "coinId": "spacex-st0x-tokenized-stock",
+      "symbol": "wtspcx",
+      "name": "SpaceX (ST0x Tokenized Stock)",
+      "issuerId": "st0x-ecosystem",
+      "issuerName": "ST0x",
+      "priceUsd": 130.14,
+      "volumeUsd": 24.37909638825686,
+      "mint": null
+    },
+    {
+      "coinId": "spacex-anchored-tokenized-stock",
+      "symbol": "aspcx",
+      "name": "SpaceX (Anchored Tokenized Stock)",
+      "issuerId": "anchored-ecosystem",
+      "issuerName": "Anchored Capital Ltd (BVI)",
+      "priceUsd": 130.64,
+      "volumeUsd": 0,
+      "mint": null
+    },
+    {
+      "coinId": "space-exploration-technologies-dinari-tokenized-stock",
+      "symbol": "spcx",
+      "name": "Space Exploration Technologies (Dinari Tokenized Stock)",
+      "issuerId": "dinari-ecosystem",
+      "issuerName": "Dinari",
+      "priceUsd": 128.89,
+      "volumeUsd": 449928.2027433006,
+      "mint": null
+    },
+    {
+      "coinId": "spacex-stove-tokenized-stock",
+      "symbol": "spcxs",
+      "name": "SpaceX (Stove Tokenized Stock)",
+      "issuerId": "stove-ecosystem",
+      "issuerName": "Stove Finance",
+      "priceUsd": null,
+      "volumeUsd": null,
+      "mint": null
+    },
+    {
+      "coinId": "spacex-eqx-tokenized-stock",
+      "symbol": "eqspcx",
+      "name": "SpaceX (EQX Tokenized Stock)",
+      "issuerId": "eqx-ecosystem",
+      "issuerName": "EQX SPC Ltd.",
+      "priceUsd": 129.58,
+      "volumeUsd": 10001.870665477692,
+      "mint": null
+    }
+  ],
+  "skipped": []
+}

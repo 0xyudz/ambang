@@ -156,6 +156,7 @@ function render(exitDependency: ExitDependencyState): string {
       diagnosis={null}
       feeAudit={{ status: "loading" }}
       exitDependency={exitDependency}
+      wrapperBasis={{ status: "not-recorded" }}
       hours={{ kind: "unavailable", reason: "no-hourly-series" }}
     />,
   );

@@ -8,6 +8,7 @@ import "./styles/app.css";
 import "./styles/configurator.css";
 import "./styles/result.css";
 import "./styles/exit.css";
+import "./styles/basis.css";
 import "./styles/pool-logos.css";
 import "./styles/charts.css";
 import "./styles/trust.css";

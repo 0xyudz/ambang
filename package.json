@@ -19,6 +19,7 @@
     "snapshot": "node --import ./scripts/lib/ts-resolve.mjs scripts/snapshot.mjs",
     "tape": "node --import ./scripts/lib/ts-resolve.mjs scripts/tape.mjs",
     "exit": "node --import ./scripts/lib/ts-resolve.mjs scripts/exit.mjs",
+    "basis": "node --import ./scripts/lib/ts-resolve.mjs scripts/basis.mjs",
     "tokens": "node --import ./scripts/lib/ts-resolve.mjs scripts/tokens.mjs",
     "stamp": "node --import ./scripts/lib/ts-resolve.mjs scripts/stamp.mjs",
     "facts": "node scripts/facts.mjs",

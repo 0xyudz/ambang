@@ -147,6 +147,7 @@ function render(measured: HourProfileOutcome = hours()): string {
       diagnosis={null}
       feeAudit={{ status: "loading" }}
       exitDependency={{ status: "not-recorded" }}
+      wrapperBasis={{ status: "not-recorded" }}
       hours={measured}
     />,
   );

@@ -1,0 +1,123 @@
+{
+  "schemaVersion": 1,
+  "network": "solana",
+  "rwaId": "micron-technology",
+  "rwaName": "Micron Technology",
+  "rwaAssetType": "stock",
+  "fetchedAt": "2026-12-05T02:38:07.063Z",
+  "minLiquidityUsd": 100000,
+  "truncated": false,
+  "quotes": [
+    {
+      "coinId": "micron-technology-bstock",
+      "symbol": "mub",
+      "name": "Micron Technology (bStocks Tokenized Stock)",
+      "issuerId": "bstocks-ecosystem",
+      "issuerName": "BTech Holdings Limited",
+      "priceUsd": 717.93,
+      "volumeUsd": 26716726.217128243,
+      "mint": null
+    },
+    {
+      "coinId": "micron-technology-ondo-tokenized-stock",
+      "symbol": "muon",
+      "name": "Micron Technology (Ondo Tokenized Stock)",
+      "issuerId": "ondo-tokenized-assets",
+      "issuerName": "Ondo Finance",
+      "priceUsd": 715.21,
+      "volumeUsd": 1665993.833736602,
+      "mint": "Fz9edBpaURPPzpKVRR1A8PENYDEgHqwx5D5th28ondo"
+    },
+    {
+      "coinId": "micron-technology-rstock",
+      "symbol": "rmu",
+      "name": "Micron Technology Tokenized Stock (Reality)",
+      "issuerId": "reality-ecosystem",
+      "issuerName": "Reality",
+      "priceUsd": 717.01,
+      "volumeUsd": 1822994.3694422552,
+      "mint": null
+    },
+    {
+      "coinId": "micron-technology-backpack-securities",
+      "symbol": "mu",
+      "name": "Micron Technology (Backpack Securities)",
+      "issuerId": "backpack-securities-ecosystem",
+      "issuerName": "Backpack Securities",
+      "priceUsd": 716.27,
+      "volumeUsd": 8065956.202353636,
+      "mint": "MUxEsUKSMACyw5fZf68wxf5FLnZVhtU9CwH8uNNGay1"
+    },
+    {
+      "coinId": "micron-technology-eqx-tokenized-stock",
+      "symbol": "eqmu",
+      "name": "Micron Technology (EQX Tokenized Stock)",
+      "issuerId": "eqx-ecosystem",
+      "issuerName": "EQX SPC Ltd.",
+      "priceUsd": 719.93,
+      "volumeUsd": 19465.087792058468,
+      "mint": null
+    },
+    {
+      "coinId": "micron-technology-inc-coinbase-tokenized-stock",
+      "symbol": "muc",
+      "name": "Micron Technology Inc. (Coinbase Tokenized Stock)",
+      "issuerId": "coinbase-ecosystem",
+      "issuerName": "Coinbase",
+      "priceUsd": 715.98,
+      "volumeUsd": 8175431.496120333,
+      "mint": null
+    },
+    {
+      "coinId": "wrapped-micron-technology-xstock",
+      "symbol": "wmux",
+      "name": "Wrapped Micron Technology xStock",
+      "issuerId": "xstocks-ecosystem",
+      "issuerName": "xStocks",
+      "priceUsd": 717.55,
+      "volumeUsd": 2067207.4229294911,
+      "mint": null
+    },
+    {
+      "coinId": "micron-technology-robinhood-tokenized-stock",
+      "symbol": "mu",
+      "name": "Micron Technology • Robinhood Token",
+      "issuerId": "robinhood-chain-stocks-ecosystem",
+      "issuerName": "Robinhood Assets (Jersey) Limited",
+      "priceUsd": 718.36,
+      "volumeUsd": 3346292.475443454,
+      "mint": null
+    },
+    {
+      "coinId": "micron-technology-astock",
+      "symbol": "amu",
+      "name": "Micron Technology aStock",
+      "issuerId": "anchored-ecosystem",
+      "issuerName": "Anchored Capital Ltd (BVI)",
+      "priceUsd": 710.1,
+      "volumeUsd": 0,
+      "mint": null
+    },
+    {
+      "coinId": "micron-technology-xstock",
+      "symbol": "mux",
+      "name": "Micron Technology xStock",
+      "issuerId": "xstocks-ecosystem",
+      "issuerName": "xStocks",
+      "priceUsd": 713.71,
+      "volumeUsd": 63633.17866679738,
+      "mint": "XsQLZycSZ7QnBBdBXQaTbQdiUcbRqjNJgyBGAMzhHav"
+    },
+    {
+      "coinId": "micron-technology-stove-tokenized-stock",
+      "symbol": "mus",
+      "name": "Micron Technology (Stove Tokenized Stock)",
+      "issuerId": "stove-ecosystem",
+      "issuerName": "Stove Finance",
+      "priceUsd": null,
+      "volumeUsd": null,
+      "mint": null
+    }
+  ],
+  "skipped": []
+}

@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "network": "solana",
+  "rwaId": "sk-hynix",
+  "rwaName": "SK Hynix - ADR",
+  "rwaAssetType": "stock",
+  "fetchedAt": "2026-12-05T02:38:34.899Z",
+  "minLiquidityUsd": 100000,
+  "truncated": false,
+  "quotes": [
+    {
+      "coinId": "sk-hynix-bstocks-tokenized-stock",
+      "symbol": "skhyb",
+      "name": "SK Hynix (bStocks Tokenized Stock)",
+      "issuerId": "bstocks-ecosystem",
+      "issuerName": "BTech Holdings Limited",
+      "priceUsd": 131.08,
+      "volumeUsd": 13479460.59953942,
+      "mint": null
+    },
+    {
+      "coinId": "sk-hynix-xstock",
+      "symbol": "skhyx",
+      "name": "SK Hynix xStock",
+      "issuerId": "xstocks-ecosystem",
+      "issuerName": "xStocks",
+      "priceUsd": 130.99,
+      "volumeUsd": 194225.50967620887,
+      "mint": "XsnhgGRQwhExfS2bmWzR6EYddKGPRGDEjeJsatkmKqU"
+    },
+    {
+      "coinId": "sk-hynix-backpack-securities",
+      "symbol": "skhy",
+      "name": "SK Hynix (Backpack Securities)",
+      "issuerId": "backpack-securities-ecosystem",
+      "issuerName": "Backpack Securities",
+      "priceUsd": 131.89,
+      "volumeUsd": 5126891.600168198,
+      "mint": "SKHYhSjuRWHgikq8eRKbtBbpABgJSkd7ytQV14i9EQ3"
+    },
+    {
+      "coinId": "sk-hynix-rstock",
+      "symbol": "rskhy",
+      "name": "SK Hynix Tokenized Stock (Reality)",
+      "issuerId": "reality-ecosystem",
+      "issuerName": "Reality",
+      "priceUsd": 130.73,
+      "volumeUsd": 2255843.5610332275,
+      "mint": null
+    },
+    {
+      "coinId": "sk-hynix-ondo-tokenized",
+      "symbol": "skhyon",
+      "name": "SK Hynix (Ondo Tokenized)",
+      "issuerId": "ondo-tokenized-assets",
+      "issuerName": "Ondo Finance",
+      "priceUsd": 130.82,
+      "volumeUsd": 574925.0746379131,
+      "mint": "Huyb2fyDDjSuDKCRWsN9ci2rmcgPo6NFiLbx9ZDondo"
+    },
+    {
+      "coinId": "wrapped-sk-hynix-xstock",
+      "symbol": "wskhyx",
+      "name": "Wrapped SK hynix xStock",
+      "issuerId": "xstocks-ecosystem",
+      "issuerName": "xStocks",
+      "priceUsd": 132.07,
+      "volumeUsd": 2268551.887600772,
+      "mint": null
+    },
+    {
+      "coinId": "sk-hynix-robinhood-token",
+      "symbol": "skyhy",
+      "name": "SK Hynix • Robinhood Token",
+      "issuerId": "robinhood-chain-stocks-ecosystem",
+      "issuerName": "Robinhood Assets (Jersey) Limited",
+      "priceUsd": 130.94,
+      "volumeUsd": 56496.60880328142,
+      "mint": null
+    },
+    {
+      "coinId": "sk-hynix-inc-coinbase-tokenized-stock",
+      "symbol": "skhyc",
+      "name": "SK hynix Inc. (Coinbase Tokenized Stock)",
+      "issuerId": "coinbase-ecosystem",
+      "issuerName": "Coinbase",
+      "priceUsd": 130.53,
+      "volumeUsd": 419409.7378395228,
+      "mint": null
+    },
+    {
+      "coinId": "sk-hynix-st0x-tokenized-stock",
+      "symbol": "wtskhy",
+      "name": "SK hynix (ST0x Tokenized Stock)",
+      "issuerId": "st0x-ecosystem",
+      "issuerName": "ST0x",
+      "priceUsd": 130.25,
+      "volumeUsd": 820.9985234126798,
+      "mint": null
+    },
+    {
+      "coinId": "sk-hynix-anchored-tokenized-stock",
+      "symbol": "askhy",
+      "name": "SK Hynix (Anchored Tokenized Stock)",
+      "issuerId": "anchored-ecosystem",
+      "issuerName": "Anchored Capital Ltd (BVI)",
+      "priceUsd": 129.11,
+      "volumeUsd": 0,
+      "mint": null
+    }
+  ],
+  "skipped": []
+}

@@ -25,7 +25,7 @@
  *
  * ## Why the qualifications are a separate component
  *
- * Four panels sit between the figures and the links, and the order between them is
+ * Seven panels sit between the figures and the links, and the order between them is
  * an argument rather than a layout choice. `ResultPanels` owns that argument so this
  * component reads as verdict → figures → qualifications → links → receipt.
  */
@@ -41,6 +41,7 @@ import type { SimParams } from "../../../../core/types/sim-params.js";
 import type { SimulateOutput } from "../../../../core/types/simulate-io.js";
 import type { Snapshot } from "../../../../core/types/snapshot.js";
 import type { HourProfileOutcome } from "../../../../core/types/trading-hours.js";
+import type { WrapperBasisState } from "../basis/useWrapperBasis.js";
 import type { ExitDependencyState } from "../exit/useExitDependency.js";
 import type { FeeAuditState } from "./useFeeAudit.js";
 import type { VenueComparisonState } from "./useVenueComparison.js";
@@ -60,6 +61,8 @@ export type ResultCardProps = {
   readonly feeAudit: FeeAuditState;
   /** How much of the token's stable exit runs through this pool. Never blocks the card. */
   readonly exitDependency: ExitDependencyState;
+  /** Whether this pool quotes the asset or one wrapper of it. Never blocks the card. */
+  readonly wrapperBasis: WrapperBasisState;
   /** When this pool's volume happens, or the reason it could not be measured. */
   readonly hours: HourProfileOutcome;
 };
@@ -74,6 +77,7 @@ export function ResultCard({
   diagnosis,
   feeAudit,
   exitDependency,
+  wrapperBasis,
   hours,
 }: ResultCardProps) {
   return (
@@ -90,6 +94,7 @@ export function ResultCard({
         diagnosis={diagnosis}
         feeAudit={feeAudit}
         exitDependency={exitDependency}
+        wrapperBasis={wrapperBasis}
         hours={hours}
       />
 

@@ -443,6 +443,98 @@ survives every period most easily is not the one that is easiest to leave.
 
 ---
 
+### 3.12 Wrapper basis
+
+A tokenized stock is not one token. Micron's tokenized form exists as **eleven separate
+wrappers across seven issuers** — Backpack, Ondo, Coinbase, Robinhood, xStocks, bStocks,
+Reality — and each is priced by its own market. The tracked pool holds exactly one of them.
+So "the price this range was drawn around" has a denominator the pool's own candles cannot
+supply: a range drawn around one issuer's unit of account is not a range drawn around the
+asset.
+
+The measurement is one ratio of two published prices:
+
+```
+spreadPct = (thisWrapper.priceUsd / cheapestCounted.priceUsd − 1) × 100
+```
+
+A wrapper **counts** when the API published a price **and** a 24-hour volume at or above
+`config.wrapperBasis.minLiquidityUsd` (`$100,000`). Both conditions are required:
+
+- A wrapper with a price and **zero volume** is not a market, it is the last value someone
+  left behind. One tracked wrapper published `$710.11` with `vol=$0`.
+- A wrapper with **no price** is not a zero price. Treating a `null` as `0` would make that
+  wrapper the cheapest by an enormous margin and make the spread meaningless, so `null`
+  propagates as "not counted".
+
+The floor is not decoration. Without it, the widest spread the feature could report would be
+set by the least traded row in the table: the excluded rows on the three tracked assets sit at
+`$0`, `$821`, `$10,359`, `$19,666`, `$56,497` and `$63,657`.
+
+Resolution is three hops, and each is **read from the API** rather than derived from a string:
+
+```
+pool     → mint      via the pool resource's relationships
+mint     → coin id   via /onchain/networks/solana/tokens/{mint}/info's coingecko_coin_id
+coin id  → RWA id    via /search on the coin's base name and symbol, then CONFIRMED by
+                     checking that the RWA's tokens[] list contains that coin id
+```
+
+The third hop is the one that can go wrong, so it is confirmed rather than assumed. A search
+for `SK Hynix` returns an ADR, a Korean listing and four leveraged ETFs; only one of them
+lists the pool's coin id among its tokens. If none does, or if two do, the recorder stops
+instead of picking one. The search query is the base name with its parenthetical stripped —
+`Micron Technology (Backpack Securities)` returns **0** RWA rows while `Micron Technology`
+returns the right one, measured on all three assets.
+
+Measured on the committed scans (`data/basis/`, recorded 2026-12-05):
+
+| Asset | Wrappers | Counted | This pool's wrapper vs cheapest | Full range across counted | Cheapest counted | Dearest counted |
+|---|---|---|---|---|---|---|
+| Micron Technology | 11 | 7 | **0.1482%** | 0.4404% | `$715.21` (Ondo) | `$717.02` (bStocks) |
+| SpaceX | 14 | 9 | **0.7448%** | 0.9388% | `$128.89` | `$130.10` |
+| SK Hynix | 10 | 7 | **1.0419%** | 1.1798% | `$130.53` | `$132.07` |
+
+Three disclosures are load-bearing, and each closes a reading a reader would otherwise make:
+
+- **The figure is a lower bound.** Two bounds compose in the same direction: the wrapper
+  catalogue pages, so the cheapest wrapper may not have been read; and the price set is
+  filtered by volume, so the cheapest *liquid* wrapper may not be the cheapest wrapper.
+  Excluding a cheaper wrapper can only raise the low price and therefore shrink the measured
+  spread. Every sentence says **"At least"**.
+- **It is dispersion between wrappers, not a premium over the share price.** Coingecko
+  states that RWA values reflect *"the aggregated onchain tokenized market, not the
+  underlying asset's spot market"*. There is no share price in this data to compare against,
+  so calling the gap a premium over the stock would be a claim the source explicitly
+  disclaims.
+- **It is not executable as an arbitrage.** The wrappers sit on different chains under
+  different issuers, with different redemption terms and transfer restrictions. The gap may
+  reflect any of those; the data contains none of them.
+
+A spread of exactly `0` is a **measurement**, not an absence: it says this pool's wrapper is
+the cheapest of those that traded enough to be priced, and the panel says so in its own
+sentence rather than printing "0.00% above". A spread that could not be stated prints a
+reason instead, and there are four, resolved in the order the facts become knowable:
+
+| Reason | What it means |
+|---|---|
+| `not-a-tokenized-asset` | The pool's token resolved to no RWA — most pairs, including every SOL pair |
+| `no-sibling-wrapper` | The asset is issued as a single wrapper here, so there is nothing to compare |
+| `this-pool-not-counted` | This pool's own wrapper failed the floor, so a spread from its siblings would not describe the position the reader is in |
+| `too-few-quotes` | This wrapper counted, but no sibling did |
+
+`this-pool-not-counted` deliberately outranks `too-few-quotes`: when the reader's own wrapper
+is the one that failed the floor, that is the finding, and "too few quotes" would hide the
+row that explains why.
+
+The scan is keyed by **RWA id**, not by pool, because it describes the asset's wrapper market:
+two positions in two wrappers of the same asset read the same file. Which wrapper is under
+test is a read-time parameter supplied by `data/basis/index.json`. That catalogue exists for
+the same reason the exit catalogue does — a pool address does not name its asset, and deriving
+one from `snapshot.pool.name` would be matching on a display string.
+
+---
+
 ## 4. The assumption table
 
 | Assumption | Why it exists | What breaks if it is wrong |
@@ -703,15 +795,23 @@ The brief's R1 asked for three things. One is measurable; two are not.
   **exactly** in 4,578 of 4,578 contiguous hourly pairs across MU, SPCX, SKHY, TSLA and
   META (max gap 0.00 bp). The OHLCV carries no session structure, so there is no gap to
   distribute. A span-based estimate would be measuring intraday range and labelling it a gap.
-- **Premium against the underlying — refused.** `/rwas/{issuerId}/market-chart`,
-  `/rwas/issuers/{id}/market-chart`, `/rwas/{tokenId}/market-chart` and `/rwas/tokens/{id}`
-  all return **404**. There is no underlying price to compare against, and inferring one from
-  the pool's own series would be circular — the pool price is the thing that would be at a
-  premium.
+- **Premium against the underlying — refused, but not for lack of data.** This was first
+  recorded here as a 404. That was wrong, and re-probing on 2026-12-05 corrected it:
+  `/rwas/{id}/market_chart?interval=daily` returns **200** with 366 gapless daily points
+  under the key `tokenized_prices`. It is refused because that series **is** the aggregated
+  onchain tokenized market, which Coingecko documents explicitly — using it as "the share
+  price" would relabel dispersion between wrappers as a premium over a stock. The 404s that
+  do exist are the issuer- and token-shaped paths (`/rwas/{issuerId}/market-chart`,
+  `/rwas/tokens/{id}`), which are simply not endpoints.
 - **Trading-hours profile — shipped.** The section above.
 
 Both refusals are stated here rather than filled with an estimate, because an estimate with
 the wrong label is worse than an absence with the right one.
+
+What replaced the premium is a figure the data *does* support: the **dispersion between
+wrappers** of the same asset, in §3.12. It answers the question the premium was reaching for
+— "is the price this pool quotes the asset's price?" — without needing a share price that
+this data does not contain.
 
 ---
 
@@ -871,7 +971,7 @@ Each item names its consequence, not just the gap.
 | There is no capital-efficiency term | Net result rises monotonically with width, so the product measures survival rather than net-against-width, and makes the period the axis because that is the axis that is not monotone |
 | There is no price prediction | A range that survived the last 90 days is not a forecast that it survives the next 90 |
 | The OHLCV has no session structure | An open-gap distribution for tokenized stocks cannot be measured; `open` equals the previous `close` in 100% of contiguous hourly pairs |
-| No endpoint serves the underlying price | A tokenized stock's premium against the real share cannot be measured; `/rwas/{id}/market-chart` returns 404 |
+| No endpoint serves the underlying price | A tokenized stock's premium against the real share cannot be measured; the only RWA series is the aggregated tokenized market, so the product reports dispersion between wrappers instead (§3.12) |
 | Volume concentration is not an asset-class signal | The most concentrated pool measured is a stablecoin pair at 77.44%, more than any equity; the panel refuses the inference |
 | No venue accepts a range in its URL | The handoff link carries the pool address only; the two bounds are printed and have to be typed in |
 
@@ -897,7 +997,7 @@ scope, and both limits are stated on this page rather than hidden.
 
 ## 11. Test map
 
-193 test files. The suite is organised to mirror the source tree, so the path of a test names
+201 test files. The suite is organised to mirror the source tree, so the path of a test names
 the module it covers: `core/engine/x/y.ts` → `tests/unit/engine/x/y.test.ts`.
 
 | Area | Files | What is pinned |
@@ -913,19 +1013,20 @@ the module it covers: `core/engine/x/y.ts` → `tests/unit/engine/x/y.test.ts`.
 | `tests/unit/engine/venues` | 2 | Pair matching, entry-price tolerance, fee decomposition |
 | `tests/unit/engine/hours` | 2 | The ranking rule, and the six measured shares pinned against the committed snapshots |
 | `tests/unit/engine/exit` | 2 | Route classification by mint, the four unavailability reasons, the HHI |
+| `tests/unit/engine/basis` | 2 | The counting rule (a zero-volume or unpriced wrapper never anchors), the four unavailability reasons in order, and the recorded spreads |
 | `tests/unit/engine/diagnosis` | 2 | Risk extraction and severity ordering |
 | `tests/unit/engine` | 9 | The simulator itself: windowing, clamps, summary assembly, behaviour |
 | `tests/unit/hash` | 6 | FIPS vectors, comparison against `node:crypto`, canonicalization rules |
-| `tests/unit/format` | 26 | Every rendered string, including the assumption lines, each panel's sentences, the period profile and its copy |
+| `tests/unit/format` | 27 | Every rendered string, including the assumption lines, each panel's sentences, the period profile and its copy |
 | `tests/unit/verdict` | 3 | Band words, band verdicts, risk severity |
 | `tests/unit/venue` | 1 | The three verified venue URLs, and the refusals |
 | `tests/unit/fee` | 1 | The venue-typical tier lookup |
 | `tests/unit/memo` | 1 | Memo format and parse round-trip |
 | `tests/unit/validation` | 1 | One clamp per parameter, and the error message each produces |
-| `tests/unit/config` | 12 | Config validation, including every rejection path and the grid's two ascending axes |
+| `tests/unit/config` | 13 | Config validation, including every rejection path, the wrapper-basis floor, and the grid's two ascending axes |
 | `tests/unit/adapters` | 7 | Mappers, fee chain, rate limiter, paging, memo text, SHA-256 |
 | `tests/unit/app/stability` | 5 | The profile's geometry, keyboard map, readout, card and chart markup |
-| `tests/unit/app` | 73 | Render tests via `renderToStaticMarkup`, plus routing and state |
+| `tests/unit/app` | 77 | Render tests via `renderToStaticMarkup`, plus routing and state |
 | `tests/unit/scripts` | 8 | The gate readers, the fact scanner, and the architecture checks |
 | `tests/integration` | 11 | Snapshot build, simulation, receipt verification, HTTP client, the exit scans, token logos |
 
@@ -957,8 +1058,15 @@ it is meant to distrust.
 - **No open-gap distribution for tokenized stocks.** Not because it is out of scope, but
   because the data does not contain it: `open` equals the previous `close` in every
   contiguous hourly pair measured.
-- **No premium against the underlying.** The endpoint that would serve it returns 404, and
-  inferring it from the pool's own series would be circular.
+- **No premium against the underlying.** The series that exists is the aggregated tokenized
+  market, not the share's spot market, so the product measures dispersion between wrappers
+  instead and says "at least" (§3.12).
+- **No wrapper recommendation.** The basis panel reports a dispersion and states that it says
+  nothing about which wrapper is the right one to hold; the gap may reflect redemption terms,
+  transfer restrictions or venue depth that this data does not contain.
+- **No executable wrapper arbitrage.** The wrappers sit on different chains under different
+  issuers, so a measured gap is not a trade. The copy says so rather than leaving the
+  inference to the reader.
 - **No `utils.ts`.** Every helper has a named home.
 
 A missing value renders as `—` with a reason. Never `0`.

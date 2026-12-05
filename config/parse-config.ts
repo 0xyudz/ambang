@@ -28,6 +28,7 @@ import {
 } from "./parse-sections.js";
 import { parseStability } from "./parse-stability.js";
 import { parseExitDependency } from "./parse-exit-dependency.js";
+import { parseWrapperBasis } from "./parse-wrapper-basis.js";
 import { parsePoolTypeByDex } from "./parse-pool-types.js";
 import { parseSolana } from "./parse-solana.js";
 
@@ -42,6 +43,7 @@ const TOP_LEVEL_KEYS = [
   "rolling",
   "stability",
   "exitDependency",
+  "wrapperBasis",
   "tvlBand",
   "poolTypeByDex",
   "quota",
@@ -62,6 +64,7 @@ export function parseConfig(raw: unknown): AmbangConfig {
     rolling: parseRolling(record.rolling),
     stability: parseStability(record.stability),
     exitDependency: parseExitDependency(record.exitDependency),
+    wrapperBasis: parseWrapperBasis(record.wrapperBasis),
     tvlBand: parseTvlBand(record.tvlBand),
     poolTypeByDex: parsePoolTypeByDex(record.poolTypeByDex),
     quota: parseQuota(record.quota),

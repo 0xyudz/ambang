@@ -221,7 +221,7 @@ computation runs.
 
 ### The qualification panels
 
-Six panels on the result card qualify the figures above them. Each one has the fee, the
+Seven panels on the result card qualify the figures above them. Each one has the fee, the
 window, the score or the pool as its subject — never the range — so the one-question
 contract holds.
 
@@ -230,6 +230,7 @@ contract holds.
 | Resolution gap | Does the answer change at hourly resolution? |
 | Venue comparison | What does the *same* position do on the other pools for this pair? |
 | Exit dependency | If I wanted out, how much of the exit runs through this one pool? |
+| Wrapper basis | Is this pool quoting the asset, or one wrapper of it? |
 | Score audit | What is the score made of, and which parts are the same number twice? |
 | Trading hours | When does this pool trade, and does the daily model's even-spread assumption hold? |
 | Fee audit | Was the fee estimate right, against a recorded trade tape? |
@@ -258,12 +259,38 @@ committed here is `truncated: true`, the flag travels with the data, and every s
 the pool resource returns one current reserve and no tick-level liquidity — any impact figure
 would be a model output wearing a measurement's clothes.
 
-Two of these panels report a **refusal** rather than a number. The tokenized-stock lane
-was scoped to show an open-gap distribution and a premium against the underlying. Neither
-is measurable: `open` equals the previous candle's `close` exactly in **4,578 of 4,578**
-contiguous hourly pairs across five stock pools, so there is no gap to measure; and the
-`/rwas/{id}/market-chart` path returns 404 for both issuer ids and token ids. The
-methodology page states both as refusals.
+The wrapper-basis panel covers the other thing the series cannot show: a tokenized stock is
+not one token. Micron's tokenized form exists as **eleven wrappers across seven issuers**,
+and the tracked pool holds exactly one of them, priced by its own market. So "the price this
+range was drawn around" has a denominator the candles cannot supply. The panel measures the
+dispersion between wrappers that cleared a `$100,000` 24-hour volume floor:
+
+| Asset | Wrappers | Counted | This pool's wrapper vs cheapest | Full range across counted |
+|---|---|---|---|---|
+| Micron Technology | 11 | 7 | **0.1482%** above | 0.4404% |
+| SpaceX | 14 | 9 | **0.7448%** above | 0.9388% |
+| SK Hynix | 10 | 7 | **1.0419%** above | 1.1798% |
+
+The floor is not decoration: without it the widest spread the feature could report would be
+set by the least traded row in the table — one wrapper published a price with a 24-hour
+volume of **`$0`**, and five more sat between `$821` and `$63,657`. Three disclosures are
+load-bearing. The figure is a **lower bound** and every sentence says "At least", because
+both bounds (a paged catalogue and a volume floor) can only hide a cheaper wrapper and
+therefore shrink the measured gap. It is **dispersion between wrappers, not a premium over
+the share price**: Coingecko states that RWA values reflect the aggregated onchain tokenized
+market rather than the underlying asset's spot market, so no share price exists in this data
+to compare against. And it is **not executable as an arbitrage**, because the wrappers sit on
+different chains under different issuers.
+
+Two of these panels report a **refusal** rather than a number. The tokenized-stock lane was
+scoped to show an open-gap distribution and a premium against the underlying. The gap is not
+measurable: `open` equals the previous candle's `close` exactly in **4,578 of 4,578**
+contiguous hourly pairs across five stock pools, so there is no gap to measure. The premium
+against the underlying is not measurable either, but not because the data is missing —
+`/rwas/{id}/market_chart?interval=daily` returns 200 with 366 gapless daily points under the
+key `tokenized_prices`. It is unmeasurable because that series **is** the aggregated
+tokenized market; using it as "the share price" would read a dispersion between wrappers as a
+premium over a stock. The methodology page states both as refusals.
 
 ### The handoff, and the half of it that does not exist
 

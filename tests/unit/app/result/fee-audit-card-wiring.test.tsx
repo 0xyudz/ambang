@@ -158,6 +158,7 @@ function render(feeAudit: FeeAuditState = FEE_AUDIT): string {
       diagnosis={null}
       feeAudit={feeAudit}
       exitDependency={{ status: "not-recorded" }}
+      wrapperBasis={{ status: "not-recorded" }}
       hours={{ kind: "unavailable", reason: "no-hourly-series" }}
     />,
   );

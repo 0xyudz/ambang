@@ -44,6 +44,9 @@
     },
     "maxPages": 4
   },
+  "wrapperBasis": {
+    "minLiquidityUsd": 100000
+  },
   "tvlBand": { "lowFactor": 0.5, "highFactor": 2 },
   "poolTypeByDex": {
     "clmm": [

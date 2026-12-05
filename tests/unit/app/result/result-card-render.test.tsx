@@ -160,6 +160,7 @@ function render(target: SimulateOutput = output()): string {
       diagnosis={null}
       feeAudit={{ status: "loading" }}
       exitDependency={{ status: "not-recorded" }}
+      wrapperBasis={{ status: "not-recorded" }}
       hours={{ kind: "unavailable", reason: "no-hourly-series" }}
     />,
   );
@@ -373,6 +374,7 @@ describe("the links out of the card", () => {
         diagnosis={null}
         feeAudit={{ status: "loading" }}
         exitDependency={{ status: "not-recorded" }}
+        wrapperBasis={{ status: "not-recorded" }}
         hours={{ kind: "unavailable", reason: "no-hourly-series" }}
       />,
     );
@@ -397,6 +399,7 @@ describe("the card withholds the figures when an assumption cannot be built", ()
         diagnosis={null}
         feeAudit={{ status: "loading" }}
         exitDependency={{ status: "not-recorded" }}
+        wrapperBasis={{ status: "not-recorded" }}
         hours={{ kind: "unavailable", reason: "no-hourly-series" }}
       />,
     );
@@ -453,6 +456,7 @@ describe("the score audit panel is wired into the card", () => {
         diagnosis={DIAGNOSIS}
         feeAudit={{ status: "loading" }}
         exitDependency={{ status: "not-recorded" }}
+        wrapperBasis={{ status: "not-recorded" }}
         hours={{ kind: "unavailable", reason: "no-hourly-series" }}
       />,
     );
@@ -479,6 +483,7 @@ describe("the score audit panel is wired into the card", () => {
         diagnosis={DIAGNOSIS}
         feeAudit={{ status: "loading" }}
         exitDependency={{ status: "not-recorded" }}
+        wrapperBasis={{ status: "not-recorded" }}
         hours={{ kind: "unavailable", reason: "no-hourly-series" }}
       />,
     );
