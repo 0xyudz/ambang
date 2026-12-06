@@ -9,14 +9,20 @@
  * fee_t = volumeUsd_t * feeTier * share * fractionInRange_t
  * ```
  *
- * where `fractionInRange_t` comes from the day's **close**. A day whose close sits
- * outside the band contributes exactly zero, however much volume traded inside it
- * earlier. That is not a rounding error. Measured on Orca for 2026-12-03 at ±1%,
- * the close was outside the band and the model charged nothing, while 1.81% of the
- * recorded tape's volume — $2.77 M of a $152.9 M prefix — traded *inside* it.
+ * where `fractionInRange_t` comes from the day's **candle span**. A day whose span
+ * sits wholly outside the band contributes exactly zero, however much volume traded
+ * inside it earlier. More importantly, even when the span *does* cross the band, the
+ * model spreads time evenly across the span — so a day that spent most of its hours
+ * inside the band but opened and closed outside is charged for a fraction of it.
+ *
+ * That is not a rounding error. Measured on PancakeSwap for 2026-12-03 at ±1%: the
+ * model's fraction was **0.6793**, while **98.74%** of the recorded volume actually
+ * traded inside the band. The band's lower edge cut the day's span, and the overlap
+ * credited 68% of a day whose trades were almost entirely inside.
  *
  * So the model's fee is not wrong by a few percent on a tight range. On a day that
- * gapped and came back it can be wrong by the whole day.
+ * crossed a bound it can be wrong by a third or more, and the sign depends on which
+ * bound was crossed — see the two recorded days, which err in opposite directions.
  *
  * ## Why this reports a lower bound and says so
  *
@@ -35,6 +41,8 @@
  */
 import type { Tape } from "../../types/tape.js";
 import type { TapeMeasurement } from "../../types/fee-audit.js";
+import { tapeCoverage } from "../tape/tape-coverage.js";
+import type { TapeCoverage } from "../tape/tape-coverage.js";
 
 export type MeasuredFeeInput = {
   readonly tape: Tape;
@@ -90,16 +98,31 @@ export function measuredFee(input: MeasuredFeeInput): MeasuredFee | null {
   if (recordedVolume <= 0) return null;
 
   const volumeInBandUsd = volumeInBand(input.tape, input.lower, input.upper);
-  const candleVolumeUsd = input.tape.candle.volumeUsd;
 
   return {
     volumeInBandUsd,
     volumeInBandShare: volumeInBandUsd / recordedVolume,
     feeUsd: volumeInBandUsd * input.feeTier * input.share,
-    candleVolumeUsd,
-    coverage: candleVolumeUsd > 0 ? recordedVolume / candleVolumeUsd : 0,
+    coverage: coverageOf(input.tape, recordedVolume),
     complete: input.tape.complete,
   };
+}
+
+/**
+ * The coverage, with its cause.
+ *
+ * This used to be `recordedVolume / candleVolume` inline, which produced a bare
+ * ratio of `1.000367` on the complete PancakeSwap tape and left the copy with no
+ * way to say why. `tapeCoverage` names the cause — a prefix, or the ordinary
+ * disagreement between two measurement pipelines — and reports the excess rather
+ * than clamping it into a number that cannot exist.
+ */
+function coverageOf(tape: Tape, recordedVolume: number): TapeCoverage {
+  return tapeCoverage({
+    tapeVolumeUsd: recordedVolume,
+    candleVolumeUsd: tape.candle.volumeUsd,
+    complete: tape.complete,
+  });
 }
 
 function sum(values: readonly number[]): number {

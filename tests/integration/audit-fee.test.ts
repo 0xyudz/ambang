@@ -26,9 +26,9 @@ import type { Snapshot } from "../../core/types/snapshot.js";
  * `entryPrice` is the first close of the 30-candle window. The tape covers the last
  * candle of the same snapshot, so the two describe the same position on the same day.
  *
- *   - **Orca ±30%**: `$15.39` estimated against `$5.49` measured. The band's upper
+ *   - **Orca ±30%**: `$15.39` estimated against `$10.99` measured. The band's upper
  *     edge sits near where the day traded, so the candle-span overlap credited more
- *     time in range than the tape supports. The model overcharged 2.8x.
+ *     time in range than the tape supports. The model overcharged 1.4x.
  *   - **Orca ±1% to ±10%**: both `$0.00`. The band is above where the day traded —
  *     the window's entry was 95.59 and the day closed at 68.74 — so there is nothing
  *     to disagree about, and the panel says the two agree rather than inventing a
@@ -42,6 +42,52 @@ import type { Snapshot } from "../../core/types/snapshot.js";
  * 400, but the recording stopped at 400 pages covering 69.4% of the day. So its
  * measured figures are floors. The tests assert the floor and the coverage rather
  * than pretending the tape is complete.
+ *
+ * ## Why the figures moved when the tape was re-recorded
+ *
+ * Every literal here is a re-measurement, not a re-baseline, and each delta has a
+ * named cause. The tapes were rebuilt at schema version 2 to fix the price
+ * orientation (A1) and the day-boundary filter (A2), so the previous figures were
+ * measurements of the wrong quantity:
+ *
+ *   - **Orca ±30% measured `$5.49` → `$10.99`.** In v1, 50.54% of the volume —
+ *     $77.26 M — was priced with the **quote** token's USD price and sat in a
+ *     cluster near `$1.00`, far below the band's `$66.91` floor, so it contributed
+ *     nothing. Base-normalised, that volume is priced in SOL and lands inside the
+ *     band: in-band volume went `$39.06 M` → `$78.09 M`, a ratio of **1.9995**. The
+ *     measured fee doubled because half the tape had been invisible, not because the
+ *     arithmetic changed. Buckets fell 9,914 → 1,217 for the same reason: two price
+ *     scales collapsed into one.
+ *   - **PancakeSwap pages `8` → `9`, trades `2,397` → `2,403`.** The recorder now
+ *     sends `include_anomalous=true` (A3), which reaches 6 flagged rows the default
+ *     request never returns. They carry `$2.00` of volume, so the tape total is
+ *     unchanged, but the row count and page count are not.
+ *   - **PancakeSwap ±1% measured `$1.0481` → `$1.1299`.** Same cause as Orca, but
+ *     the effect is subtler because both tokens here trade near `$1.00`. In v1,
+ *     48.85% of the volume (`$491,818`) was priced at the **quote** token's USD
+ *     price. On this pair that is a small relative offset, not a 70× scale error:
+ *     measured across the buy rows, v1's price sat on average **+0.17% above** the
+ *     true base price and above it on 979 of 1,193 rows. The ±1% band's upper edge
+ *     is `1.004744`, so v1 pushed those buys just over the edge and dropped them.
+ *     Re-priced at the base, they belong inside: in-band volume goes
+ *     `$922,278` → `$994,220` while the day total stays at `$1,006,864.28` to the
+ *     cent.
+ *
+ *     This was verified rather than assumed: re-fetching the day and rebuilding the
+ *     histogram under both pricing rules reproduces the committed v1 and v2 in-band
+ *     figures exactly (`$922,278.27` and `$994,219.67`), so the delta is the
+ *     orientation fix and nothing else. Note that it is **not** per-row volume
+ *     instability — the two files share the same 2,397 used rows and the same day
+ *     total.
+ *
+ * ## What the Orca figures do not say
+ *
+ * `$10.99` is a floor from 69.36% of the day. Normalising it to a full day by
+ * dividing by the coverage gives `$15.84` against the model's `$15.39`, so on a
+ * like-for-like basis the model is **within 3%** — not the 1.4× overcharge the
+ * `0.7137` ratio suggests. The tests below assert the ratio as the number the panel
+ * prints; they do not assert it as a verdict about the model, because a prefix floor
+ * cannot establish the direction of the gap. See the Phase 3 findings note.
  */
 
 const DATA_DIR = fileURLToPath(new URL("../../data", import.meta.url));
@@ -96,17 +142,28 @@ describe("the recorded Orca tape", () => {
 
   it("covers about 69% of the day's volume", () => {
     // 400 pages of 300 trades stops at 10:49 UTC, so the tape is a third short.
-    expect(audit(ORCA, 30).measured.coverage).toBeCloseTo(0.6937, 3);
+    const coverage = audit(ORCA, 30).measured.coverage;
+
+    expect(coverage.cause).toBe("prefix");
+    if (coverage.cause === "no-candle-volume") return;
+    expect(coverage.ratio).toBeCloseTo(0.6937, 3);
   });
 
-  it("finds the model overcharged 2.8x on the widest band", () => {
+  it("finds the model overcharged 1.4x on the widest band", () => {
     // At ±30% the band's upper edge reaches into where the day traded, so the
     // candle-span overlap claimed more time in range than the tape supports.
+    //
+    // `measuredUsd` is $10.99, up from $5.49 before the tape was rebuilt at schema
+    // version 2: v1 priced 50.54% of the volume with the quote token's USD price,
+    // putting it in a cluster near $1.00 and outside this band entirely. The ratio
+    // is what the panel prints. It is not a verdict — the measured figure is a floor
+    // from 69% of the day, and normalising it gives $15.84 against the model's
+    // $15.39.
     const result = audit(ORCA, 30);
 
     expect(result.gap.estimatedUsd).toBeCloseTo(15.3942, 3);
-    expect(result.gap.measuredUsd).toBeCloseTo(5.4947, 3);
-    expect(result.gap.ratio).toBeCloseTo(0.3569, 3);
+    expect(result.gap.measuredUsd).toBeCloseTo(10.9869, 3);
+    expect(result.gap.ratio).toBeCloseTo(0.7137, 3);
     expect(result.gap.complete).toBe(false);
   });
 
@@ -126,8 +183,11 @@ describe("the recorded Orca tape", () => {
     // covers 69% of the day and no bucket lies in the band, so the answer is a
     // measured nothing.
     const result = audit(ORCA, 1);
+    const coverage = result.measured.coverage;
 
-    expect(result.measured.coverage).toBeGreaterThan(0.6);
+    expect(coverage.cause).toBe("prefix");
+    if (coverage.cause === "no-candle-volume") return;
+    expect(coverage.ratio).toBeGreaterThan(0.6);
     expect(result.measured.volumeInBandUsd).toBe(0);
   });
 
@@ -144,8 +204,11 @@ describe("the recorded PancakeSwap tape", () => {
     const tape = readTape(DATA_DIR, PANCAKE, DAY);
 
     expect(tape.complete).toBe(true);
-    expect(tape.pages).toBe(8);
-    expect(tape.trades).toBe(2397);
+    // 9 pages and 2,403 rows since the recorder began sending
+    // `include_anomalous=true`: 6 flagged rows the default request never returns.
+    // They carry $2.00 of volume, so the total below is unchanged.
+    expect(tape.pages).toBe(9);
+    expect(tape.trades).toBe(2403);
   });
 
   it("reconciles to the candle's own volume within 0.1%", () => {
@@ -169,10 +232,16 @@ describe("the recorded PancakeSwap tape", () => {
   it("finds the model undercharged on the narrowest band", () => {
     // At ±1% the band's lower edge cuts into the day's span, so the overlap credits
     // less than the time actually spent inside it.
+    //
+    // `measuredUsd` is $1.1299, up from $1.0481: v1 priced 48.85% of the volume at
+    // the quote token's USD price, which on this near-parallel pair put the buy rows
+    // +0.17% above their true base price and pushed 979 of them over the band's
+    // 1.004744 upper edge. Re-priced, they fall inside while the day total is
+    // unchanged.
     const result = audit(PANCAKE, 1);
 
     expect(result.gap.estimatedUsd).toBeCloseTo(0.777, 3);
-    expect(result.gap.measuredUsd).toBeCloseTo(1.0481, 3);
+    expect(result.gap.measuredUsd).toBeCloseTo(1.1299, 3);
     expect(result.gap.ratio).toBeGreaterThan(1);
   });
 

@@ -21,8 +21,15 @@ function measured(overrides: Partial<TapeMeasurement> = {}): TapeMeasurement {
     volumeInBandUsd: 1000,
     volumeInBandShare: 0.5,
     feeUsd: 2.5,
-    candleVolumeUsd: 2000,
-    coverage: 1,
+    coverage: {
+      cause: "measurement-residue",
+      ratio: 1,
+      clamped: 1,
+      exceededOne: false,
+      excessFraction: 0,
+      tapeVolumeUsd: 2000,
+      candleVolumeUsd: 2000,
+    },
     complete: true,
     ...overrides,
   };

@@ -14,20 +14,24 @@ import type { FeeAudit, FeeAuditOutcome } from "../../../core/types/fee-audit.js
  *
  * ## The four findings these tests pin, all measured
  *
- *   - **Orca ±30%**: `$15.39` estimated, `$5.49` measured — the model overcharged
- *     2.8x because the candle-span overlap credited more time in range than the tape
- *     supports.
- *   - **Orca ±1%**: both `$0.00`. The band sits above where the day traded, so the
- *     two agree and the panel must say so rather than report a finding.
- *   - **PancakeSwap ±1%**: `$0.78` against `$1.05` — the model undercharged 35%.
+ *   - **PancakeSwap ±1%**: `$0.78` against `$1.13` — the model undercharged 31%. The
+ *     tape is complete, so this is a measurement rather than a floor.
  *   - **PancakeSwap ±10%**: `$1.14` against `$1.14`. A band containing the whole
  *     candle makes the fraction exactly 1, and the model is right.
+ *   - **Orca ±1%**: both `$0.00`. The band sits above where the day traded, so the
+ *     two agree and the panel must say so rather than report a finding.
+ *   - **Orca ±30%**: `$15.39` estimated, `$10.99` measured — but the tape covers only
+ *     69.36% of the day, so the measured figure is a floor and **no direction can be
+ *     named**. Normalising it gives `$15.84`, i.e. the model is 2.8% low, the
+ *     opposite of what the raw ratio suggests.
  *
- * ## The rule the last test enforces
+ * ## The rule the last tests enforce
  *
  * Every measured figure is a lower bound when the tape is a prefix, so the copy has
  * to say "at least". A sentence that printed a floor as exact would be the same
- * overclaim the model makes, only in the other direction.
+ * overclaim the model makes, only in the other direction. The same asymmetry decides
+ * the direction line: a floor above the model's figure proves undercharging, a floor
+ * below it proves nothing.
  */
 
 function audit(overrides: Partial<FeeAudit> = {}): FeeAudit {
@@ -35,17 +39,24 @@ function audit(overrides: Partial<FeeAudit> = {}): FeeAudit {
     kind: "audit",
     gap: {
       estimatedUsd: 15.3942,
-      measuredUsd: 5.4947,
-      gapUsd: -9.8995,
-      ratio: 0.3569,
+      measuredUsd: 10.9869,
+      gapUsd: -4.4073,
+      ratio: 0.7137,
       complete: false,
     },
     measured: {
-      volumeInBandUsd: 39_055_198,
-      volumeInBandShare: 0.2555,
-      feeUsd: 5.4947,
-      candleVolumeUsd: 220_380_839,
-      coverage: 0.6937,
+      volumeInBandUsd: 78_092_340,
+      volumeInBandShare: 0.5109,
+      feeUsd: 10.9869,
+      coverage: {
+        cause: "prefix",
+        ratio: 0.6937,
+        clamped: 0.6937,
+        exceededOne: false,
+        excessFraction: 0,
+        tapeVolumeUsd: 152_855_368,
+        candleVolumeUsd: 220_380_839,
+      },
       complete: false,
     },
     lower: 66.9148,
@@ -63,8 +74,15 @@ function emptyBand(): FeeAudit {
       volumeInBandUsd: 0,
       volumeInBandShare: 0,
       feeUsd: 0,
-      candleVolumeUsd: 220_380_839,
-      coverage: 0.6937,
+      coverage: {
+        cause: "prefix",
+        ratio: 0.6937,
+        clamped: 0.6937,
+        exceededOne: false,
+        excessFraction: 0,
+        tapeVolumeUsd: 152_855_368,
+        candleVolumeUsd: 220_380_839,
+      },
       complete: false,
     },
     lower: 86.0333,
@@ -86,8 +104,15 @@ function agreement(): FeeAudit {
       volumeInBandUsd: 1_006_864,
       volumeInBandShare: 1,
       feeUsd: 1.1442,
-      candleVolumeUsd: 1_006_495,
-      coverage: 1.0004,
+      coverage: {
+        cause: "measurement-residue",
+        ratio: 1.000367,
+        clamped: 1,
+        exceededOne: true,
+        excessFraction: 0.000367,
+        tapeVolumeUsd: 1_006_864.28,
+        candleVolumeUsd: 1_006_495.14,
+      },
       complete: true,
     },
     lower: 0.8953,
@@ -100,12 +125,12 @@ describe("feeGapLine", () => {
     const line = feeGapLine(audit());
 
     expect(line).toContain("the model charged $15.39");
-    expect(line.indexOf("$15.39")).toBeLessThan(line.indexOf("$5.49"));
+    expect(line.indexOf("$15.39")).toBeLessThan(line.indexOf("$10.99"));
   });
 
   it("says the measured fee is a floor when the tape is a prefix", () => {
     // The Orca tape covers 69% of the day, so every figure from it is a lower bound.
-    expect(feeGapLine(audit())).toContain("at least $5.49");
+    expect(feeGapLine(audit())).toContain("at least $10.99");
   });
 
   it("prints the measured fee as exact when the tape is complete", () => {
@@ -130,8 +155,15 @@ describe("feeGapLine", () => {
         volumeInBandUsd: 2_769_471,
         volumeInBandShare: 0.0181,
         feeUsd: 0.3896,
-        candleVolumeUsd: 220_380_839,
-        coverage: 0.6937,
+        coverage: {
+          cause: "prefix",
+          ratio: 0.6937,
+          clamped: 0.6937,
+          exceededOne: false,
+          excessFraction: 0,
+          tapeVolumeUsd: 152_855_368,
+          candleVolumeUsd: 220_380_839,
+        },
         complete: false,
       },
     });
@@ -141,18 +173,37 @@ describe("feeGapLine", () => {
   });
 
   it("expresses a non-zero estimate as a ratio of the model's figure", () => {
-    expect(feeGapLine(audit())).toContain("0.36x the model's figure");
+    expect(feeGapLine(audit())).toContain("0.71x the model's figure");
   });
 });
 
 describe("feeGapVerdictLine", () => {
-  it("says the model overcharged when the tape measured less", () => {
-    expect(feeGapVerdictLine(audit())).toContain("overcharged");
+  it("refuses to name a direction when a floor measures less than the model", () => {
+    // The Orca ±30% case. The tape floor is $10.99 from 69.36% of the day; a ratio of
+    // 0.7137 is consistent with the model overcharging OR with the model being 2.8%
+    // low, which is what normalising the floor actually shows. A floor cannot pick.
+    const line = feeGapVerdictLine(audit());
+
+    expect(line).not.toContain("overcharged");
+    expect(line).toContain("cannot establish the direction");
+    expect(line).toContain("69.4%");
+  });
+
+  it("does name the direction when a complete tape measures less", () => {
+    // With the whole day recorded there is no floor to hedge, so the ratio is the
+    // answer and the panel should say it plainly.
+    const complete = audit({
+      gap: { estimatedUsd: 1.1442, measuredUsd: 0.8, gapUsd: -0.3442, ratio: 0.699, complete: true },
+      measured: { ...agreement().measured },
+    });
+
+    expect(feeGapVerdictLine(complete)).toContain("overcharged");
   });
 
   it("says the model undercharged when the tape measured more", () => {
+    // The provable direction: a floor above the model's figure is still above it.
     const under = audit({
-      gap: { estimatedUsd: 0.777, measuredUsd: 1.0481, gapUsd: 0.2711, ratio: 1.3489, complete: true },
+      gap: { estimatedUsd: 0.777, measuredUsd: 1.1299, gapUsd: 0.3529, ratio: 1.4541, complete: true },
     });
 
     expect(feeGapVerdictLine(under)).toContain("undercharged");
@@ -193,11 +244,8 @@ describe("tapeCoverageLine", () => {
     const line = tapeCoverageLine(audit());
 
     expect(line).toContain("a floor, not a total");
-    expect(line).toContain("quota");
-  });
-
-  it("says a complete tape is a measurement rather than a floor", () => {
-    expect(tapeCoverageLine(agreement())).toContain("a measurement rather than a floor");
+    expect(line).toContain("page quota");
+    expect(line).toContain("prefix of the day");
   });
 
   it("names the band the two fees describe", () => {
@@ -206,6 +254,79 @@ describe("tapeCoverageLine", () => {
     expect(line).toContain("±30%");
     expect(line).toContain("$66.91");
     expect(line).toContain("$124.27");
+  });
+
+  it("separates the coverage clause from the band, so the two do not run together", () => {
+    // The clause and the band are built in two places; without a separator the line
+    // reads "...a floor, not a total Band ±30%: [...]".
+    for (const outcome of [audit(), agreement(), emptyBand()]) {
+      const line = tapeCoverageLine(outcome);
+
+      expect(line).toMatch(/\.\s+Band ±/);
+      expect(line).not.toMatch(/total Band/);
+      expect(line).not.toMatch(/floor Band/);
+    }
+  });
+
+  it("says a complete tape with no excess is a measurement rather than a floor", () => {
+    const exact = audit({
+      measured: {
+        ...agreement().measured,
+        coverage: {
+          cause: "measurement-residue",
+          ratio: 0.9984,
+          clamped: 0.9984,
+          exceededOne: false,
+          excessFraction: 0,
+          tapeVolumeUsd: 1_004_884,
+          candleVolumeUsd: 1_006_495.14,
+        },
+      },
+    });
+
+    expect(tapeCoverageLine(exact)).toContain("a measurement rather than a floor");
+    expect(tapeCoverageLine(exact)).not.toContain("plus");
+  });
+
+  it("reports a coverage above 100% as an excess, not as 100.04% of a day", () => {
+    // The complete PancakeSwap tape measured 1.000367: $1,006,864.28 of tape
+    // volume against $1,006,495.14 of candle volume. "100.04% of a day" is not a
+    // quantity that can exist, and clamping would hide the $369.13 difference.
+    const line = tapeCoverageLine(agreement());
+
+    expect(line).not.toContain("100.0%");
+    expect(line).toContain("$1,006,864");
+    expect(line).toContain("$1,006,495");
+    expect(line).toContain("$369");
+  });
+
+  it("names both measurement pipelines as the cause of the excess", () => {
+    const line = tapeCoverageLine(agreement());
+
+    expect(line).toContain("per-trade volume");
+    expect(line).toContain("OHLCV aggregator");
+    expect(line).toContain("measurement difference");
+  });
+
+  it("says a candle with no volume leaves no ratio, rather than printing 0%", () => {
+    const empty = audit({
+      measured: {
+        ...audit().measured,
+        coverage: {
+          cause: "no-candle-volume",
+          ratio: null,
+          clamped: null,
+          exceededOne: false,
+          excessFraction: 0,
+          tapeVolumeUsd: 0,
+          candleVolumeUsd: 0,
+        },
+      },
+    });
+
+    const line = tapeCoverageLine(empty);
+    expect(line).toContain("records no volume");
+    expect(line).not.toContain("0.0%");
   });
 });
 
@@ -243,7 +364,7 @@ describe("feeAuditLines", () => {
 
     expect(lines).toHaveLength(3);
     expect(lines[0]).toContain("the model charged");
-    expect(lines[1]).toContain("overcharged");
+    expect(lines[1]).toContain("Direction");
     expect(lines[2]).toContain("of the day's candle volume");
   });
 

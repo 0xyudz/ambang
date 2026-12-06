@@ -26,12 +26,18 @@ describe("the contract's worked example", () => {
   });
 });
 
-describe("swappedFraction changes the swap fee, not the slippage", () => {
-  it("a single-asset zap costs more than a manual entry", () => {
+describe("swappedFraction scales the swap fee, not the slippage", () => {
+  it("a higher assumed conversion fraction costs more", () => {
     const manual = computeSwapCost(BASE);
     const zap = computeSwapCost({ ...BASE, swappedFraction: 1 });
 
     // 1000 * (0.0025 * 1 + 0.001) + 0.02 = 1000 * 0.0035 + 0.02 = 3.52
+    //
+    // The name of this case used to be "a single-asset zap costs more than a
+    // manual entry", which claimed the two numbers describe two real deposit
+    // styles. They do not: `swappedFraction` is an internal assumed conversion
+    // fraction, and the `1` here is a bound of the model, not a zap the product
+    // can perform. The arithmetic is unchanged and still pinned below.
     expect(zap).toBeCloseTo(3.52, 10);
     expect(zap).toBeGreaterThan(manual);
   });

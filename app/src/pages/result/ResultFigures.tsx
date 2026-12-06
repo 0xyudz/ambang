@@ -9,6 +9,17 @@
  * receipt, and the rule that a figure never appears without its assumption is stated in
  * a file named after that rule rather than buried in a long render.
  *
+ * ## Why the cost panel lives here rather than in `ResultPanels`
+ *
+ * The panel breaks down `entryCost`, and the pool's tier and the slippage estimate it
+ * needs are the same two values `assumptionLines` already resolved. Passing them on
+ * means the panel and the figures above it cannot disagree about which run they
+ * describe. Putting it in `ResultPanels` would make it resolve those values a second
+ * time, from a second place, which is how the two drift.
+ *
+ * It is rendered *after* the figures because it qualifies them: a reader meets the
+ * entry cost first, then what is inside it.
+ *
  * ## Why the withheld branch is a `role="status"` paragraph
  *
  * A card that silently renders three of seven figures, or that renders an empty space
@@ -18,6 +29,8 @@
  */
 import { assumptionLines } from "../../../../core/format/assumption-lines.js";
 import { APP_CONFIG } from "../../state/app-config.js";
+import { costPanel } from "./cost-panel-lines.js";
+import { CostPanelView } from "./CostPanelView.js";
 import { FigureList } from "./figure-list.js";
 import { resultFigures } from "./result-figures.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
@@ -47,5 +60,10 @@ export function ResultFigures({
     );
   }
 
-  return <FigureList figures={resultFigures({ output, assumptions: lines.input })} />;
+  return (
+    <>
+      <FigureList figures={resultFigures({ output, assumptions: lines.input })} />
+      <CostPanelView panel={costPanel({ output, params, snapshot, config: APP_CONFIG })} />
+    </>
+  );
 }

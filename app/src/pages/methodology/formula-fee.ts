@@ -51,8 +51,15 @@ function costFormula(): Formula {
       "rebalanceCost = swapCost · 2 · exits\n" +
       "net = fee - |il| - entryCost - exitCost - rebalanceCost",
     note:
-      "A rebalance is an exit followed by an entry, so it pays two swap costs. Slippage " +
-      "is a depth-based estimate, not a quote: it has the right order of magnitude for a " +
-      "shallow pool and the wrong shape for anything else.",
+      "A rebalance is an exit followed by an entry, so it pays two swap costs. `entryCost` " +
+      "and `exitCost` are the same expression with the same assumed conversion fraction, " +
+      "not two independently measured execution costs — a real exit converts more than a " +
+      "real entry when the position ends one-sided. `swappedFraction` is an internal " +
+      "assumed conversion fraction, not an observation of what a deposit does: adding " +
+      "liquidity pays no pool trading fee on Orca, Raydium CLMM or PancakeSwap V3, because " +
+      "the fee is charged in the swap instruction. Slippage is a depth-based estimate, not " +
+      "a quote: it has the right order of magnitude for a shallow pool and the wrong shape " +
+      "for anything else. Potential LP self-rebate is excluded, and depends on whether the " +
+      "conversion route actually executes through this pool.",
   };
 }

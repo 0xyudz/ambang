@@ -40,11 +40,26 @@ import type { SimParams } from "../../../../core/types/sim-params.js";
 export { APP_CONFIG };
 
 /**
- * A manual two-token deposit, so half the position is swapped on entry.
+ * An internal assumed conversion fraction, not a measurement of a deposit.
+ *
+ * The value `0.5` is a **model assumption**, and the earlier reading of it was
+ * wrong in a specific way worth recording. It was described as "a manual
+ * two-token deposit swaps half the position", which treats `0.5` as a fact about
+ * what a deposit does. It is not: on Orca, Raydium CLMM and PancakeSwap V3 a
+ * deposit pays no pool fee at all, because the fee is charged in the swap
+ * instruction and adding liquidity is not a swap. The `0.5` is a modelling choice
+ * about how much conversion to *charge for*, not an observation of how much
+ * conversion occurs.
+ *
+ * The consequence is that `0.5` is neither right nor wrong as a description of a
+ * manual entry — it is a single fixed number standing in for a quantity that
+ * varies with the position's token composition and the pool's current ratio. See
+ * `docs/decision-package-lp-entry-exit-validity.md`. Correcting the arithmetic is
+ * A24b, which is not implemented; this comment exists so the constant is not
+ * mistaken for a calibrated value in the meantime.
  *
  * No screen in this build offers a zap, so this is a fixed property of the
- * product's deposit model rather than a user choice. It is named so the
- * assumption is visible in the code that records it.
+ * product's deposit model rather than a user choice.
  */
 const MANUAL_DEPOSIT_SWAPPED_FRACTION = 0.5;
 

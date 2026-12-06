@@ -230,6 +230,32 @@ When `includeCosts` is `false`, every cost term is still computed and reported; 
 excludes them. Reporting zero costs instead would make a cost-free net look like a real net, and
 the UI would have nothing to disclose.
 
+#### A known defect: `swapFee` is a constant, not the pool's tier
+
+`swapFee` is read from `config.costs.swapFee` — a fixed `0.25%` for every pool — while the
+revenue formula above charges `params.feeTier`, the pool's own tier. The two lines therefore
+describe the same pool at two different fees. Measured on the committed snapshots at $10,000:
+
+| tier | entryCost | fee.mid | |
+|---|---|---|---|
+| 0.01% | $30.2669 | $5.19 | cost line is 6× the revenue |
+| 0.30% | $30.2669 | $155.57 | **identical cost**, 30× the revenue |
+
+A 0.01% pool is overcharged **25×** on its swap fee, and `rebalanceCost` multiplies that by
+`2 × exits`. The constant happens to sit near the most common tier, which is why the error is
+small for a typical pool and large at both ends. It is confirmed, quantified and **not yet
+fixed**: the correction moves `resultHash`, so it is proposed in
+`docs/migration-a5-a6-a24.md` and audited in `docs/audit-a24-swap-cost.md`.
+
+The decomposition the corrected line should show, and what each term can be sourced from:
+
+| cost | source today | measured? |
+|---|---|---|
+| pool fee | `pool_fee_percentage` (null for 100 of 100 live Solana pools), else `feeTier.dexDefaults[dex]`, else the user's tier | no — it is a *chosen* tier |
+| slippage / price impact | `reserve_in_usd` → `estimateSlippage` | estimated, never quoted |
+| gas | `config.costs.gasUsd` | no — a configured constant |
+| routing fee, priority fee | none | not modelled at all |
+
 ### 3.7 Break-even
 
 ```
@@ -536,6 +562,144 @@ two positions in two wrappers of the same asset read the same file. Which wrappe
 test is a read-time parameter supplied by `data/basis/index.json`. That catalogue exists for
 the same reason the exit catalogue does — a pool address does not name its asset, and deriving
 one from `snapshot.pool.name` would be matching on a display string.
+
+### 3.13 The recorded trade tape
+
+The fee audit compares the model's daily fee against a fee measured from the day's actual
+trades. That measurement rests on a file in `data/tapes/{pool}/{date}.json`, and the file has
+to be built correctly before any figure derived from it means anything. Four corrections
+matter, and each is enforced in code rather than in prose.
+
+#### Which price belongs to the base token
+
+`trades/range` returns **two** USD prices per row, and they are prices of two different
+tokens. Measured live on Orca SOL/USDC for 2026-12-03:
+
+```
+kind  from  to    price_from_in_usd  price_to_in_usd
+buy   USDC  SOL   1.00041            68.7426
+sell  SOL   USDC  68.7426            1.00138
+```
+
+The recorder originally read `price_from_in_usd` on every row. On a two-token pool roughly
+half the rows trade *toward* the base token, so that field held the **quote** token's price.
+The result is measurable and was measured: **50.54% of the recorded volume sat below the day's
+candle low, and 0% of it could fall inside any band drawn around SOL's price.** The audit was
+comparing a histogram of two assets against one range.
+
+`core/engine/tape/price-orientation.ts` decides the side from the **token addresses**, not from
+`kind`. `kind` agreed with the addresses on 6,000 of 6,000 measured rows, but it is a label
+about the trade while the addresses are the identity of the assets, and only one of those can
+silently reverse a price. Base-normalising the same 6,000 rows put **100%** of the volume
+inside the candle span.
+
+The tape carries an `orientation` tally — how many priced trades came from each side — so a
+one-sided recording is visible in the file rather than inferred. Orca records `base=67,832
+quote=52,135`; PancakeSwap `base=1,204 quote=1,193`.
+
+#### What the fix changed, measured
+
+Re-recording both tapes at schema version 2 changed the derived figures, and the changes are
+the evidence that the old ones were wrong rather than merely different:
+
+| | Orca ±30% in-band volume | Orca buckets | Pancake ±1% in-band volume |
+|---|---|---|---|
+| v1 (quote-priced half) | $39,055,198 | 9,914 | $922,278 |
+| v2 (base-normalised) | $78,092,340 | 1,217 | $994,220 |
+
+Orca's in-band volume exactly doubles (ratio **1.9995**) because the half of the tape that had
+been invisible near `$1.00` returns to the band. The bucket count collapses because two price
+scales become one. PancakeSwap's effect is subtler because both its tokens trade near `$1.00`:
+the mis-priced buys sat **+0.17%** above their true base price on average, just enough to push
+979 of 1,193 rows over the band's `1.004744` upper edge.
+
+Both deltas were confirmed by rebuilding each histogram from a fresh fetch under both rules and
+reproducing each committed file exactly — so the cause is the pricing rule, not fetch-to-fetch
+variation.
+
+#### A floor cannot prove a direction
+
+The measured fee is a floor whenever the tape is a prefix, and that asymmetry decides what the
+panel may claim. With `ratio = measured / estimated`:
+
+- `ratio > 1` proves the model undercharged, because the truth is at least this much larger.
+- `ratio < 1` proves **nothing**: the unrecorded remainder may carry the measured fee past the
+  model's figure.
+
+On Orca ±30% the floor is `$10.99` from 69.36% of the day. Normalised, it is `$15.84` against
+the model's `$15.39` — the model is **2.8% low**, the opposite of what the raw ratio `0.7137`
+suggests. The panel therefore prints both amounts and says the direction is not established,
+naming the coverage so the non-answer is checkable. See `docs/findings-phase3.md`.
+
+#### Why the day filter is mandatory, not defensive
+
+`from === to` is **rejected** by the API (`HTTP 400 "Invalid range: from must be earlier than
+to."`), so a one-day tape asks for `from = date, to = date + 1`. But `to` is inclusive **to the
+exact timestamp**: querying Orca for `2026-12-03..2026-12-04` returned 21 rows stamped
+`2026-12-04T00:00:00Z` on page one alone — `$22,507.64` of the next day's volume, inside a file
+labelled 2026-12-03.
+
+The request therefore cannot exclude the boundary, and `core/engine/tape/tape-window.ts`
+filters on the timestamp as well. `dayAfter` is a named function with a round-trip validity
+check because `Date.parse` silently normalises `2026-02-30` to March 2nd.
+
+#### Anomalous trades are excluded and counted
+
+`include_anomalous` defaults to `false` server-side. Omitting it does not mean "the day had no
+anomalous trades" — it means the server removed them before answering, so a count of zero is a
+fact about the **request**. Measured on PancakeSwap 2026-12-03, the pool whose tape is complete:
+the default request returned **2,397 rows with zero flagged**, while `include_anomalous=true`
+returned **2,403 rows, 6 of them flagged**. On Orca the same flag surfaces 2 rows the default
+request omits. The flagged rows carry negligible volume ($2.00 across the six on Pancake), so
+the day's total is unchanged — but the row count is not, and a recorder that never sent the flag
+could not have known either figure.
+
+The recorder asks for them and excludes them itself, so `exclusions` is evidence:
+`{anomalous, unresolved, offDay, unusable}`, each counted separately.
+
+#### Coverage, and why it is not clamped
+
+`coverage = tapeVolume / candleVolume`, and the ratio can exceed 1:
+
+```
+Orca     tape $152,855,368   candle $220,380,839   ratio 0.6936   complete=false
+Pancake  tape $1,006,864.28  candle $1,006,495.14  ratio 1.000367 complete=true
+```
+
+The two have **different causes**, and clamping would hide which. Orca's shortfall is a
+**prefix**: 400 pages of 300 trades stops at 10:49 UTC. Pancake's excess is **measurement
+residue**: the tape sums per-trade `volume_in_usd`, the candle sums whatever the OHLCV
+aggregator recorded, and the two pipelines disagree by `$369.13` across a day — with zero
+off-day rows, so it is not a boundary error.
+
+`core/engine/tape/tape-coverage.ts` returns a discriminated union carrying the ratio, the
+clamped value, the excess and a **named cause**. The `no-candle-volume` case has no ratio at
+all, and the type makes that unrepresentable rather than a forgotten null check.
+
+#### Why a v1 tape is refused
+
+Version 1 of the file was built with the orientation bug and its `anomalous: 0` was a fact about
+the request. Nothing inside a v1 file distinguishes it from a correct one, so
+`app/src/state/tape-shape.ts` refuses `schemaVersion: 1` outright. A tape that cannot prove it
+prices one asset in both directions is not evidence that a band is comparable to a range.
+
+#### The reserve guard
+
+`parseReserve` used to fold every failure — missing, empty, unparseable, negative, infinite —
+into `0`. A zero then flows into `shareOfPool`, which correctly returns `1` for an empty pool,
+so a pool whose reserve could not be **read** was priced as a pool **measured at zero** and the
+fee came out at its maximum. `core/engine/reserve.ts` keeps the three reasons distinct
+(`missing`, `unparseable`, `negative`) and `simulate` calls `requireReserve`, which names the
+pool and the field. A measured `"0"` is still a valid measurement; an unreadable field is not.
+
+#### What the tape cannot tell you
+
+The API publishes no fee, cost, slippage or routing field on a trade row — the full field list
+is `block_number, block_timestamp, from_token_address, from_token_amount, is_anomalous, kind,
+price_from_in_currency_token, price_from_in_usd, price_to_in_currency_token, price_to_in_usd,
+to_token_address, to_token_amount, tx_from_address, tx_hash, volume_in_usd`. So a tape can
+measure **volume that traded inside a band**, which is what the fee audit needs. It cannot
+measure what that volume paid.
 
 ---
 

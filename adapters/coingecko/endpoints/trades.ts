@@ -21,6 +21,25 @@ export type TradesRangeOptions = {
   readonly perPage?: number;
   /** `meta.next_cursor` from the previous page. `null` means the last page. */
   readonly cursor?: string | null;
+  /**
+   * Include the rows the API flags as anomalous. Defaults to `false` server-side.
+   *
+   * ## Why the recorder asks for them
+   *
+   * Leaving the parameter out does not mean "the tape has no anomalous trades".
+   * It means "the server removed them before answering", so a count of zero is a
+   * fact about the request rather than about the day. Measured on PancakeSwap
+   * 2026-12-03: the default request returned 2,397 rows and zero flagged, while
+   * `include_anomalous=true` returned **2,403 rows, 6 of them flagged**. The six
+   * carry $2.00 of volume in total, so the volume is unchanged — but the row
+   * count is not, and a recorder that never sent the flag could not have known
+   * either number.
+   *
+   * Asking for them and then excluding them in `tape-classify.ts` makes the
+   * exclusion count evidence. Asking for neither would leave the tape unable to
+   * say whether it had filtered anything.
+   */
+  readonly includeAnomalous?: boolean;
 };
 
 export type RawTradesResponse = {
@@ -40,6 +59,10 @@ export function getTradesRange(
     per_page: options.perPage ?? 300,
   };
   if (options.cursor !== undefined && options.cursor !== null) params.cursor = options.cursor;
+  // Only sent when true: the API default is `false`, so omitting it is not the
+  // same request as sending `false` only in the sense that both are recorded here
+  // as an absence. The recorder always sends `true`, so the field is explicit.
+  if (options.includeAnomalous === true) params.include_anomalous = true;
 
   return client.get(`/onchain/networks/${network}/pools/${pool}/trades/range`, params);
 }
@@ -51,6 +74,7 @@ export type FetchAllTradesOptions = {
   readonly to: string;
   readonly perPage?: number;
   readonly maxPages?: number;
+  readonly includeAnomalous?: boolean;
 };
 
 /**
@@ -115,5 +139,6 @@ async function fetchTradePage(
     to: options.to,
     perPage: options.perPage,
     cursor,
+    includeAnomalous: options.includeAnomalous,
   });
 }

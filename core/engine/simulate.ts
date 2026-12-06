@@ -44,7 +44,8 @@ import { computeBounds } from "./range/bounds.js";
 import { countExits } from "./range/exit-count.js";
 import { computePositionHealth } from "./score/position-health.js";
 import { buildDailyRows } from "./series.js";
-import { parseReserve, sliceWindow } from "./window.js";
+import { requireReserve } from "./reserve.js";
+import { sliceWindow } from "./window.js";
 import type { Bounds } from "./range/bounds.js";
 import type { Candle } from "../types/candle.js";
 import type { SimParams } from "../types/sim-params.js";
@@ -61,7 +62,10 @@ export function simulate(input: SimulateInput): SimulateOutput {
   const spot = candles[candles.length - 1]![4];
   const bounds = computeBounds(entryPrice, params.widthPct);
   const model = selectModel(input.pool.type, params.model);
-  const tvlUsd = parseReserve(input.pool.reserveInUsd);
+  // Read before anything divides by it. A missing reserve used to reach
+  // `estimateSlippage` as a `0` and surface as a slippage error, which pointed a
+  // reader at the wrong module; `requireReserve` names the pool and the reason.
+  const tvlUsd = requireReserve(input.pool.reserveInUsd, input.pool.address);
 
   const ilPct = finalIl({ model: model.model, bounds, entryPrice, spot, sizeUsd: params.size });
   const feeSeries = computeFeeBandSeries({

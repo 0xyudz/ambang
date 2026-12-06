@@ -32,7 +32,7 @@ import type { Snapshot } from "../../../../core/types/snapshot.js";
  *
  * ## The numbers
  *
- * The measured Orca ±30% case: `$15.39` estimated against at least `$5.49` measured
+ * The measured Orca ±30% case: `$15.39` estimated against at least `$10.99` measured
  * from a tape covering 69.4% of the day. `tests/integration/audit-fee.test.ts` pins
  * those against the committed tape; here they only have to reach the page.
  */
@@ -88,17 +88,24 @@ const FEE_AUDIT: FeeAuditState = {
     kind: "audit",
     gap: {
       estimatedUsd: 15.3942,
-      measuredUsd: 5.4947,
-      gapUsd: -9.8995,
-      ratio: 0.3569,
+      measuredUsd: 10.9869,
+      gapUsd: -4.4073,
+      ratio: 0.7137,
       complete: false,
     },
     measured: {
-      volumeInBandUsd: 39_055_198,
-      volumeInBandShare: 0.2555,
-      feeUsd: 5.4947,
-      candleVolumeUsd: 220_380_839,
-      coverage: 0.6937,
+      volumeInBandUsd: 78_092_340,
+      volumeInBandShare: 0.5109,
+      feeUsd: 10.9869,
+      coverage: {
+        cause: "prefix",
+        ratio: 0.6937,
+        clamped: 0.6937,
+        exceededOne: false,
+        excessFraction: 0,
+        tapeVolumeUsd: 152_855_368,
+        candleVolumeUsd: 220_380_839,
+      },
       complete: false,
     },
     lower: 66.9148,
@@ -170,7 +177,7 @@ describe("the fee audit panel is wired into the card", () => {
     const html = render();
 
     expect(html).toContain("Was this fee estimate right?");
-    expect(html).toContain("at least $5.49");
+    expect(html).toContain("at least $10.99");
   });
 
   it("keeps the audit below the score audit, so each claim points upward", () => {

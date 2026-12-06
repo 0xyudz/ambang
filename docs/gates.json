@@ -1,0 +1,224 @@
+{
+  "generatedAt": "2026-12-05T16:14:19.655Z",
+  "calls": 55,
+  "verdicts": [
+    {
+      "id": "G1",
+      "pass": true,
+      "evidence": "ratio 1.0086 inside 0.3–3; token-denominated alternative 0.0185"
+    },
+    {
+      "id": "G2",
+      "pass": false,
+      "evidence": "0 of 10 non-null across 7 DEXes"
+    },
+    {
+      "id": "G3",
+      "pass": false,
+      "evidence": "best depth 220 candles across 4 measured of 40 scanned; 0 of 3 required pools reach 730"
+    },
+    {
+      "id": "G4",
+      "pass": true,
+      "evidence": "8 of 8 measured pools have TVL > $50,000 and ≥ 90 candles"
+    },
+    {
+      "id": "G5",
+      "pass": true,
+      "evidence": "300 of 300 trades carry a USD volume and a timestamp"
+    }
+  ],
+  "unmeasurable": [],
+  "readings": {
+    "G1": {
+      "pool": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+      "name": "SOL / USDC",
+      "reserveUsd": 12761692.5531,
+      "basePriceUsd": 53.93059142772921,
+      "candleDate": "2026-12-04",
+      "candleVolumeUsd": 231507178.95035312,
+      "windowVolumeUsd": 229540254.499526,
+      "ratio": 1.0085689739044494,
+      "tokenAlternative": 0.018542351817893012
+    },
+    "G2": {
+      "rows": [
+        {
+          "address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+          "dex": "orca",
+          "name": "SOL / USDC",
+          "poolName": "SOL / USDC",
+          "feePercentage": null,
+          "hasFee": false
+        },
+        {
+          "address": "EDJdCNijPJwEL28mHWQteNDoRC1RfZG1iqB5XezW9bp7",
+          "dex": "meteora-damm-v2",
+          "name": "ՍЅᎠТ / ՍЅᎠТ",
+          "poolName": "ՍЅᎠТ / ՍЅᎠТ",
+          "feePercentage": null,
+          "hasFee": false
+        },
+        {
+          "address": "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv",
+          "dex": "raydium-clmm",
+          "name": "SOL / USDC",
+          "poolName": "SOL / USDC",
+          "feePercentage": null,
+          "hasFee": false
+        },
+        {
+          "address": "HktfL7iwGKT5QHjywQkcDnZXScoh811k7akrMZJkCcEF",
+          "dex": "orca",
+          "name": "WETH / SOL",
+          "poolName": "WETH / SOL",
+          "feePercentage": null,
+          "hasFee": false
+        },
+        {
+          "address": "7ubS3GccjhQY99AYNKXjNJqnXjaokEdfdV915xnCb96r",
+          "dex": "meteora",
+          "name": "cbBTC / USDC",
+          "poolName": "cbBTC / USDC",
+          "feePercentage": null,
+          "hasFee": false
+        },
+        {
+          "address": "EXMcKF76kmBUH8xZ5fi1jv3ezh3eVQCeL4rQbpjCRxvF",
+          "dex": "manifest",
+          "name": "USDG / USDC",
+          "poolName": "USDG / USDC",
+          "feePercentage": null,
+          "hasFee": false
+        },
+        {
+          "address": "5rCf1DM8LjKTw4YqhnoLcngyZYeNnQqztScTogYHAS6",
+          "dex": "meteora",
+          "name": "SOL / USDC",
+          "poolName": "SOL / USDC",
+          "feePercentage": null,
+          "hasFee": false
+        },
+        {
+          "address": "FnCC36i1QHNHcsmEK567QURFN4iAavFRvWJKpwUht6W",
+          "dex": "pumpswap",
+          "name": "FURTIVE / SOL",
+          "poolName": "FURTIVE / SOL",
+          "feePercentage": null,
+          "hasFee": false
+        },
+        {
+          "address": "Benp4uHpQn9AiStcYkUvD5cwfEFm6Rufy9rsyzXm1PGg",
+          "dex": "pumpswap",
+          "name": "ACR / SOL",
+          "poolName": "ACR / SOL",
+          "feePercentage": null,
+          "hasFee": false
+        },
+        {
+          "address": "23XoPQqGw9WMsLoqTu8HMzJLD6RnXsufbKyWPLJywsCT",
+          "dex": "byreal",
+          "name": "USDT / USDC",
+          "poolName": "USDT / USDC",
+          "feePercentage": null,
+          "hasFee": false
+        }
+      ],
+      "nonNull": 0,
+      "total": 10,
+      "dexes": 7
+    },
+    "G3": {
+      "depths": [
+        {
+          "address": "DJNtGuBGEQiUCWE8F981M2C3ZghZt2XLD8f2sQdZ6rsZ",
+          "name": "SOL / USDC",
+          "candles": 220,
+          "oldest": "2026-04-30",
+          "newest": "2026-12-05",
+          "pages": 3
+        },
+        {
+          "address": "BX46tros75c1U3yJTWMbiMA5PhxmC2W9wwycCPaJ89oR",
+          "name": "VIDA / SOL",
+          "candles": 4,
+          "oldest": "2026-12-02",
+          "newest": "2026-12-05",
+          "pages": 2
+        },
+        {
+          "address": "BW6QDjTJVoAZ54niFH7Wr7fcKBWcx6VHpmESXJ8FguUp",
+          "name": "QI / SOL",
+          "candles": 2,
+          "oldest": "2026-12-04",
+          "newest": "2026-12-05",
+          "pages": 2
+        },
+        {
+          "address": "B5EwJVDuAauzUEEdwvbuXzbFFgEYnUqqS37TUM1c4PQA",
+          "name": "WBTC / SOL",
+          "candles": 219,
+          "oldest": "2026-05-01",
+          "newest": "2026-12-05",
+          "pages": 3
+        }
+      ],
+      "poolsScanned": 40
+    },
+    "G4": {
+      "issuerId": "xstocks-ecosystem",
+      "mintCount": 843,
+      "pools": [
+        {
+          "address": "B8YAwjGYk6qidWzGBXMAxP7nYfG8g74EZ3Y4gFSsobRw",
+          "reserveUsd": 1092664.3017,
+          "candles": 183
+        },
+        {
+          "address": "6m5aXAve4uh6Kt4ytKyCLWNMjd8PYP5vujwNCtycrUiD",
+          "reserveUsd": 377127.2295,
+          "candles": 183
+        },
+        {
+          "address": "CKwJZwm7oj3nu4653N1EpDrqXbXAYXoPFiPeEnLouF8y",
+          "reserveUsd": 303124.1637,
+          "candles": 183
+        },
+        {
+          "address": "EkpbWmPzrzFsv2xkJRdvWs61aRuDBVdrJK7WQmctBFnB",
+          "reserveUsd": 287033.6419,
+          "candles": 183
+        },
+        {
+          "address": "GYqHjuDzTiw7i52Xv1qohDE6eJr6eSZpsrBVikGZyaFV",
+          "reserveUsd": 2022380.7013,
+          "candles": 183
+        },
+        {
+          "address": "A4D97SV1dfCffDo58FEJtZoYycqVTaGVZiDdLiZffDNK",
+          "reserveUsd": 81152.3912,
+          "candles": 183
+        },
+        {
+          "address": "hSQxf9L7Tpwf1PKjWWSbnew2vyTPpGrfWwNa4gq2n2x",
+          "reserveUsd": 314475.3949,
+          "candles": 119
+        },
+        {
+          "address": "78ReVNMLGRWmjtf2HmBoHUe2pRcsctXTTbxJnbhchyze",
+          "reserveUsd": 620368.1596,
+          "candles": 183
+        }
+      ]
+    },
+    "G5": {
+      "from": "2026-11-06",
+      "to": "2026-12-05",
+      "pool": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+      "nextCursor": "eyJidCI6IjIwMjYtMTItMDRUMjM6NTc6NDguMDAwMDAwMDAwWiIsImJuIjo0Nzc1NjY0ODksInR4IjoiNTlZdkQ0S290RFhoWHZDZWQ1dms5OW1aSGRYY0J5OUt2NHpHckJ0SEQ5TkJRdnE0Vkw2a2pnTUVhUXY2R2d2aUF0Z2lHNXNteDY3ZWF0TlhXZkMyZWV6dSIsImxpIjoxNSwid2YiOjE3OTM5MjMyMDAsImZwIjoiZTBhZDdhZjdhYjdiNzgwODMxM2EyMjU2MzM0MDYzM2RmZDhkNmFmZjgyMTU4ZDY2Y2E5ZWVjMDViNzlhMmM5NiIsImlhdCI6MTc5NjQ4NzI4M30",
+      "usable": 300,
+      "total": 300,
+      "anomalous": 0
+    }
+  }
+}

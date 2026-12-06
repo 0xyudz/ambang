@@ -59,6 +59,15 @@ export type AssumptionInput = {
    */
   readonly entryPrice: number;
   readonly model: "cp" | "clmm";
+  /**
+   * Whether the chosen model is likely to **understate** the IL.
+   *
+   * The name is historical and is hashed into `resultHash` via `ModelChoice`, so
+   * it is not renamed. What it means is narrow and worth stating: the constant
+   * product curve is being applied to a pool that may be concentrated, so the
+   * figure shown is plausibly smaller than the truth. It is not a safety margin —
+   * see `ilAssumption`.
+   */
   readonly isConservative: boolean;
   readonly slippagePct: number;
   /**
@@ -112,16 +121,52 @@ export function feeAssumption(input: AssumptionInput): string {
   return labelledLine("Fee", parts.join(" \u00b7 "));
 }
 
-/** States the model and the entry price, because an IL figure without either is not a figure. */
+/**
+ * States the model and the entry price, because an IL figure without either is not a figure.
+ *
+ * ## Why the caveat says "may understate IL" and not "conservative estimate"
+ *
+ * It said "conservative estimate", and that word is wrong in the direction that
+ * matters. "Conservative" reads as *erring on the safe side* — the reader infers
+ * that the real loss is at most the number shown. For the two cases that raise
+ * this flag it is the other way round:
+ *
+ *   - a pool of **unknown** type is modelled as constant product, and a
+ *     constant-product curve on a concentrated pool reports **less** IL than the
+ *     concentrated curve does. Measured in this repo at `k = 2` over a `±1%` band:
+ *     CP `−5.72%` against CLMM `−33.06%`. So the shown figure is not an upper
+ *     bound, it is the smallest of the two;
+ *   - a **concentrated** pool asked for the `cp` model is the same error, chosen
+ *     deliberately.
+ *
+ * "May understate IL" says exactly what is known and nothing more. It does not
+ * claim a bound in either direction, because for an unknown pool nobody can.
+ *
+ * The flag's *name* still says `isConservative`, and that name is inside
+ * `resultHash` through `ModelChoice`, so it is not renamed here: renaming a hashed
+ * field would invalidate every stored receipt to fix a word. The copy is the part
+ * a reader sees, and the copy is what changes.
+ */
 export function ilAssumption(input: AssumptionInput): string {
   assertFeeBand(input.feeBand);
   assertPrice(input.entryPrice, "entry price");
 
   const parts = [MODEL_LABEL[input.model], `entry ${formatUsd(input.entryPrice)}`];
-  if (input.isConservative) parts.push("conservative estimate");
+  if (input.isConservative) parts.push(UNDERSTATEMENT_CAVEAT);
 
   return labelledLine("IL", parts.join(" \u00b7 "));
 }
+
+/**
+ * The caveat, as a constant so the one place that prints it is the one place that
+ * defines it.
+ *
+ * It names the direction of the likely error. It deliberately does not say
+ * "conservative", "safe", "worst case" or "upper bound": all four would tell the
+ * reader the figure is a ceiling, and for both cases that raise the flag the
+ * figure is plausibly a floor.
+ */
+export const UNDERSTATEMENT_CAVEAT = "may understate IL";
 
 /**
  * The cost line.

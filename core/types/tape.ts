@@ -18,8 +18,24 @@
  * **prefix**. A prefix is still useful — it proves volume traded in a band the
  * close says was empty — but every figure derived from it is a lower bound. The
  * flag travels with the data so no reader has to guess whether to say "at least".
+ *
+ * ## Why schema version 2
+ *
+ * Version 1 recorded a histogram built from `price_from_in_usd` on every row,
+ * which on a two-token pool put the quote token's price into half the buckets.
+ * Its `anomalous: 0` was also a fact about the request — `include_anomalous` was
+ * never sent, so the filter could not fire. Version 2 carries the evidence that
+ * both are fixed:
+ *
+ *   - `orientation` proves both trade directions were priced, not one;
+ *   - `exclusions` names every row that did not contribute and why.
+ *
+ * A version-1 file is refused rather than read, because its histogram is not a
+ * series of one asset and no reader could tell that from the file alone.
  */
 import type { Candle } from "./candle.js";
+import type { TapeExclusions } from "../engine/tape/tape-classify.js";
+import type { OrientationTally } from "../engine/tape/price-orientation.js";
 
 /**
  * Volume by price bucket, plus the two numbers that say how much to trust it.
@@ -45,21 +61,21 @@ export type TapeCandle = {
 };
 
 export type TapeSpan = {
-  /** ISO8601 of the newest trade in the prefix, or `null` when there were none. */
+  /** ISO8601 of the newest **priced** trade, or `null` when there were none. */
   readonly firstTs: string | null;
-  /** ISO8601 of the oldest trade in the prefix, or `null` when there were none. */
+  /** ISO8601 of the oldest **priced** trade, or `null` when there were none. */
   readonly lastTs: string | null;
 };
 
 /**
  * A recorded day of trades for one pool.
  *
- * `trades` counts every row received, including anomalous ones, because the
- * difference between `trades` and the number in the histogram is itself
- * information: it says the tape was filtered rather than empty.
+ * `trades` counts every row received, including the ones excluded, because the
+ * difference between it and the sum of `exclusions` is itself information: it says
+ * the tape was filtered rather than empty, and by how much.
  */
 export type Tape = {
-  readonly schemaVersion: 1;
+  readonly schemaVersion: 2;
   readonly network: string;
   readonly pool: string;
   /** `YYYY-MM-DD`, the UTC day this tape covers. */
@@ -69,9 +85,12 @@ export type Tape = {
   readonly complete: boolean;
   /** Pages fetched. One page is 300 trades. */
   readonly pages: number;
+  /** Rows received. Excluded rows are counted in `exclusions`, not subtracted here. */
   readonly trades: number;
-  /** Trades the API flagged as unusable. Excluded from the histogram. */
-  readonly anomalous: number;
+  /** Every row that did not contribute a priced trade, by reason. */
+  readonly exclusions: TapeExclusions;
+  /** Priced trades by the side their price came from. Both sides must be non-zero. */
+  readonly orientation: OrientationTally;
   readonly span: TapeSpan;
   readonly candle: TapeCandle;
   readonly histogram: TapeHistogram;

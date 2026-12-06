@@ -6,6 +6,7 @@
  * and a claim deserves a name.
  */
 import type { Candle } from "../types/candle.js";
+import { readReserve } from "./reserve.js";
 
 /**
  * The last `lookbackDays` candles, or a throw naming both numbers.
@@ -32,11 +33,14 @@ export function sliceWindow(candles: readonly Candle[], lookbackDays: number): r
 /**
  * `reserveInUsd` arrives as a raw API string and may be absent or unparseable.
  *
- * `0` is returned rather than a guess. `shareOfPool` turns a zero reserve into a
- * share of `1`, which is arithmetically correct for an empty pool and is a
- * condition the UI surfaces as a warning, not as a good fee.
+ * Kept for the callers that only need a number, and defined as a thin wrapper over
+ * `readReserve` so there is exactly one answer to "what does this string mean".
+ * A caller that has to *explain* a missing reserve should use `readReserve` and
+ * print `RESERVE_CLAIM`, because this function's `0` cannot distinguish a measured
+ * zero from an unreadable field — and that distinction is what the engine's own
+ * guard depends on.
  */
 export function parseReserve(raw: string): number {
-  const parsed = Number(raw);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+  const reading = readReserve(raw);
+  return reading.kind === "measured" ? reading.usd : 0;
 }

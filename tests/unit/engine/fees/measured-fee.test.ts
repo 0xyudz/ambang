@@ -29,7 +29,7 @@ import type { Tape } from "../../../../core/types/tape.js";
 /** A tape whose buckets are one dollar wide, starting at `minPrice`. */
 function tape(volumes: readonly number[], overrides: Partial<Tape> = {}): Tape {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     network: "solana",
     pool: "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
     date: "2026-12-03",
@@ -37,7 +37,8 @@ function tape(volumes: readonly number[], overrides: Partial<Tape> = {}): Tape {
     complete: true,
     pages: 1,
     trades: 10,
-    anomalous: 0,
+    exclusions: { anomalous: 0, unresolved: 0, offDay: 0, unusable: 0 },
+    orientation: { base: 6, quote: 4 },
     span: { firstTs: "2026-12-03T00:00:00Z", lastTs: "2026-12-03T23:59:59Z" },
     candle: { open: 100, high: 110, low: 90, close: 105, volumeUsd: 1000 },
     histogram: { anchor: 100, minPrice: 98, bucketPrice: 1, volumes },
@@ -102,14 +103,37 @@ describe("measuredFee", () => {
     expect(result!.volumeInBandShare).toBeCloseTo(90 / 150, 12);
   });
 
-  it("reports coverage against the candle's own volume", () => {
+  it("reports coverage against the candle's own volume, with the cause named", () => {
     // The tape saw 150 of the candle's 1000, so a reader knows the figure is a floor.
     const recorded = tape([10, 20, 30, 40, 50]);
 
     const result = measuredFee({ tape: recorded, lower: 99, upper: 102, share: SHARE, feeTier: TIER });
 
-    expect(result!.coverage).toBeCloseTo(0.15, 12);
-    expect(result!.candleVolumeUsd).toBe(1000);
+    expect(result!.coverage.ratio).toBeCloseTo(0.15, 12);
+    expect(result!.coverage.candleVolumeUsd).toBe(1000);
+    expect(result!.coverage.cause).toBe("measurement-residue");
+  });
+
+  it("names a shortfall against an incomplete tape as a prefix, not a measurement", () => {
+    // `complete: false` is the tape's own statement that it stopped at the page
+    // quota, so its ratio is a lower bound and the copy has to say "floor".
+    const partial = tape([10, 20, 30, 40, 50], { complete: false });
+
+    const result = measuredFee({ tape: partial, lower: 99, upper: 102, share: SHARE, feeTier: TIER });
+
+    expect(result!.coverage.cause).toBe("prefix");
+  });
+
+  it("reports a tape volume above the candle's as an excess rather than clamping silently", () => {
+    // Measured on the complete PancakeSwap tape: $1,006,864.28 against $1,006,495.14.
+    const over = tape([600, 600], { candle: { open: 100, high: 110, low: 90, close: 105, volumeUsd: 1000 } });
+
+    const result = measuredFee({ tape: over, lower: 98, upper: 101, share: SHARE, feeTier: TIER });
+
+    expect(result!.coverage.ratio).toBeCloseTo(1.2, 12);
+    expect(result!.coverage.clamped).toBe(1);
+    expect(result!.coverage.exceededOne).toBe(true);
+    expect(result!.coverage.excessFraction).toBeCloseTo(0.2, 12);
   });
 
   it("carries the tape's completeness through, so the copy can say 'at least'", () => {

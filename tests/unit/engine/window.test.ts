@@ -7,8 +7,10 @@ import type { Candle } from "../../../core/types/candle.js";
  * Two boundary helpers, and the reason each exists rather than being inlined.
  *
  * `sliceWindow` is the only place that decides which candles a simulation saw.
- * `parseReserve` is the only place that turns an API string into a number the
- * fee maths can divide by.
+ * `parseReserve` is a thin wrapper over `readReserve`, kept for the callers that
+ * only need a number. The distinction between a measured zero and an unreadable
+ * field lives in `reserve.ts` and is tested there; what these tests pin is that the
+ * wrapper did not drift away from it.
  */
 
 /** A candle whose close is its index, so a window is readable in a failure. */
@@ -94,6 +96,14 @@ describe("parseReserve", () => {
     expect(parseReserve("")).toBe(0);
     expect(parseReserve("not a number")).toBe(0);
     expect(parseReserve("—")).toBe(0);
+  });
+
+  it("collapses an unreadable field and a measured zero into the same 0, which is why the engine uses readReserve", () => {
+    // This is the limitation of the wrapper, stated as a test: a caller that has to
+    // distinguish "the API said zero" from "nobody could read the field" must use
+    // `readReserve`, and the engine does. Pinned so the wrapper is not quietly
+    // promoted back into the fee path.
+    expect(parseReserve("")).toBe(parseReserve("0"));
   });
 
   it("returns 0 for a negative reserve, which is not a measurement", () => {

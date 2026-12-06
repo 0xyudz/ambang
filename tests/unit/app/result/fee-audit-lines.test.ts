@@ -26,17 +26,24 @@ function audit(overrides: Partial<FeeAudit> = {}): FeeAudit {
     kind: "audit",
     gap: {
       estimatedUsd: 15.3942,
-      measuredUsd: 5.4947,
-      gapUsd: -9.8995,
-      ratio: 0.3569,
+      measuredUsd: 10.9869,
+      gapUsd: -4.4073,
+      ratio: 0.7137,
       complete: false,
     },
     measured: {
-      volumeInBandUsd: 39_055_198,
-      volumeInBandShare: 0.2555,
-      feeUsd: 5.4947,
-      candleVolumeUsd: 220_380_839,
-      coverage: 0.6937,
+      volumeInBandUsd: 78_092_340,
+      volumeInBandShare: 0.5109,
+      feeUsd: 10.9869,
+      coverage: {
+        cause: "prefix",
+        ratio: 0.6937,
+        clamped: 0.6937,
+        exceededOne: false,
+        excessFraction: 0,
+        tapeVolumeUsd: 152_855_368,
+        candleVolumeUsd: 220_380_839,
+      },
       complete: false,
     },
     lower: 66.9148,
@@ -80,7 +87,7 @@ describe("feeAuditPanel", () => {
 
     expect(panel.lines).toHaveLength(3);
     expect(panel.lines[0]?.text).toContain("the model charged $15.39");
-    expect(panel.lines[1]?.text).toContain("overcharged");
+    expect(panel.lines[1]?.text).toContain("cannot establish the direction");
     expect(panel.lines[2]?.text).toContain("69.4%");
   });
 

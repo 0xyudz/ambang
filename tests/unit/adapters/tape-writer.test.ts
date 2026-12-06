@@ -30,7 +30,7 @@ afterEach(() => {
 
 function tape(overrides: Partial<Tape> = {}): Tape {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     network: "solana",
     pool: POOL,
     date: DATE,
@@ -38,7 +38,8 @@ function tape(overrides: Partial<Tape> = {}): Tape {
     complete: true,
     pages: 1,
     trades: 2,
-    anomalous: 0,
+    exclusions: { anomalous: 0, unresolved: 0, offDay: 0, unusable: 0 },
+    orientation: { base: 1, quote: 1 },
     span: { firstTs: "2026-12-03T00:00:00Z", lastTs: "2026-12-03T23:59:59Z" },
     candle: { open: 100, high: 110, low: 90, close: 105, volumeUsd: 1000 },
     histogram: { anchor: 100, minPrice: 98, bucketPrice: 1, volumes: [10, 20] },

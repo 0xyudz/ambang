@@ -94,14 +94,31 @@ describe("ilAssumption", () => {
     expect(ilAssumption(input({ model: "cp" }))).toBe("IL        CP model \u00b7 entry $435.00");
   });
 
-  it("appends the conservative caveat when the estimate is conservative", () => {
+  it("appends the understatement caveat when the model may understate IL", () => {
+    // The wording was "conservative estimate", and that word reads as *erring on the
+    // safe side* — so a reader infers the true loss is no worse than the figure. For
+    // both cases that raise the flag it is the other way round: CP on a concentrated
+    // pool reports the smaller IL (repo-measured at k=2, ±1%: CP −5.72% against CLMM
+    // −33.06%). The line therefore states the direction of the likely error.
     expect(ilAssumption(input({ isConservative: true }))).toBe(
-      "IL        CLMM model \u00b7 entry $435.00 \u00b7 conservative estimate",
+      "IL        CLMM model \u00b7 entry $435.00 \u00b7 may understate IL",
     );
   });
 
+  it("never calls the estimate conservative, safe, or an upper bound", () => {
+    // All four would tell the reader the figure is a ceiling. It is plausibly a floor.
+    const line = ilAssumption(input({ isConservative: true }));
+
+    for (const wrong of ["conservative", "safe", "worst case", "upper bound"]) {
+      expect(line.toLowerCase(), wrong).not.toContain(wrong);
+    }
+  });
+
   it("does not append the caveat when it is false", () => {
-    expect(ilAssumption(input({ isConservative: false }))).not.toContain("conservative");
+    const line = ilAssumption(input({ isConservative: false }));
+
+    expect(line).not.toContain("conservative");
+    expect(line).not.toContain("understate");
   });
 
   it("prints the entry price, not a number borrowed from the fee band", () => {

@@ -1,7 +1,7 @@
 /**
  * Records one day of a pool's trade tape as a compact price histogram.
  *
- * Run with `npm run tape -- <pool> <date>`.
+ * Run with `npm run tape -- <pool> <date> [--force]`.
  *
  * ## Why a histogram and not the trades
  *
@@ -11,21 +11,32 @@
  * aggregate at the resolution that matters — a bucket is 0.01% of the day's open,
  * which is a hundred times finer than the narrowest range the product offers.
  *
- * ## Why coverage is recorded rather than assumed
+ * ## The three corrections this script now makes, all measured
  *
- * The API pages 300 trades at a time and one Orca day needs more pages than the
- * per-run quota allows, so the recorded tape is a **prefix**, not the whole day.
- * The file therefore carries the page count, the trade count, the tape's own
- * volume, the candle's volume, and the span the tape covers. Every figure derived
- * from it is a lower bound, and the UI says "at least" for exactly this reason.
+ *   1. **Orientation.** Every row carries two USD prices, one per token. Reading
+ *      `price_from_in_usd` on every row put the quote token's $1.00 into half the
+ *      buckets of a $70 series. `buildTape` decides the side from the token
+ *      addresses and reads the base token's price.
+ *   2. **The day boundary.** `to` is inclusive to the exact timestamp, so asking
+ *      for `12-03..12-04` returns rows stamped `12-04T00:00:00Z`. On Orca that was
+ *      21 rows and $22,507 of another day's volume. `buildTape` filters on the
+ *      timestamp as well.
+ *   3. **Anomalous trades.** `include_anomalous` defaults to `false`, so the old
+ *      `anomalous: 0` was a fact about the request. The recorder now asks for them
+ *      and excludes them itself, so the count is evidence.
  *
- * ## Why anomalous trades are excluded and counted
+ * ## Why the pair comes from `data/tokens.json`
  *
- * `is_anomalous` marks trades the API itself flags as unusable. Counting their
- * volume would inflate the measured fee, and silently dropping them would hide
- * that the tape was filtered. They are excluded and their count is recorded.
+ * Orientation needs the pool's base and quote **mints**, and the tape endpoint
+ * does not return them. They are recorded once by `npm run tokens`. A pool with no
+ * recorded pair is refused rather than recorded with a guessed orientation.
+ *
+ * ## Why an existing tape is never replaced by default
+ *
+ * A tape is evidence: a figure on screen was derived from it. `writeTape` refuses
+ * to overwrite, and this script passes `force` only when the caller asks for it.
  */
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -34,6 +45,9 @@ import { createRateLimiter, QuotaExceededError } from "../adapters/coingecko/rat
 import { getTradesRange } from "../adapters/coingecko/endpoints/trades.ts";
 import { readSnapshot } from "../adapters/storage/snapshot-reader.ts";
 import { writeTape } from "../adapters/storage/tape-writer.ts";
+import { buildTape } from "../core/engine/tape/tape-build.ts";
+import { tapeCoverage } from "../core/engine/tape/tape-coverage.ts";
+import { dayAfter } from "../core/engine/tape/tape-window.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = path.join(ROOT, "data");
@@ -41,7 +55,6 @@ const ENV_PATH = path.join(ROOT, ".env");
 const BASE_URL = "https://pro-api.coingecko.com/api/v3/";
 const NETWORK = "solana";
 const PER_PAGE = 300;
-const BUCKET_FRACTION = 0.0001;
 
 const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
@@ -53,14 +66,31 @@ function readApiKey() {
 }
 
 function readArgs() {
-  const [pool, date] = process.argv.slice(2);
-  if (!pool || !date) throw new Error("usage: npm run tape -- <pool> <YYYY-MM-DD>");
-  return { pool, date };
+  const argv = process.argv.slice(2);
+  const [pool, date] = argv.filter((arg) => !arg.startsWith("--"));
+  if (!pool || !date) {
+    throw new Error("usage: npm run tape -- <pool> <YYYY-MM-DD> [--force]");
+  }
+  return { pool, date, force: argv.includes("--force") };
 }
 
-/** The next calendar day, because the endpoint requires `from < to`. */
-function dayAfter(date) {
-  return new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+/** The pool's base and quote mints, as recorded by `npm run tokens`. */
+function pairOf(pool) {
+  const file = path.join(DATA_DIR, "tokens.json");
+  if (!existsSync(file)) {
+    throw new Error(`no ${file}; run \`npm run tokens\` first, because orientation needs the mints`);
+  }
+
+  const tokens = JSON.parse(readFileSync(file, "utf8"));
+  const row = (tokens.pools ?? []).find((entry) => entry.pool === pool);
+  if (row === undefined) {
+    throw new Error(
+      `data/tokens.json records no base/quote mints for ${pool}. Without them every trade ` +
+        "would have to be oriented by guesswork, so the tape is refused. Re-run `npm run tokens`.",
+    );
+  }
+
+  return { baseMint: row.baseMint, quoteMint: row.quoteMint };
 }
 
 async function fetchTape(client, pool, date, maxPages) {
@@ -75,6 +105,7 @@ async function fetchTape(client, pool, date, maxPages) {
       to: dayAfter(date),
       perPage: PER_PAGE,
       cursor,
+      includeAnomalous: true,
     });
     if (!result.ok) throw new Error(`page ${page} failed: ${result.status} ${result.error}`);
 
@@ -89,44 +120,6 @@ async function fetchTape(client, pool, date, maxPages) {
   }
 
   return { trades, pages, complete };
-}
-
-/** Volume by price bucket, indexed from `minPrice`. */
-function histogram(trades, anchor) {
-  let minPrice = Infinity;
-  let maxPrice = -Infinity;
-  let anomalous = 0;
-  let volume = 0;
-
-  for (const trade of trades) {
-    const price = Number(trade.price_from_in_usd);
-    const tradeVolume = Number(trade.volume_in_usd);
-    if (!Number.isFinite(price) || !Number.isFinite(tradeVolume) || price <= 0) continue;
-    if (trade.is_anomalous === true) {
-      anomalous += 1;
-      continue;
-    }
-    minPrice = Math.min(minPrice, price);
-    maxPrice = Math.max(maxPrice, price);
-    volume += tradeVolume;
-  }
-
-  if (!Number.isFinite(minPrice)) return null;
-
-  const bucketPrice = anchor * BUCKET_FRACTION;
-  const count = Math.floor((maxPrice - minPrice) / bucketPrice) + 1;
-  const volumes = new Array(count).fill(0);
-
-  for (const trade of trades) {
-    const price = Number(trade.price_from_in_usd);
-    const tradeVolume = Number(trade.volume_in_usd);
-    if (!Number.isFinite(price) || !Number.isFinite(tradeVolume) || price <= 0) continue;
-    if (trade.is_anomalous === true) continue;
-    const index = Math.min(count - 1, Math.floor((price - minPrice) / bucketPrice));
-    volumes[index] += tradeVolume;
-  }
-
-  return { minPrice, bucketPrice, volumes, volume, anomalous };
 }
 
 /**
@@ -158,13 +151,64 @@ function snapshotWithCandle(pool, date) {
   throw new Error(`no snapshot for ${pool} carries a daily candle for ${date}`);
 }
 
+/** The tape object, assembled from the build and the candle it is measured against. */
+function tapeOf({ pool, date, fetched, build, candle }) {
+  return {
+    schemaVersion: 2,
+    network: NETWORK,
+    pool,
+    date,
+    fetchedAt: new Date().toISOString(),
+    complete: fetched.complete,
+    pages: fetched.pages,
+    trades: fetched.trades.length,
+    exclusions: build.exclusions,
+    orientation: build.orientation,
+    span: { firstTs: build.firstTs, lastTs: build.lastTs },
+    candle: {
+      open: candle[1],
+      high: candle[2],
+      low: candle[3],
+      close: candle[4],
+      volumeUsd: candle[5],
+    },
+    histogram: {
+      anchor: candle[1],
+      minPrice: build.buckets.minPrice,
+      bucketPrice: build.buckets.bucketPrice,
+      volumes: build.buckets.volumes,
+    },
+  };
+}
+
+/** The recording summary, so the operator sees the coverage cause and not just a ratio. */
+function report(tape, build, file) {
+  const coverage = tapeCoverage({
+    tapeVolumeUsd: build.buckets.volume,
+    candleVolumeUsd: tape.candle.volumeUsd,
+    complete: tape.complete,
+  });
+  const pct = coverage.ratio === null ? "n/a" : `${(coverage.ratio * 100).toFixed(2)}%`;
+
+  return [
+    `wrote ${file}`,
+    `  pages=${tape.pages} complete=${tape.complete} trades=${tape.trades} used=${build.used}`,
+    `  exclusions: ${JSON.stringify(tape.exclusions)}`,
+    `  orientation: base=${tape.orientation.base} quote=${tape.orientation.quote}`,
+    `  tapeVolume=$${build.buckets.volume.toFixed(2)} candleVolume=$${tape.candle.volumeUsd.toFixed(2)}`,
+    `  coverage=${pct} cause=${coverage.cause}` +
+      (coverage.exceededOne ? ` excess=$${(build.buckets.volume - tape.candle.volumeUsd).toFixed(2)}` : ""),
+    `  span=${tape.span.firstTs} .. ${tape.span.lastTs}`,
+    `  buckets=${tape.histogram.volumes.length}`,
+  ].join("\n");
+}
+
 async function run() {
-  const { pool, date } = readArgs();
-  const config = JSON.parse(
-    (await import("node:fs")).readFileSync(path.join(ROOT, "config", "config.json"), "utf8"),
-  );
+  const { pool, date, force } = readArgs();
+  const config = JSON.parse(readFileSync(path.join(ROOT, "config", "config.json"), "utf8"));
 
   const { candle, snapshotDate } = snapshotWithCandle(pool, date);
+  const pair = pairOf(pool);
   console.log(`tape for ${date}, candle from the ${snapshotDate} snapshot`);
 
   const limiter = createRateLimiter({
@@ -190,42 +234,17 @@ async function run() {
     throw error;
   }
 
-  const anchor = candle[1];
-  const buckets = histogram(fetched.trades, anchor);
-  if (buckets === null) throw new Error("no usable trades in the recorded tape");
-
-  const usable = fetched.trades.filter((trade) => trade.is_anomalous !== true);
-  const firstTs = usable.length > 0 ? usable[0].block_timestamp : null;
-  const lastTs = usable.length > 0 ? usable[usable.length - 1].block_timestamp : null;
-
-  const tape = {
-    schemaVersion: 1,
-    network: NETWORK,
-    pool,
+  const build = buildTape({
+    trades: fetched.trades,
+    baseMint: pair.baseMint,
+    quoteMint: pair.quoteMint,
     date,
-    fetchedAt: new Date().toISOString(),
-    /** `false` means the tape is a prefix and every derived figure is a lower bound. */
-    complete: fetched.complete,
-    pages: fetched.pages,
-    trades: fetched.trades.length,
-    anomalous: buckets.anomalous,
-    span: { firstTs, lastTs },
-    candle: { open: candle[1], high: candle[2], low: candle[3], close: candle[4], volumeUsd: candle[5] },
-    histogram: {
-      anchor,
-      minPrice: buckets.minPrice,
-      bucketPrice: buckets.bucketPrice,
-      volumes: buckets.volumes,
-    },
-  };
+    anchor: candle[1],
+  });
 
-  const file = writeTape(DATA_DIR, tape);
-  const coverage = (100 * buckets.volume) / candle[5];
-  console.log(
-    `wrote ${file}\n  pages=${fetched.pages} complete=${fetched.complete} trades=${tape.trades} ` +
-      `anomalous=${buckets.anomalous}\n  tapeVolume=$${buckets.volume.toFixed(0)} candleVolume=$${candle[5].toFixed(0)} ` +
-      `coverage=${coverage.toFixed(2)}%\n  span=${firstTs} .. ${lastTs}\n  buckets=${buckets.volumes.length}`,
-  );
+  const tape = tapeOf({ pool, date, fetched, build, candle });
+  const file = writeTape(DATA_DIR, tape, { force });
+  console.log(report(tape, build, file));
 }
 
 run().catch((error) => {

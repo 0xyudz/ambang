@@ -15,14 +15,29 @@
  *
  * The caller passes `swappedFraction` and gets the right answer for both.
  *
- * ## What `swappedFraction` means
+ * ## What `swappedFraction` means, and what it does not
  *
- * A manual two-token entry supplies both tokens in the pool's existing ratio, so
- * only the unbalanced part is swapped — `0.5` of the position. A single-asset zap
- * swaps the entire deposit into the right mix, so it pays the swap fee on `1.0`.
+ * It is an **internal assumed conversion fraction**: the share of the position
+ * the cost model charges the pool fee on. It is not a measurement, and it is not
+ * a description of what a deposit does.
  *
- * That is a real cost difference, not a rounding detail: at a 0.25% fee tier a
- * $10,000 zap pays $25 in swap fees where a manual entry pays $12.50.
+ * The earlier wording here said "a manual two-token entry swaps `0.5`, a zap
+ * swaps `1.0`", which reads as though the two deposit styles were being observed.
+ * They are not, and the framing was wrong in both directions:
+ *
+ *   - A deposit is not a swap. On Orca, Raydium CLMM and PancakeSwap V3 adding
+ *     liquidity pays **no pool fee**; the fee is charged in the swap instruction.
+ *     Meteora DLMM is the exception, charging a composition fee on an imbalanced
+ *     active-bin delta that this model does not represent.
+ *   - The value is not derived from a deposit style. `0.5` is a fixed constant,
+ *     and no screen offers a zap. It stands in for a quantity that actually
+ *     depends on the position's token composition and the pool's current ratio.
+ *
+ * So `0.5` is neither correct nor incorrect as a description of a manual entry —
+ * it is one number standing in for something that varies. Making the cost model
+ * agree with the pool's real rate is A24b, which is **not implemented**. Until it
+ * is, this function's arithmetic is unchanged and this comment is the honest
+ * description of what that arithmetic assumes.
  *
  * ## Slippage is charged on the whole position
  *

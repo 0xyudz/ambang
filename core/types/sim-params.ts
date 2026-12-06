@@ -22,7 +22,17 @@ export type SimParams = {
    */
   readonly includeCosts: boolean;
   readonly gasUsd: number;
-  /** 0.5 for a manual two-token deposit, 1.0 for a zap. */
+  /**
+   * The share of the position the cost model charges the pool fee on.
+   *
+   * An **internal assumed conversion fraction**, not a measurement and not a
+   * description of what a deposit does. `0.5` is a fixed model constant; no screen
+   * offers a zap. Deposits pay no pool trading fee on Orca, Raydium CLMM or
+   * PancakeSwap V3, because the fee is charged in the swap instruction — so this
+   * number stands in for a quantity that really depends on the position's token
+   * composition and the pool's ratio. See
+   * `docs/decision-package-lp-entry-exit-validity.md`.
+   */
   readonly swappedFraction: number;
   /** Fraction, not points. 0.003 means 0.30%. */
   readonly feeTier: number;

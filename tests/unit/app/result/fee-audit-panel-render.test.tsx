@@ -28,17 +28,24 @@ function audit(overrides: Partial<FeeAudit> = {}): FeeAudit {
     kind: "audit",
     gap: {
       estimatedUsd: 15.3942,
-      measuredUsd: 5.4947,
-      gapUsd: -9.8995,
-      ratio: 0.3569,
+      measuredUsd: 10.9869,
+      gapUsd: -4.4073,
+      ratio: 0.7137,
       complete: false,
     },
     measured: {
-      volumeInBandUsd: 39_055_198,
-      volumeInBandShare: 0.2555,
-      feeUsd: 5.4947,
-      candleVolumeUsd: 220_380_839,
-      coverage: 0.6937,
+      volumeInBandUsd: 78_092_340,
+      volumeInBandShare: 0.5109,
+      feeUsd: 10.9869,
+      coverage: {
+        cause: "prefix",
+        ratio: 0.6937,
+        clamped: 0.6937,
+        exceededOne: false,
+        excessFraction: 0,
+        tapeVolumeUsd: 152_855_368,
+        candleVolumeUsd: 220_380_839,
+      },
       complete: false,
     },
     lower: 66.9148,
@@ -70,16 +77,20 @@ describe("the fee audit panel renders", () => {
     expect(html).toContain("2026-12-03");
   });
 
-  it("prints both fees and the direction of the error", () => {
+  it("prints both fees and declines to name a direction from a floor", () => {
+    // The Orca ±30% case: the measured figure is a floor from 69.4% of the day, so a
+    // ratio below 1 cannot establish which side of the model's figure the truth falls
+    // on. The panel prints both amounts and says so.
     const html = render(ready(audit()));
 
     expect(html).toContain("$15.39");
-    expect(html).toContain("$5.49");
-    expect(html).toContain("overcharged");
+    expect(html).toContain("$10.99");
+    expect(html).not.toContain("overcharged");
+    expect(html).toContain("cannot establish the direction");
   });
 
   it("hedges the measured figure, because the tape is a prefix", () => {
-    expect(render(ready(audit()))).toContain("at least $5.49");
+    expect(render(ready(audit()))).toContain("at least $10.99");
   });
 
   it("discloses the tape's coverage", () => {
