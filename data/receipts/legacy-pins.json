@@ -1,0 +1,9 @@
+{
+  "schema": "legacy-pins/v1",
+  "pins": [
+    {
+      "resultId": "receipt-sample-2026-12-03",
+      "pin": "sha256:2ab9f65e1f833d8b495c94c535f45c6affe54de80358f2c53b03f279d5983074"
+    }
+  ]
+}

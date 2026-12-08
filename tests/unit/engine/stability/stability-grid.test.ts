@@ -1,7 +1,9 @@
-import { readFileSync } from "node:fs";
+﻿import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 
 import { assembleGrid, computeStabilityGrid, stabilityRowAt } from "../../../../core/engine/stability/stability-grid.js";
+import { RunRefused } from "../../../../core/engine/gate/require-run.js";
+import { authorizedGate, refusedGate } from "../../../unit/registry/gate.js";
 import type { AmbangConfig } from "../../../../core/types/config.js";
 import type { Candle } from "../../../../core/types/candle.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
@@ -16,6 +18,15 @@ import type { StabilityRow } from "../../../../core/types/stability.js";
  * *narrowest* qualifying width, it must be `null` when nothing qualifies, and it
  * must be `null` while rows are still arriving — a width named from half a grid
  * could be beaten by a narrower one that had not been computed yet.
+ *
+ * ## Why the request carries a gate
+ *
+ * Phase 3.12 §7.7: `computeStabilityGrid` → `stabilityRowAt` → `simulate` is a side door
+ * unless something stands in front of it. `stabilityRowAt` calls `requireRun` before
+ * `computeRow`, so a refused gate throws before a single window is simulated. The gate
+ * here is computed by `authorizedGate()`, which runs the real `gateRun` over the
+ * synthetic registry in `tests/unit/registry/fixture.ts` — the same function the page
+ * calls, over evidence a test supplied. The refused path has its own block at the end.
  */
 
 const CONFIG = JSON.parse(
@@ -46,6 +57,7 @@ const PARAMS: SimParams = {
 };
 
 const REQUEST = {
+  gate: authorizedGate({ params: PARAMS }),
   base: {
     pool: SNAPSHOT.pool,
     candles: CANDLES,
@@ -146,5 +158,46 @@ describe("one row at a time", () => {
     const single = stabilityRowAt(REQUEST, 10);
 
     expect(single).toEqual(full.rows.find((row) => row.widthPct === 10));
+  });
+});
+
+describe("the engine is unreachable behind a refused gate", () => {
+  /** The request above, with a gate the classifier refused. */
+  const refused = { ...REQUEST, gate: refusedGate() };
+
+  it("throws from a single row before any window is simulated", () => {
+    // `stabilityRowAt` is the only path from the grid to `simulate`, so the check lives
+    // there. A refused gate must not be answerable with a row of zeroes.
+    expect(() => stabilityRowAt(refused, 10)).toThrow(RunRefused);
+  });
+
+  it("throws from the full grid too, before the first width", () => {
+    expect(() => computeStabilityGrid(refused)).toThrow(RunRefused);
+  });
+
+  it("carries the classifier's own rule and reason", () => {
+    let thrown: unknown = null;
+    try {
+      stabilityRowAt(refused, 10);
+    } catch (caught) {
+      thrown = caught;
+    }
+
+    expect(thrown).toBeInstanceOf(RunRefused);
+    expect((thrown as RunRefused).rule).toBe("R01");
+    expect((thrown as RunRefused).message).toContain("registry-malformed");
+  });
+
+  it("refuses before the width is validated, so the gate is not conditional", () => {
+    // `widthPct: -1` is a caller mistake. If the gate ran second, this would throw the
+    // width error and the gate would look satisfied.
+    expect(() => stabilityRowAt(refused, -1)).toThrow(RunRefused);
+  });
+
+  it("still assembles a grid from rows, because assembly runs no engine", () => {
+    // `assembleGrid` is pure selection over rows that were already measured, so it has
+    // no gate and must not need one. A gate there would be a check with nothing to
+    // protect.
+    expect(gridOf({ 1: 0.9 }).robustWidthPct).toBe(1);
   });
 });

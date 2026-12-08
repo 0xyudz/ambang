@@ -33,10 +33,27 @@
  * `snapshotOk` is checked as well as `snapshotHash` because they are different
  * failures: the first says the committed file was edited after it was hashed,
  * the second says the receipt points at some other file entirely.
+ *
+ * `rebuilt` is `recomputeReceipt`'s outcome. A malformed shape has no hash to
+ * compare, and comparing against the empty string would add a second, misleading
+ * "resultHash differs" finding on top of the real one.
+ *
+ * `pin` is P3's verdict. It is reported **before** the hash findings for a legacy
+ * receipt, because "this receipt was never committed" outranks "this hash differs":
+ * a reader who saw only the second would look for an arithmetic problem that is not
+ * the reason the receipt was refused.
  */
-export function compareReceipt({ receipt, config, actualSnapshotHash, snapshotOk, computedHash }) {
+export function compareReceipt({ receipt, config, actualSnapshotHash, snapshotOk, rebuilt, pin }) {
   const findings = [];
 
+  if (pin !== undefined && pin.kind === "unpinned") {
+    findings.push(
+      `legacy receipt is not in the committed pin set (${pin.reason}). ` +
+        "A historical receipt is accepted only when its canonical field values were pinned " +
+        "before the v2 contract existed, so deleting schema and authorization cannot move a " +
+        "receipt onto the legacy path.",
+    );
+  }
   if (!snapshotOk) {
     findings.push(
       `snapshot ${receipt.pool}/${receipt.date} does not match its stored canonicalHash.`,
@@ -52,7 +69,11 @@ export function compareReceipt({ receipt, config, actualSnapshotHash, snapshotOk
       `receipt.engineVersion ${receipt.engineVersion} differs from this verifier's ${config.version}.`,
     );
   }
-  if (computedHash !== receipt.resultHash) {
+  if (rebuilt.kind === "malformed") {
+    findings.push(`receipt shape is unusable: ${rebuilt.problems.join("; ")}.`);
+    return findings;
+  }
+  if (rebuilt.resultHash !== receipt.resultHash) {
     findings.push(
       "resultHash differs: the engine output, the params, or the snapshot changed since the receipt was written.",
     );
@@ -128,21 +149,64 @@ function compareLandingTime(receipt, blockTime) {
   );
 }
 
-/** The offline half of the report: recomputation only. */
-export function renderReport({ receipt, config, actualSnapshotHash, computedHash, findings, online }) {
+/**
+ * The offline half of the report: recomputation only.
+ *
+ * ## Why a legacy receipt is labelled twice (P6)
+ *
+ * Phase 3.12 §8.1 P6: "Legacy verification output is labelled `legacy`, and the UI
+ * must not render a legacy receipt as a current result." A bare `shape legacy` line
+ * is easy to read past, so a legacy receipt also gets a header line saying what it is
+ * and is not. The label is the point: a pinned legacy receipt genuinely verifies, and
+ * it still says nothing about whether the pool was classified — because it was written
+ * before classification existed.
+ */
+export function renderReport({ receipt, config, actualSnapshotHash, rebuilt, shape, findings, online, pin }) {
+  const computed = rebuilt.kind === "malformed" ? "(unreadable receipt shape)" : rebuilt.resultHash;
+
   return [
     online
       ? "Ambang verifier — recomputation is offline; the chain check is the only network call"
       : "Ambang verifier — offline, no key, no network",
+    ...legacyBanner(shape, pin),
     `receipt          ${receipt.resultId} (${receipt.pool}/${receipt.date})`,
+    `shape         ${shape}`,
+    ...pinLines(pin),
     `engine        ${receipt.engineVersion} (verifier ${config.version})`,
     `snapshotHash  stored   ${receipt.snapshotHash}`,
     `              computed ${actualSnapshotHash}`,
     `resultHash    stored   ${receipt.resultHash}`,
-    `              computed ${computedHash}`,
+    `              computed ${computed}`,
     findings.length === 0 ? "MATCH" : "MISMATCH",
     ...findings.map((finding) => `  - ${finding}`),
   ];
+}
+
+/**
+ * The P6 banner for a legacy receipt, and nothing for a v2 one.
+ *
+ * Empty for `v2` and for an unreadable shape, so the banner cannot appear on a
+ * receipt that carries an authorization.
+ */
+function legacyBanner(shape, pin) {
+  if (shape !== "legacy") return [];
+
+  const pinned = pin !== undefined && pin.kind === "pinned";
+  return [
+    "LEGACY RECEIPT — historical, issued before the v2 contract existed.",
+    "  It records a computation, not a classification: no pool authorization is claimed.",
+    pinned
+      ? "  Its canonical field values are in the committed pin set (P3)."
+      : "  It is NOT in the committed pin set, so it is not accepted.",
+  ];
+}
+
+/** The pin verdict, when there is one to print. */
+function pinLines(pin) {
+  if (pin === undefined || pin.kind === "not-legacy") return [];
+  if (pin.kind === "pinned") return ["pin           pinned"];
+
+  return [`pin           ${pin.reason}`];
 }
 
 /**

@@ -20,7 +20,7 @@ import type { SnapshotLoad } from "../position/useSnapshotLookup.js";
  * nav the one step that did nothing, while `#/stability` and `#/rolling` opened real
  * numbers from the same click. The loader now falls back to the newest snapshot, and
  * the form's header prints the pool name, the venue and the snapshot date, so the
- * choice is visible rather than implied. `#/pools` is one click away for a
+ * choice is visible rather than implied. Discover is one click away for a
  * different pool.
  *
  * ## Why the snapshot's own date travels with it
@@ -49,7 +49,7 @@ export function ConfiguratorScreen({ load }: { readonly load: SnapshotLoad }) {
           Could not load the snapshot: {load.message}
         </p>
         <p className="state">
-          <a href="#/pools">Find a pool</a> with a committed snapshot.
+          <a href="#/discover">Find a pool</a> on Discover with a committed snapshot.
         </p>
       </section>
     );

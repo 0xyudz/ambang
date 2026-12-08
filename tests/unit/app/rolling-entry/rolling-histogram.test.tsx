@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { RollingHistogram } from "../../../../app/src/pages/rolling-entry/RollingHistogram.js";
 import { rollingRun } from "../../../../app/src/pages/rolling-entry/rolling-run.js";
 import { parseConfig } from "../../../../config/parse-config.js";
+import { authorizedGate } from "../../registry/gate.js";
 import type { AmbangConfig } from "../../../../core/types/config.js";
 import type { Distribution } from "../../../../core/engine/rolling/percentiles.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
@@ -49,6 +50,10 @@ function measured() {
     candles: SNAPSHOT.series.day,
     params: PARAMS,
     config: CONFIG,
+    // Computed through the real `gateRun` over the synthetic registry in
+    // `tests/unit/registry/fixture.ts`; see the note in `rolling-run.test.ts`. The
+    // histogram itself has no gate — it draws a distribution that was already measured.
+    gate: authorizedGate({ params: PARAMS }),
   });
   if (!run.ok) throw new Error(run.reason);
 

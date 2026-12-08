@@ -1,0 +1,780 @@
+/*
+ * The shared component layer.
+ *
+ * ## What this file is for
+ *
+ * `tokens.css` says what the colours and distances are. This file says what a *thing* is:
+ * a page header, a section label, a button, an input, a card, a data row, a segmented
+ * control, a status chip, an empty state, a disclosure. Every screen composes these
+ * classes instead of restating a border, a padding and a radius, which is what stops
+ * Discover, Pool Detail and Research from drifting into three designs that happen to
+ * share a palette.
+ *
+ * ## Why `ui-` and not a bare `.card`
+ *
+ * A bare `.card` collides with the card shapes the result screen already owns
+ * (`.ts-card`, `.result-card`, `.exit-panel`). The prefix makes it obvious at a call site
+ * whether a class is part of the system or a screen's own exception, and it makes
+ * "which screens still need migrating" a grep rather than an audit.
+ *
+ * ## Why lime is so rare here
+ *
+ * The accent is confined to a short, nameable list of roles, and every one of them is
+ * either an action, a selection, or focus:
+ *
+ *   - the primary button's fill, and a secondary button's hover border;
+ *   - the focus ring on an input, and the global `:focus-visible`;
+ *   - the selected tab's underline and the selected segment's fill;
+ *   - the `grant` status chip, and the leading edge of a card that grants a simulation;
+ *   - the loading dots, and a card title's hover.
+ *
+ * Everything else - every border, every label, every table head, every card, every
+ * ordinary figure - is a surface or a moss hairline. The rule the list enforces is that a
+ * reader can count the lime marks on a screen and have each one mean "act", "selected" or
+ * "you are here". A new lime usage that is none of those three is the start of the drift
+ * this file exists to prevent.
+ *
+ * ## Why there are no gradients and almost no shadows
+ *
+ * A gradient on a dark olive canvas reads as a light source that does not exist, and a
+ * shadow on a card that sits on a darker page reads as a smudge rather than as depth.
+ * Depth here comes from the surface ramp: `--bg` under `--surface` under `--surface-raised`.
+ * The one shadow kept is on a genuinely floating surface (`.ui-card--elevated`).
+ */
+
+/* ============================================================ page structure */
+
+/*
+ * A screen's outer wrapper. The `--wrap` width is applied by `.site-main` in `app.css`,
+ * so a page only has to say how its own children are spaced.
+ */
+.ui-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* The header every screen opens with: an eyebrow, a title, a lede. */
+.ui-page-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: var(--measure);
+}
+
+/*
+ * The eyebrow. Small, uppercase, letter-spaced, and deliberately *not* lime: it is
+ * orientation, not emphasis. Making the smallest text on the page the brightest colour
+ * is how a hierarchy inverts.
+ */
+.ui-eyebrow {
+  margin: 0;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/*
+ * A dashboard title, not a poster title. The clamp tops out well below the 64-94px a
+ * marketing page would use, because this heading sits above a table and a filter row -
+ * a 90px heading would push both below the fold and read as a different product.
+ */
+.ui-page-head__title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.ui-page-head__lede {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-base);
+  line-height: 1.65;
+}
+
+.ui-page-head__lede code {
+  color: var(--text);
+}
+
+/* A section's own heading, below the page title. */
+.ui-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+}
+
+.ui-section-head__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+/* The label above a group of figures or rows: a caption, not a heading. */
+.ui-label {
+  margin: 0;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/*
+ * Explanatory text: the sentence under a control or a figure that says what it means.
+ * Muted and smaller than body copy, but never fainter than `--text-muted`, because it is
+ * frequently the sentence that keeps a figure from being misread.
+ */
+.ui-hint {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+.ui-hint code {
+  color: var(--text);
+}
+
+/* ============================================================ buttons */
+
+/*
+ * One button base and two intents. The primary is the only lime *fill* in the system:
+ * it is the one action on a screen that the reader is being asked to take. A secondary
+ * is a moss outline that becomes a lime outline on hover - it is findable without
+ * competing.
+ */
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid transparent;
+  border-radius: var(--radius-button);
+  font-family: inherit;
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.ui-button--primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.ui-button--primary:hover,
+.ui-button--primary:focus-visible {
+  background: var(--accent-strong);
+}
+
+.ui-button--secondary {
+  border-color: var(--border-strong);
+  background: transparent;
+  color: var(--text);
+}
+
+.ui-button--secondary:hover,
+.ui-button--secondary:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.ui-button--quiet {
+  padding: var(--space-2) var(--space-3);
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.ui-button--quiet:hover,
+.ui-button--quiet:focus-visible {
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
+.ui-button:disabled,
+.ui-button[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* ============================================================ inputs */
+
+.ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/*
+ * The input. `--radius-input` (14px) sits between the 12px and 16px the brief allows,
+ * and the border is Moss rather than the inner hairline: an input is an object, and the
+ * reader has to see where it starts.
+ */
+.ui-input,
+.ui-select,
+.ui-search__input {
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-input);
+  background: var(--bg);
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--text-base);
+  line-height: 1.4;
+}
+
+.ui-input::placeholder,
+.ui-search__input::placeholder {
+  color: var(--text-faint);
+}
+
+.ui-input:focus-visible,
+.ui-select:focus-visible,
+.ui-search__input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+.ui-input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.ui-select {
+  width: auto;
+  min-width: 10rem;
+  padding-right: var(--space-5);
+  cursor: pointer;
+}
+
+/* The search row: a wider input with an inline affordance, plus its hint. */
+.ui-search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ui-search__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+
+/* ============================================================ cards */
+
+/*
+ * The base card. 32px corners, a Moss outline, the canopy surface. No shadow: the
+ * surface step above the vault floor is the depth.
+ */
+.ui-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+/*
+ * The one card that floats: the result card and a dialog. It is the only place a shadow
+ * is honest, because it is the only surface that overlaps another rather than sitting
+ * beside it.
+ */
+.ui-card--elevated {
+  box-shadow: var(--shadow);
+}
+
+/* A card inside a card recedes to the vault floor rather than stepping up again. */
+.ui-card .ui-card {
+  background: var(--bg);
+  border-color: var(--border);
+}
+
+/*
+ * The leading-edge state stripe.
+ *
+ * A card whose state matters gets a 3px left edge, and only a *grant* is lime. "Research
+ * only" and "Data unavailable" keep the moss edge: they are facts about Ambang's
+ * evidence, not failures of the pool, and a red or amber edge would say the opposite.
+ */
+.ui-card--grant {
+  border-left: 3px solid var(--accent);
+}
+
+.ui-card--withheld {
+  border-left: 3px solid var(--border-strong);
+}
+
+.ui-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.ui-card__title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.ui-card__title a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.ui-card__title a:hover,
+.ui-card__title a:focus-visible {
+  color: var(--accent);
+}
+
+/* A card's footer row: the ways in, separated from the body by a hairline. */
+.ui-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+/* ============================================================ status chips */
+
+/*
+ * The status chip, at three tones.
+ *
+ * A pill with a 1px border and a dot. The tones are a deliberate ladder:
+ *
+ *   - `grant`   lime. Something the reader can act on exists - a simulation is
+ *               authorised. This is the only tone that is lime, and it is rare.
+ *   - `present` fern. Something exists but is not an action: a recording was made, a
+ *               module is partly built. The secondary green says "yes" without
+ *               shouting, and cannot be confused with the lime.
+ *   - `absent`  moss, dashed. Nothing exists here. Dashed because an absence is not a
+ *               failure and must not look like one; solid-bordered, it would read as
+ *               a status the product had measured and found bad.
+ */
+.ui-status {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.ui-status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-faint);
+}
+
+.ui-status--grant {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.ui-status--grant::before {
+  background: var(--accent);
+}
+
+.ui-status--present {
+  border-color: var(--accent-alt-text);
+  color: var(--accent-alt-text);
+}
+
+.ui-status--present::before {
+  background: var(--accent-alt);
+}
+
+.ui-status--absent {
+  border-style: dashed;
+}
+
+/* A neutral metadata chip: a venue, a mechanism, a date. Never lime. */
+.ui-tag {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+/* ============================================================ tables and data rows */
+
+/*
+ * A real table, because the cells are comparable figures in named columns. The head is
+ * moss and uppercase; the rows are separated by the inner hairline so a 40-row table
+ * does not become a grid.
+ */
+.ui-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.ui-table caption {
+  padding-bottom: var(--space-2);
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: left;
+}
+
+.ui-table thead th {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border-strong);
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ui-table tbody th,
+.ui-table tbody td {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.ui-table tbody tr:last-child th,
+.ui-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* The row's own name, which is the one cell allowed full-strength text. */
+.ui-table tbody th {
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* Figures: right-aligned, tabular, so a column compares digit for digit. */
+.ui-table__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/*
+ * A data row outside a table: a labelled figure group. `dl`-shaped, because that is what
+ * a label and a value are, and it keeps the reader's screen reader announcement honest.
+ */
+.ui-data {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-6);
+  margin: 0;
+}
+
+.ui-data__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.ui-data__label {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+.ui-data__value {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+/*
+ * A figure that was not measured. Muted and italic rather than red: not having measured
+ * something is not an error, and colouring it like one would make an ordinary absence
+ * look like a failure of the page.
+ */
+.ui-data__value--missing {
+  color: var(--text-muted);
+  font-style: italic;
+  font-weight: 500;
+}
+
+/* ============================================================ tabs and segmented controls */
+
+.ui-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--border);
+}
+
+/*
+ * A tab is text until it is selected. The selected tab is the lime *text* plus a lime
+ * underline rather than a lime fill: a filled tab competes with the primary button on
+ * the same screen, and the underline says "you are here" without saying "press me".
+ */
+.ui-tab {
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ui-tab:hover,
+.ui-tab:focus-visible {
+  color: var(--text);
+}
+
+.ui-tab[aria-selected="true"] {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/*
+ * A segmented control: two or three mutually exclusive views of one thing. This is what
+ * the Basic / Advanced control is built from, so it is the one place in the system where
+ * a selected state is a filled lime pill - the selection *is* the whole meaning of the
+ * control, and there is no primary button competing with it inside a card head.
+ */
+.ui-segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+}
+
+.ui-segmented__option {
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ui-segmented__option:hover {
+  color: var(--text);
+}
+
+.ui-segmented__option[aria-pressed="true"],
+.ui-segmented__option[aria-checked="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* ============================================================ empty and loading states */
+
+/*
+ * The empty state. Dashed, so it is visibly a placeholder rather than a card with
+ * nothing in it, and the dash is moss rather than red: "nothing here yet" is not a
+ * failure.
+ */
+.ui-empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-button);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.ui-empty p {
+  margin: 0;
+  max-width: var(--measure);
+}
+
+.ui-empty code {
+  color: var(--text);
+}
+
+.ui-empty--error {
+  border-style: solid;
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+/*
+ * The loading state. Three phosphor dots that breathe. It is a live region so a screen
+ * reader hears "loading" once rather than a silent pause, and it is deliberately small:
+ * a full-page spinner on a dashboard that loads in 200ms is a flash, not feedback.
+ */
+.ui-loading {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.ui-loading__dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.ui-loading__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: ui-pulse 1.2s ease-in-out infinite;
+}
+
+.ui-loading__dot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.ui-loading__dot:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes ui-pulse {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+/* ============================================================ disclosure */
+
+/*
+ * The disclosure line: the caveat under a panel that a reader must be able to find but
+ * must not have to read twice. A moss top hairline separates it from the evidence above.
+ */
+.ui-disclosure {
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  max-width: var(--measure);
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+}
+
+/*
+ * The inline explanation, for a term that needs one sentence and not a paragraph.
+ * Rendered as a `<details>` so it is keyboard-operable with no JavaScript and no
+ * tooltip-only affordance that a touch reader can never open.
+ */
+.ui-explainer {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.ui-explainer summary {
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.ui-explainer summary:hover {
+  color: var(--text-muted);
+}
+
+.ui-explainer p {
+  margin: var(--space-2) 0 0;
+  max-width: var(--measure);
+  line-height: 1.6;
+}
+
+/* ============================================================ responsive */
+
+@media (max-width: 900px) {
+  .ui-card {
+    padding: var(--space-4);
+  }
+}
+
+@media (max-width: 640px) {
+  .ui-page-head__title {
+    font-size: clamp(1.5rem, 7vw, 1.9rem);
+  }
+
+  .ui-card {
+    border-radius: var(--radius-button);
+    padding: var(--space-4);
+  }
+
+  .ui-data {
+    gap: var(--space-3) var(--space-4);
+  }
+
+  .ui-select {
+    width: 100%;
+  }
+}

@@ -10,6 +10,16 @@
  * first paint — which is the entrance animation the brief forbids, in a different
  * costume.
  *
+ * ## Why the card requires a gate and does not read one itself
+ *
+ * `rollingRun` asks the engine to run the position on every entry date, so the card
+ * cannot render a distribution without an authorization. The gate is a **required
+ * prop** rather than something the card computes, because the card has no business
+ * deciding what `asOf` is or which params to compare — that decision belongs to the
+ * page, which reads it from `useRunGate` at the application boundary. A card that
+ * defaulted the gate would be a card that could be rendered unauthorised, and a
+ * default is exactly how that happens by accident.
+ *
  * ## Why the readiness refusal is a first-class rendering
  *
  * `rollingRun` returns `{ ok: false, reason }` when the snapshot cannot support the
@@ -17,6 +27,11 @@
  * resulting count and the floor. That is not an error state: it is the honest
  * answer to a question this snapshot cannot answer, and it renders as a paragraph
  * rather than as a blank screen or a red alert.
+ *
+ * A refused gate arrives through the same `{ ok: false, reason }` path, so an
+ * unauthorised pool and a too-short series are drawn by one component. That is
+ * deliberate: both are "this screen cannot answer", and neither may leave a table of
+ * numbers on screen that a reader could mistake for a measurement.
  */
 import { useMemo } from "react";
 
@@ -29,6 +44,7 @@ import { ROLLING_DISCLAIMER, ROLLING_SCOPE } from "./rolling-disclosure.js";
 import type { AmbangConfig } from "../../../../core/types/config.js";
 import type { Candle } from "../../../../core/types/candle.js";
 import type { PoolMeta } from "../../../../core/types/pool-meta.js";
+import type { RunGate } from "../../../../core/types/authorization.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
 import type { RollingFinding } from "../../../../core/format/rolling-claim.js";
 
@@ -37,15 +53,18 @@ export function RollingCard({
   candles,
   params,
   config,
+  gate,
 }: {
   readonly pool: PoolMeta;
   readonly candles: readonly Candle[];
   readonly params: SimParams;
   readonly config: AmbangConfig;
+  /** The authorization to run this position on this pool. Required, never defaulted. */
+  readonly gate: RunGate;
 }) {
   const run = useMemo(
-    () => rollingRun({ pool, candles, params, config }),
-    [pool, candles, params, config],
+    () => rollingRun({ pool, candles, params, config, gate }),
+    [pool, candles, params, config, gate],
   );
 
   if (!run.ok) return <Unavailable reason={run.reason} />;
@@ -97,7 +116,7 @@ function Unavailable({ reason }: { readonly reason: string }) {
     <section className="rolling">
       <p className="state rolling__unavailable">{reason}</p>
       <p className="state">
-        <a href="#/pools">Pick a pool</a> with a longer history, or shorten the rolling
+        <a href="#/discover">Pick a pool</a> with a longer history, or shorten the rolling
         horizon in <code>config/config.json</code>.
       </p>
       <p className="rolling__disclosure">{ROLLING_DISCLAIMER}</p>

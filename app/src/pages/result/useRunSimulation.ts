@@ -38,10 +38,13 @@ import type { Receipt } from "../../../../application/build-receipt.js";
 import type { ResolutionGapOutcome } from "../../../../application/compute-resolution-gap.js";
 import { sha256 } from "../../../../core/hash/sha256.js";
 import type { PositionDiagnosis } from "../../../../core/types/diagnosis.js";
+import type { RunGate } from "../../../../core/types/authorization.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
 import type { SimulateOutput } from "../../../../core/types/simulate-io.js";
 import type { Snapshot } from "../../../../core/types/snapshot.js";
 import { APP_CONFIG } from "../../state/app-config.js";
+import { refusalMessage } from "../../state/refusal-message.js";
+import { gateFor, loadGateEvidence, trustedNow } from "../../state/run-gate.js";
 import { loadSnapshot } from "../../state/snapshot-store.js";
 
 export type SimulationRun =
@@ -52,6 +55,16 @@ export type SimulationRun =
       readonly receipt: Receipt;
       readonly snapshot: Snapshot;
       readonly params: SimParams;
+      /**
+       * The decision the card's own run was issued under.
+       *
+       * Carried on the ready state so the panels beneath the card inherit the *same*
+       * decision rather than obtaining a second one. `ok` is always `true` here — a
+       * refused gate produces the `error` state above — but the field is typed as the
+       * full `RunGate` so a panel takes the value the card proved rather than a
+       * separately-asserted fact.
+       */
+      readonly gate: RunGate;
       /** The hourly comparison, or the reason it could not be made. */
       readonly resolution: ResolutionGapOutcome;
       /** The audit of the score, or `null` when it could not be computed. */
@@ -105,6 +118,14 @@ export function useRunSimulation(request: RunRequest | null): SimulationRun {
 async function execute(request: RunRequest): Promise<SimulationRun> {
   try {
     const snapshot = await loadSnapshot(request.pool, request.date);
+    const evidence = await loadGateEvidence();
+
+    // The gate is decided once, before the use case runs, so the panels below it —
+    // the resolution gap and the venue comparison — are gated by the same decision
+    // rather than by a second one. `runSimulation` recomputes it from the same
+    // evidence, so there is one policy and two calls to it.
+    const gate = gateFor(evidence, snapshot, request.params, trustedNow());
+    if (!gate.ok) return { status: "error", message: refusalMessage(gate) };
 
     const result = await runSimulation(
       {
@@ -112,10 +133,11 @@ async function execute(request: RunRequest): Promise<SimulationRun> {
         // this port, so the browser and the CLI share one code path.
         readSnapshot: () => snapshot,
         hasher: sha256,
-        now: () => new Date().toISOString(),
+        now: trustedNow,
         newId: () => crypto.randomUUID(),
         engineVersion: APP_CONFIG.version,
         config: APP_CONFIG,
+        readEvidence: () => evidence,
       },
       request,
     );
@@ -126,7 +148,8 @@ async function execute(request: RunRequest): Promise<SimulationRun> {
       receipt: result.receipt,
       snapshot: result.snapshot,
       params: request.params,
-      resolution: resolutionFor(result.snapshot, request.params),
+      gate,
+      resolution: resolutionFor(result.snapshot, request.params, gate),
       diagnosis: diagnosisFor(result.output, result.snapshot),
     };
   } catch (error) {
@@ -146,14 +169,23 @@ async function execute(request: RunRequest): Promise<SimulationRun> {
  * A refusal is a value, not a throw: no hourly series, a window too short and two
  * series that disagree are all ordinary. The one thing this function will not do is
  * let a defect in the gap code replace a card whose own numbers are correct.
+ *
+ * ## Why the card's gate is passed rather than a new one obtained
+ *
+ * Both arms are the *same* position at two resolutions, so they inherit the card's
+ * authorization: there is one decision about whether this pool may be simulated, and
+ * this panel is a second view of it. A second `classify` here could reach a different
+ * answer — a different instant, a different registry read — and the panel would then
+ * disagree with the card it sits under.
  */
-function resolutionFor(snapshot: Snapshot, params: SimParams): ResolutionGapOutcome {
+function resolutionFor(snapshot: Snapshot, params: SimParams, gate: RunGate): ResolutionGapOutcome {
   try {
     return computeResolutionGap({
       snapshot,
       params,
       config: APP_CONFIG,
       now: snapshot.fetchedAt,
+      gate,
     });
   } catch {
     return { kind: "unavailable", reason: "computation-failed" };

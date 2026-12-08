@@ -23,8 +23,10 @@
  *   instance — is a **market outcome**. It is collected, with its reason.
  */
 import { simulate } from "../simulate.js";
+import { requireRun } from "../gate/require-run.js";
 import { assertHorizonDays } from "./entry-dates.js";
 import type { Candle } from "../../types/candle.js";
+import type { RunGate } from "../../types/authorization.js";
 import type { SimulateInput } from "../../types/simulate-io.js";
 
 export type EntryOutcome = {
@@ -50,7 +52,13 @@ export function computeOutcomes(
   base: SimulateInput,
   entryDates: readonly number[],
   horizonDays: number,
+  gate: RunGate,
 ): OutcomesResult {
+  // The precondition, before the horizon check and before any start index is
+  // resolved. A refused gate means there is no authorized run to enumerate windows
+  // for, so the count of entry dates would describe a distribution that may not be
+  // built.
+  requireRun(gate);
   assertHorizonDays(horizonDays);
 
   // Resolve every start index first. A missing window is a caller mistake and must

@@ -86,13 +86,42 @@ describe("runLab", () => {
     expect(report.elapsedMs).toBeGreaterThanOrEqual(largest);
   });
 
-  it("passes all six on the committed snapshots", async () => {
+  it("passes four of six, because the two rows that need the engine cannot run", async () => {
     // Every row is a claim about a real file; if one is red, either the engine or the
     // snapshot is wrong and the page must say so rather than be made green.
+    //
+    // Two rows reach the engine — the receipt row issues one, and the cost-flip row runs
+    // `simulate` twice per width — and both require an `Authorization` that only
+    // `classify()` can produce. No registry exists in this repository, so the gates the
+    // page computes are all refusals and both rows report cannot run. That is the correct
+    // state: a green tick there would claim a mechanism was identified when nothing was
+    // checked.
+    //
+    // The other four are arithmetic over committed files — the two IL identities, the
+    // out-of-range fee, and the snapshot hash — and they do not need an authorization
+    // because they do not run the engine on a position.
     const report = await runLab(CONTEXT);
 
-    expect(report.passed).toBe(6);
+    expect(report.passed).toBe(4);
     expect(report.total).toBe(6);
+  });
+
+  it("says why the receipt row could not run, rather than leaving it unexplained", async () => {
+    const report = await runLab(CONTEXT);
+    const receiptRow = report.results.find((result) => result.id === "recompute-hash")!;
+
+    expect(receiptRow.outcome.passed).toBe(false);
+    expect(receiptRow.outcome.detail).toContain("R01");
+    expect(receiptRow.outcome.detail).toContain("No receipt is minted without a classification");
+  });
+
+  it("says why the cost-flip row could not run, in the same terms", async () => {
+    const report = await runLab(CONTEXT);
+    const flipRow = report.results.find((result) => result.id === "costs-flip-sign")!;
+
+    expect(flipRow.outcome.passed).toBe(false);
+    expect(flipRow.outcome.detail).toContain("R01");
+    expect(flipRow.outcome.detail).toContain("Cannot run the engine");
   });
 
   it("counts only the rows that passed", async () => {
@@ -104,6 +133,10 @@ describe("runLab", () => {
   it("turns a thrown check into a red row and keeps the others", async () => {
     // A page that showed nothing because one check hit an edge case would be worse
     // than one showing five greens and one red with the message.
+    //
+    // With the refusing gate the two engine rows report a refusal rather than reaching
+    // the hasher, so only check 5 throws here. The property under test is unchanged: the
+    // throw is contained, named, and the other rows keep their verdicts.
     const report = await runLab({
       ...CONTEXT,
       hasher: () => {
@@ -114,8 +147,8 @@ describe("runLab", () => {
     const broken = report.results.filter((result) => result.outcome.detail === "hasher exploded on purpose");
 
     expect(report.results).toHaveLength(6);
-    expect(broken).toHaveLength(2);
-    expect(report.passed).toBe(4);
+    expect(broken).toHaveLength(1);
+    expect(report.passed).toBe(3);
     for (const result of broken) {
       expect(result.outcome.passed).toBe(false);
       expect(result.outcome.actual).toBe("—");

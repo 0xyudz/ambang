@@ -28,6 +28,7 @@ import { compareVenues } from "../../../../application/compare-venues.js";
 import { loadIndex, loadSnapshot } from "../../state/snapshot-store.js";
 import { APP_CONFIG } from "../../state/app-config.js";
 import type { VenueComparison } from "../../../../core/types/venue-comparison.js";
+import type { RunGate } from "../../../../core/types/authorization.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
 import type { SimulateOutput } from "../../../../core/types/simulate-io.js";
 import type { Snapshot } from "../../../../core/types/snapshot.js";
@@ -41,6 +42,14 @@ export type VenueComparisonRequest = {
   readonly snapshot: Snapshot;
   readonly output: SimulateOutput;
   readonly params: SimParams;
+  /**
+   * The gate the card's own run was issued under.
+   *
+   * Required, so the panel cannot be rendered without an authorization decision having
+   * been made for the pool it compares. The arms are candidate venues for the *same*
+   * position, so they inherit this decision rather than obtaining a second one.
+   */
+  readonly gate: RunGate;
 };
 
 export function useVenueComparison(request: VenueComparisonRequest | null): VenueComparisonState {
@@ -93,6 +102,7 @@ async function execute(request: VenueComparisonRequest): Promise<VenueComparison
       catalogue: [request.snapshot, ...catalogue],
       config: APP_CONFIG,
       now: request.snapshot.fetchedAt,
+      gate: request.gate,
     });
 
     return { status: "ready", comparison };

@@ -97,8 +97,8 @@ describe("a link that names something unusable", () => {
     expect(html).toContain("role=\"alert\"");
   });
 
-  it("offers the picker as the way out", () => {
-    expect(render(READY, "pool=&date=")).toContain("#/pools");
+  it("offers Discover as the way out", () => {
+    expect(render(READY, "pool=&date=")).toContain("#/discover");
   });
 });
 

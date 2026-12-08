@@ -32,12 +32,14 @@
 import { useEffect, useRef, useState } from "react";
 
 import { assembleGrid, stabilityRowAt } from "../../../../core/engine/stability/stability-grid.js";
+import { gateRefusal } from "../../../../core/engine/gate/require-run.js";
 import type { StabilityRequest } from "../../../../core/engine/stability/stability-grid.js";
 import type { StabilityGrid } from "../../../../core/types/stability.js";
 
 export type GridProgress =
   | { readonly status: "running"; readonly done: number; readonly total: number }
-  | { readonly status: "ready"; readonly grid: StabilityGrid; readonly done: number; readonly total: number };
+  | { readonly status: "ready"; readonly grid: StabilityGrid; readonly done: number; readonly total: number }
+  | { readonly status: "refused"; readonly rule: string; readonly reason: string };
 
 /** A value that identifies a request, so the effect can depend on it. */
 export function runKey(request: StabilityRequest): string {
@@ -59,6 +61,9 @@ export function runKey(request: StabilityRequest): string {
     feeTier,
     request.config.stability.widthsPct,
     request.config.stability.windowDays,
+    // The gate is part of the identity: a grid measured under one decision must not be
+    // reused after the decision changes, and `false` is a different answer from `true`.
+    request.gate.ok,
   ]);
 }
 
@@ -77,6 +82,17 @@ export function useStabilityGrid(request: StabilityRequest): GridProgress {
     let cancelled = false;
     const widths = latest.current.config.stability.widthsPct;
     const rows: Parameters<typeof assembleGrid>[1][number][] = [];
+
+    // The gate is read once, before the first row. `stabilityRowAt` would throw on a
+    // refused gate — that is the engine boundary doing its job — but a render path must
+    // not unmount, so the refusal is turned into a state the page can print.
+    const refusal = gateRefusal(latest.current.gate);
+    if (refusal !== null) {
+      setProgress({ status: "refused", rule: refusal.rule, reason: refusal.reason });
+      return () => {
+        cancelled = true;
+      };
+    }
 
     setProgress({ status: "running", done: 0, total: widths.length });
 

@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 
 import { computeRow } from "../../../../core/engine/stability/stability-row.js";
+import { RunRefused } from "../../../../core/engine/gate/require-run.js";
+import { authorizedGate, refusedGate } from "../../../unit/registry/gate.js";
 import type { AmbangConfig } from "../../../../core/types/config.js";
 import type { Candle } from "../../../../core/types/candle.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
@@ -55,6 +57,7 @@ const BASE: SimulateInput = {
 
 function rowAt(widthPct: number, windowDays: readonly number[] = [30]) {
   return computeRow({
+    gate: authorizedGate({ params: PARAMS }),
     base: BASE,
     candles: CANDLES,
     widthPct,
@@ -62,6 +65,39 @@ function rowAt(widthPct: number, windowDays: readonly number[] = [30]) {
     minWindows: CONFIG.stability.minWindowsPerCell,
   });
 }
+
+describe("the engine is unreachable behind a refused gate", () => {
+  it("throws from computeRow itself, not only from the grid above it", () => {
+    // This function is exported and is the only `simulate` caller in the Stability path,
+    // so the gate has to be enforced *here*. A check one level up would leave a direct
+    // caller with an unguarded engine — the bypass §7.7 exists to close.
+    expect(() =>
+      computeRow({
+        gate: refusedGate(),
+        base: BASE,
+        candles: CANDLES,
+        widthPct: 10,
+        windowDays: [30],
+        minWindows: CONFIG.stability.minWindowsPerCell,
+      }),
+    ).toThrow(RunRefused);
+  });
+
+  it("refuses before the first window, even when the width is invalid", () => {
+    // `widthPct: -1` is a caller mistake. If the gate ran second, this would throw the
+    // width error and the gate would look satisfied.
+    expect(() =>
+      computeRow({
+        gate: refusedGate(),
+        base: BASE,
+        candles: CANDLES,
+        widthPct: -1,
+        windowDays: [30],
+        minWindows: CONFIG.stability.minWindowsPerCell,
+      }),
+    ).toThrow(RunRefused);
+  });
+});
 
 describe("a cell on the committed snapshot", () => {
   it("counts one window per starting point", () => {

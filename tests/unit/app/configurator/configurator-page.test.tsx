@@ -101,10 +101,10 @@ describe("the Size screen while it cannot load", () => {
     expect(render({ status: "loading" })).toContain("Loading the snapshot");
   });
 
-  it("names the reason and offers the picker when the file cannot be read", () => {
+  it("names the reason and offers Discover when the file cannot be read", () => {
     const html = render({ status: "error", message: "Snapshot pool-a/2026-12-02 is not available." });
 
     expect(html).toContain("Snapshot pool-a/2026-12-02 is not available.");
-    expect(html).toContain("#/pools");
+    expect(html).toContain("#/discover");
   });
 });

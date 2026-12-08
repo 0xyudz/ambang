@@ -20,6 +20,12 @@
  * hiding it would make the set look smaller and more agreeing than it is. It renders
  * muted with `—` in the spread column, so the reader can see what the floor removed.
  *
+ * ## Why `detail` hides only the table
+ *
+ * The heading, the lede, the finding lines and the disclosure are the panel's claim and
+ * its caveat. A reader in Basic view is choosing not to audit the prices, not choosing to
+ * skip the sentence that says what the prices could not see - so only the rows collapse.
+ *
  * ## Why the line classes are local
  *
  * `.basis-panel__line` rather than `.assumption`, for the same reason the other panels use
@@ -28,13 +34,21 @@
  * uninterpretable.
  */
 import type { BasisPanel } from "./basis-lines.js";
+import type { PanelDetail } from "../../components/panel-detail.js";
 
 const LINE_CLASS: Readonly<Record<string, string>> = {
   finding: "basis-panel__line",
   unavailable: "basis-panel__line basis-panel__line--missing",
 };
 
-export function BasisPanelView({ panel }: { readonly panel: BasisPanel }) {
+export function BasisPanelView({
+  panel,
+  detail = "evidence",
+}: {
+  readonly panel: BasisPanel;
+  /** `verdict` renders the claim and its disclosure without the wrapper table. */
+  readonly detail?: PanelDetail;
+}) {
   return (
     <section className="basis-panel" aria-labelledby="basis-panel-heading">
       <h2 className="basis-panel__heading" id="basis-panel-heading">
@@ -50,7 +64,7 @@ export function BasisPanelView({ panel }: { readonly panel: BasisPanel }) {
         ))}
       </div>
 
-      {panel.rows.length > 0 ? <BasisTable panel={panel} /> : null}
+      {panel.rows.length > 0 && detail === "evidence" ? <BasisTable panel={panel} /> : null}
 
       {panel.disclosure === null ? null : (
         <p className="basis-panel__disclosure">{panel.disclosure}</p>
@@ -68,19 +82,19 @@ export function BasisPanelView({ panel }: { readonly panel: BasisPanel }) {
  */
 function BasisTable({ panel }: { readonly panel: BasisPanel }) {
   return (
-    <table className="basis-panel__table">
+    <table className="ui-table basis-panel__table">
       <caption className="basis-panel__caption">{panel.rowsCaption}</caption>
       <thead>
         <tr>
           <th scope="col">Wrapper</th>
           <th scope="col">Issuer</th>
-          <th scope="col" className="basis-panel__num">
+          <th scope="col" className="ui-table__num">
             Price
           </th>
-          <th scope="col" className="basis-panel__num">
+          <th scope="col" className="ui-table__num">
             vs cheapest
           </th>
-          <th scope="col" className="basis-panel__num">
+          <th scope="col" className="ui-table__num">
             24h volume
           </th>
         </tr>
@@ -94,9 +108,9 @@ function BasisTable({ panel }: { readonly panel: BasisPanel }) {
               {row.counted ? null : <span className="basis-panel__tag basis-panel__tag--out">not counted</span>}
             </th>
             <td>{row.issuer}</td>
-            <td className="basis-panel__num">{row.price}</td>
-            <td className="basis-panel__num">{row.spread}</td>
-            <td className="basis-panel__num">{row.volume}</td>
+            <td className="ui-table__num">{row.price}</td>
+            <td className="ui-table__num">{row.spread}</td>
+            <td className="ui-table__num">{row.volume}</td>
           </tr>
         ))}
       </tbody>

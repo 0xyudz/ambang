@@ -1,14 +1,11 @@
-import { ResultCard } from "./ResultCard.js";
-import { useExitDependency } from "../exit/useExitDependency.js";
-import { useFeeAudit } from "./useFeeAudit.js";
-import { useRunSimulation } from "./useRunSimulation.js";
-import { useVenueComparison } from "./useVenueComparison.js";
-import { useWrapperBasis } from "../basis/useWrapperBasis.js";
+import { ResultBody } from "./ResultBody.js";
+import { ResultHeader } from "./ResultHeader.js";
+import { plannerHref } from "../discover/card-links.js";
 import { positionParams } from "../position/position-params.js";
-import { tradingHoursProfile } from "../../../../core/engine/hours/trading-hours.js";
-import type { RunRequest } from "./useRunSimulation.js";
+import type { ReactNode } from "react";
 import type { SnapshotLoad } from "../position/useSnapshotLookup.js";
 import type { SimulationRequest } from "./result-params.js";
+import type { Snapshot } from "../../../../core/types/snapshot.js";
 import type { SnapshotRef } from "../position/catalogue-lookup.js";
 
 /**
@@ -37,106 +34,108 @@ import type { SnapshotRef } from "../position/catalogue-lookup.js";
  * A bare route names no date, so the loader resolves one. The receipt records
  * `pool` and `date` as locators, and a locator that disagreed with the file actually
  * read would make the receipt point at a snapshot the run never used.
+ *
+ * ## Why every state shares one frame
+ *
+ * `Screen` renders the head and then the state's body. Before Phase 2 the refusal and
+ * the loading state each carried their own `<h1>`, so a reader who arrived from a
+ * hand-edited link never learned which pool the link had named, and the two branches
+ * could drift in wording. One frame means the subject is stated before the outcome, in
+ * every state, and the outcome is the only thing that varies.
  */
 export function ResultScreen({
   parsed,
   load,
 }: {
-  readonly parsed: { readonly ok: true; readonly request: SimulationRequest | null } | { readonly ok: false; readonly reason: string };
+  readonly parsed:
+    | { readonly ok: true; readonly request: SimulationRequest | null }
+    | { readonly ok: false; readonly reason: string };
   readonly load: SnapshotLoad;
 }) {
-  if (!parsed.ok) return <Blocked message={parsed.reason} />;
-  if (load.status === "loading") return <Loading />;
-  if (load.status === "error") return <Blocked message={load.message} />;
-
-  const params = positionParams(load.snapshot, parsed.request);
-  if (params === null) {
-    return (
-      <Blocked
-        message={
-          "This pool has no known fee tier, so there is no position to run. " +
-          "Size the position first and type one in."
-        }
-      />
-    );
+  if (!parsed.ok) {
+    return <Screen snapshot={null} date={null} body={<Blocked message={parsed.reason} />} />;
+  }
+  if (load.status === "loading") return <Screen snapshot={null} date={null} body={<Loading />} />;
+  if (load.status === "error") {
+    return <Screen snapshot={null} date={null} body={<Blocked message={load.message} />} />;
   }
 
-  return <ResultRun request={{ ...load.ref, params }} />;
-}
-
-/** The run, once the parameters are known. */
-function ResultRun({ request }: { readonly request: RunRequest }) {
-  const run = useRunSimulation(request);
-  // Called unconditionally, before the early returns: hooks cannot run after a
-  // conditional return, and the card is not rendered until the run is ready.
-  const venues = useVenueComparison(
-    run.status === "ready"
-      ? { snapshot: run.snapshot, output: run.output, params: run.params }
-      : null,
-  );
-  // The fee audit reads a 104 KB tape, so it is fetched after the run is ready
-  // rather than with it. Called unconditionally for the same reason as `venues`.
-  const feeAudit = useFeeAudit(
-    run.status === "ready"
-      ? { snapshot: run.snapshot, output: run.output, params: run.params }
-      : null,
-  );
-  // The exit scan is a separate recorded file keyed by token, so it is loaded
-  // beside the card rather than with the snapshot. Unconditional for the same
-  // reason as the two hooks above.
-  const exitDependency = useExitDependency(
-    run.status === "ready" ? { pool: run.snapshot.pool.address } : null,
-  );
-  // The wrapper basis reads a small recorded scan keyed by asset, and only three
-  // assets have one. Unconditional for the same reason as the three hooks above.
-  const wrapperBasis = useWrapperBasis(
-    run.status === "ready" ? { pool: run.snapshot.pool.address } : null,
-  );
-
-  if (run.status === "loading") return <Loading />;
-  if (run.status === "error") return <Blocked message={run.message} />;
+  const params = positionParams(load.snapshot, parsed.request);
+  if (params === null) return <NoFeeTier snapshot={load.snapshot} date={load.ref.date} />;
 
   return (
+    <Screen
+      snapshot={load.snapshot}
+      date={load.ref.date}
+      body={
+        <ResultBody request={{ ...load.ref, params }} />
+      }
+    />
+  );
+}
+
+/** The page frame: the head, then whatever the state's body is. */
+function Screen({
+  snapshot,
+  date,
+  body,
+}: {
+  readonly snapshot: Snapshot | null;
+  readonly date: string | null;
+  readonly body: ReactNode;
+}) {
+  return (
     <section className="result">
-      <h1>Simulation result</h1>
-      <ResultCard
-        output={run.output}
-        receipt={run.receipt}
-        snapshot={run.snapshot}
-        params={run.params}
-        resolution={run.resolution}
-        venues={venues}
-        diagnosis={run.diagnosis}
-        feeAudit={feeAudit}
-        exitDependency={exitDependency}
-        wrapperBasis={wrapperBasis}
-        hours={tradingHoursProfile(run.snapshot.series.hour)}
-      />
+      <ResultHeader snapshot={snapshot} date={date} />
+      {body}
     </section>
+  );
+}
+
+/**
+ * A venue with no recorded and no typical fee tier.
+ *
+ * This is a fact about the pool's record rather than about the link, so the head still
+ * names the pool and the body says what is missing and where to supply it. It is not
+ * rendered as a `Blocked`: nothing is wrong with the address, and the reader is one click
+ * from the form that can fix it.
+ */
+function NoFeeTier({ snapshot, date }: { readonly snapshot: Snapshot; readonly date: string }) {
+  return (
+    <Screen
+      snapshot={snapshot}
+      date={date}
+      body={
+        <div className="result__notice">
+          <p className="state state--error" role="alert">
+            This pool has no known fee tier, so there is no position to run. Size the position
+            first and type one in.
+          </p>
+          <p className="state">
+            <a href={plannerHref(snapshot.pool.address)}>Size the position</a> and enter the tier
+            this pool charges.
+          </p>
+        </div>
+      }
+    />
   );
 }
 
 function Loading() {
-  return (
-    <section className="result">
-      <h1>Simulation result</h1>
-      <p className="state">Computing…</p>
-    </section>
-  );
+  return <p className="state">Computing…</p>;
 }
 
 /** Every dead end says what is wrong and where to fix it, never a zero. */
 function Blocked({ message }: { readonly message: string }) {
   return (
-    <section className="result">
-      <h1>Simulation result</h1>
+    <div className="result__notice">
       <p className="state state--error" role="alert">
         {message}
       </p>
       <p className="state">
-        <a href="#/pools">Pick a pool</a> and size the position again.
+        <a href="#/discover">Pick a pool</a> and size the position again.
       </p>
-    </section>
+    </div>
   );
 }
 

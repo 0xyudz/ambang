@@ -19,7 +19,10 @@ import { useEffect, useState } from "react";
 
 import { defaultPosition } from "../position/position-defaults.js";
 import { loadIndex, loadSnapshot } from "../../state/snapshot-store.js";
+import { gateFor, loadGateEvidence, trustedNow } from "../../state/run-gate.js";
+import type { GateEvidence } from "../../../../application/gate-run.js";
 import type { JudgeTarget } from "./check-types.js";
+import type { SnapshotIndexEntry } from "../../state/snapshot-store.js";
 
 export type JudgeTargetsLoad =
   | { readonly status: "loading" }
@@ -62,6 +65,33 @@ async function loadTargets(): Promise<JudgeTargetsLoad> {
     };
   }
 
+  const evidence = await loadGateEvidence();
+  const asOf = trustedNow();
+  const { targets, skipped } = await buildTargets(entries, evidence, asOf);
+
+  if (targets.length === 0) {
+    return {
+      status: "error",
+      message: `No committed snapshot has a resolvable fee tier. ${skipped.join(" ")}`,
+    };
+  }
+
+  return { status: "ready", targets, skipped };
+}
+
+/**
+ * One target per committed snapshot, each carrying its own gate.
+ *
+ * Split out of `loadTargets` so each function stays inside the statement limit, and
+ * because the two decisions here are separable: which snapshots can support a position at
+ * all, and which of those the classifier will authorize. A refused gate is still a target
+ * — the rows that need no engine keep running, and the rows that do report the refusal.
+ */
+async function buildTargets(
+  entries: readonly SnapshotIndexEntry[],
+  evidence: GateEvidence,
+  asOf: string,
+): Promise<{ targets: JudgeTarget[]; skipped: string[] }> {
   const targets: JudgeTarget[] = [];
   const skipped: string[] = [];
 
@@ -77,17 +107,12 @@ async function loadTargets(): Promise<JudgeTargetsLoad> {
       );
       continue;
     }
-    targets.push({ snapshot, params });
+    // The decision is made here, once per pool, against one instant for the whole
+    // catalogue.
+    targets.push({ snapshot, params, gate: gateFor(evidence, snapshot, params, asOf) });
   }
 
-  if (targets.length === 0) {
-    return {
-      status: "error",
-      message: `No committed snapshot has a resolvable fee tier. ${skipped.join(" ")}`,
-    };
-  }
-
-  return { status: "ready", targets, skipped };
+  return { targets, skipped };
 }
 
 function describe(cause: unknown): string {

@@ -21,10 +21,11 @@
  * — it does not silently pass.
  */
 import { simulate } from "../../../../core/engine/simulate.js";
+import { gateRefusal, requireRun } from "../../../../core/engine/gate/require-run.js";
 import { computeFeeSeries } from "../../../../core/engine/fees/daily-fee.js";
 import { formatUsd, formatUsdSigned } from "../../../../core/format/usd.js";
 import { formatPctPoints } from "../../../../core/format/pct.js";
-import { cannotRun, describePool } from "./check-types.js";
+import { cannotRun, describePool, refusedSentence } from "./check-types.js";
 import type { CheckOutcome, JudgeCheck, JudgeContext, JudgeTarget } from "./check-types.js";
 
 /** Fixed so the fee total is reproducible; the engine never reads a clock. */
@@ -90,8 +91,14 @@ type Flip = {
  * `includeCosts` is the only field that varies, so the two runs are the same
  * simulation with one flag — which is what makes the pair a fair comparison rather
  * than two different questions.
+ *
+ * `requireRun` stands immediately before the first `simulate`, not before the loop
+ * body's arithmetic: the whole loop is engine calls, so the check belongs at the
+ * boundary of the loop rather than repeated once per width.
  */
 function flipsFor(context: JudgeContext, target: JudgeTarget): readonly Flip[] {
+  requireRun(target.gate);
+
   const { curve } = context.config;
   const flips: Flip[] = [];
 
@@ -120,22 +127,18 @@ function flipsFor(context: JudgeContext, target: JudgeTarget): readonly Flip[] {
  *
  * The row reports both numbers and the width, so a reader can re-run the same
  * simulation from the result page and see the same pair.
+ *
+ * A pool whose gate refused is **skipped**, not fatal: the lab holds several pools and
+ * one of them being unclassified must not hide a flip that another pool genuinely
+ * shows. If every pool refused, the row says which rule stopped it, because "no such
+ * case" would then be a claim about data nobody was allowed to read.
  */
 function checkCostFlip(context: JudgeContext): CheckOutcome {
   if (context.targets.length === 0) return cannotRun("No committed snapshot is loaded.");
 
   const found = firstFlip(context);
-  if (found === null) {
-    return {
-      passed: false,
-      actual: "no such case",
-      expected: "a width where costs change the sign of net",
-      detail:
-        "No width on any committed snapshot earned a positive net without costs and a " +
-        "non-positive net with them. This check has nothing to demonstrate, and reporting " +
-        "a pass would be a claim nobody measured.",
-    };
-  }
+  if (found.kind === "refused") return cannotRun(refusedSentence(found.target, found.refusal));
+  if (found.kind === "none") return noFlipOutcome();
 
   const { target, flip } = found;
 
@@ -150,14 +153,49 @@ function checkCostFlip(context: JudgeContext): CheckOutcome {
   };
 }
 
-/** The first flip on the first snapshot that has one, in a stable order. */
-function firstFlip(context: JudgeContext): { target: JudgeTarget; flip: Flip } | null {
+/** Nothing to demonstrate, stated as a finding rather than as a pass. */
+function noFlipOutcome(): CheckOutcome {
+  return {
+    passed: false,
+    actual: "no such case",
+    expected: "a width where costs change the sign of net",
+    detail:
+      "No width on any committed snapshot earned a positive net without costs and a " +
+      "non-positive net with them. This check has nothing to demonstrate, and reporting " +
+      "a pass would be a claim nobody measured.",
+  };
+}
+
+type FlipSearch =
+  | { readonly kind: "found"; readonly target: JudgeTarget; readonly flip: Flip }
+  | { readonly kind: "none" }
+  | {
+      readonly kind: "refused";
+      readonly target: JudgeTarget;
+      readonly refusal: { readonly rule: string; readonly reason: string };
+    };
+
+/**
+ * The first flip on the first snapshot that has one, in a stable order.
+ *
+ * The gate is read before the engine call so a refusal is a sentence about the pool
+ * that caused it rather than an exception from inside a loop.
+ */
+function firstFlip(context: JudgeContext): FlipSearch {
+  let firstRefusal: FlipSearch | null = null;
+
   for (const target of context.targets) {
+    const refusal = gateRefusal(target.gate);
+    if (refusal !== null) {
+      firstRefusal ??= { kind: "refused", target, refusal };
+      continue;
+    }
+
     const [flip] = flipsFor(context, target);
-    if (flip !== undefined) return { target, flip };
+    if (flip !== undefined) return { kind: "found", target, flip };
   }
 
-  return null;
+  return firstRefusal ?? { kind: "none" };
 }
 
 export const FEE_CHECKS: readonly JudgeCheck[] = [

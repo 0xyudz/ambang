@@ -1,0 +1,465 @@
+/*
+ * Intelligence: the pool's head, the three subject rows, the three panel groups.
+ *
+ * ## Why this is a new sheet and not additions to `discover.css`
+ *
+ * The Intelligence page reuses the Discover surfaces it shares with the pool page — the page
+ * head, the status chip, the rule line — and those live where they live. What is new here is a
+ * shape Discover does not have: a page whose body is three named groups of panels, each panel
+ * carrying a five-part explanation of itself. That is a different layout problem from a list of
+ * cards, and putting it in a sheet of its own is what keeps `discover.css` about discovering.
+ *
+ * ## Why the subject strip is a bordered block and not three cards
+ *
+ * The three rows are one subject seen three ways — the data, the research, the authorization —
+ * and three separate cards would read as three independent verdicts. One block with hairline
+ * separators says they are read together, which is the claim the brief makes about not
+ * confusing them.
+ *
+ * ## Why nothing here uses lime
+ *
+ * Lime is the product's "act on this" colour and it is reserved for the one primary action on a
+ * screen and for the state that grants an action. This page has no primary action of its own:
+ * it describes a pool and points at two doors. The doors are secondary buttons, the panel
+ * groups are surfaces, and the only accent-coloured thing on the page is the capability chip
+ * when a classification actually granted a run.
+ */
+
+/* ---------- the head ---------- */
+
+.intelligence-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.intelligence-head__crumb {
+  margin: 0;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.intelligence-head__crumb a {
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.intelligence-head__crumb a:hover,
+.intelligence-head__crumb a:focus-visible {
+  color: var(--accent);
+}
+
+.intelligence-head__status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+
+.intelligence-head__date {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.intelligence-head__rule {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+.intelligence-head__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+/* ---------- the three facts, kept apart ---------- */
+
+/*
+ * A definition list rather than three paragraphs: each row is a labelled fact, and the label is
+ * what stops "3 of 4 recorded panels" being read as a score. On a narrow screen the label sits
+ * above its body; from 720px it takes a column of its own, so the three states line up and can
+ * be compared without reading the sentences.
+ */
+.subject-strip {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: var(--space-2) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  background: var(--bg);
+}
+
+.subject-strip__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+}
+
+.subject-strip__row + .subject-strip__row {
+  border-top: 1px solid var(--border);
+}
+
+.subject-strip__label {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.subject-strip__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.subject-strip__state {
+  color: var(--text);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.subject-strip__detail {
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+@media (min-width: 720px) {
+  .subject-strip__row {
+    flex-direction: row;
+    gap: var(--space-4);
+    align-items: baseline;
+  }
+
+  .subject-strip__label {
+    flex: 0 0 12rem;
+  }
+}
+
+/* ---------- the view control and the warnings ---------- */
+
+.intelligence-page__view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-start;
+}
+
+.intelligence-page__warnings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.intelligence-page__warnings .ui-empty {
+  margin: 0;
+}
+
+/* ---------- a group of panels ---------- */
+
+.panel-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.panel-group__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.panel-group__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.panel-group__lede {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.panel-group__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* ---------- one panel, its question, its evidence and its explanation ---------- */
+
+/*
+ * The panel inside a group is a nested surface one step darker than the group's card, so the
+ * group reads as the container and the panel as the thing being contained. The left border is
+ * the same device the pool-in-context block uses: a spine that says "this block is one subject"
+ * without a second full border competing with the card edge.
+ */
+.panel-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-strong);
+  border-radius: var(--radius-button);
+  background: var(--bg);
+}
+
+/*
+ * A panel with no figure keeps the same surface. Rendering it muted would say the panel failed;
+ * it did not fail, it is simply read somewhere else, and the reason above it says where.
+ */
+.panel-block--withheld {
+  border-left-color: var(--border);
+}
+
+/*
+ * The question a run panel answers, as its heading.
+ *
+ * The four recorded panels bring their own heading from their builders, so this one exists only
+ * where a panel has no component to render. It is set like a panel heading — because it is one —
+ * but in the muted colour, because the sentence under it explains that no figure follows.
+ */
+.panel-question {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+}
+
+.panel-block__withheld {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-style: italic;
+  line-height: 1.55;
+}
+
+/* ---------- the five explanations ---------- */
+
+/*
+ * The five parts are a definition list, so the label is announced with its answer rather than
+ * read as five unattributed sentences. The rule above the list separates the evidence from the
+ * explanation of it: everything below the line is prose about the panel, not part of it.
+ */
+.panel-guide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.panel-guide__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.panel-guide__label {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.panel-guide__text {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+/*
+ * "What it does not prove" and "what limitations apply" are the two parts that refuse a reading
+ * the number invites. They keep the same type as the rest — this is not a warning box, and a
+ * red or lime border would make an ordinary caveat look like an alarm — but their text is set
+ * one step brighter, because they are the sentences a reader skips and the ones that matter.
+ */
+.panel-guide__row--doesNotProve .panel-guide__text,
+.panel-guide__row--limits .panel-guide__text {
+  color: var(--text);
+}
+
+/* ---------- the data-coverage panel ---------- */
+
+/*
+ * The coverage panel is the one panel here with no builder of its own in the result card, so its
+ * classes live in this sheet rather than in `result.css`. It is a table of files, and it reads
+ * like one: a finding, the rows that support it, and the disclosure that refuses the reading the
+ * count invites.
+ */
+.coverage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.coverage__heading {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.coverage__finding {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text);
+  font-size: var(--text-base);
+  line-height: 1.55;
+}
+
+.coverage__caption {
+  padding-bottom: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.coverage__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.coverage__table th,
+.coverage__table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.coverage__label {
+  color: var(--text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.coverage__state {
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.coverage__note {
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+/*
+ * An absent recording is dimmed rather than hidden: the row has to stay in the table, because a
+ * list with the hole removed looks complete. The note still names the command that would create
+ * the file, so the dimming marks the state and never softens the instruction.
+ */
+.coverage__row--absent .coverage__state,
+.coverage__row--absent .coverage__label {
+  color: var(--text-faint);
+}
+
+.coverage__disclosure {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+/* ---------- the reason the run group has no figures ---------- */
+
+.run-notice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-strong);
+  border-radius: var(--radius-button);
+  background: var(--surface-raised);
+}
+
+.run-notice__reason,
+.run-notice__missing {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+/*
+ * The missing evidence is the actionable half of a refusal, so it is brighter than the reason
+ * above it. It is still not lime: a refusal grants no action, and colouring it with the
+ * product's action colour would contradict the sentence.
+ */
+.run-notice__missing {
+  color: var(--text);
+}
+
+/* ---------- the two analysis doors ---------- */
+
+.intelligence-next {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+
+.intelligence-next__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.intelligence-next__lede {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+/* ---------- narrow screens ---------- */
+
+@media (max-width: 640px) {
+  .panel-group,
+  .panel-block {
+    padding: var(--space-4);
+  }
+
+  .subject-strip {
+    padding: var(--space-2) var(--space-4);
+  }
+}

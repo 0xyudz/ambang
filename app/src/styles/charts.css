@@ -1,23 +1,25 @@
 /*
- * Chart and analysis styles. Tokens live in `tokens.css`, shell styles in
- * `app.css`.
+ * Chart and analysis styles. Tokens live in `tokens.css`, shell styles in `app.css`.
  *
- * The series colours are defined here rather than in `tokens.css` because they are
- * the only place the product spends colour on anything but text: one accent for the
- * primary series, one muted blue for the comparison series. Both keep their contrast
- * against `--surface` at the sizes the charts draw, and neither is the accent used
- * for actions, so a mark can never be mistaken for a control.
+ * The series colours are defined here rather than in `tokens.css` because they are the
+ * only place the product spends colour on anything but text. They are drawn from the
+ * palette's two greens - Lime Phosphor for the primary series and the bar, Fern for the
+ * comparison series - so a chart cannot introduce an eighth colour, and neither is the
+ * lime used for actions: a mark can never be mistaken for a control.
+ *
+ * The grid, the axis and the chart text are derived from the surface ramp rather than
+ * picked, so a chart on a raised card keeps the same relationships as one on the floor.
  */
 
 :root {
-  --chart-series-1: #4bcc00;
-  --chart-series-2: #58a6ff;
-  --chart-grid: #1b242e;
-  --chart-axis: #33404f;
-  --chart-text: #8796a6;
-  --chart-bar: #4bcc00;
-  --chart-bar-muted: #1f3320;
-  --chart-zero: #33404f;
+  --chart-series-1: var(--lime-phosphor);
+  --chart-series-2: var(--fern);
+  --chart-grid: var(--canopy-mid);
+  --chart-axis: var(--moss-border);
+  --chart-text: var(--text-muted);
+  --chart-bar: var(--lime-phosphor);
+  --chart-bar-muted: var(--canopy-mid);
+  --chart-zero: var(--moss-border);
 }
 
 /* ---------- page shells ---------- */
@@ -25,7 +27,7 @@
 .stability-page h1,
 .rolling-page h1 {
   margin: 0 0 var(--space-2);
-  font-size: clamp(1.6rem, 4vw, 2.4rem);
+  font-size: var(--text-xl);
   letter-spacing: -0.03em;
 }
 
@@ -63,7 +65,7 @@
 .chart__caption {
   margin: var(--space-3) 0 0;
   color: var(--text-muted);
-  font-size: 0.9rem;
+  font-size: var(--text-base);
 }
 
 .chart__line {
@@ -184,7 +186,7 @@
   align-items: center;
   gap: var(--space-2);
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 .chart__swatch {
@@ -200,7 +202,7 @@
   background: var(--surface-raised);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   font-family: var(--font-mono);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
 
@@ -253,7 +255,7 @@
   margin: 0 0 var(--space-3);
   max-width: 78ch;
   color: var(--text-faint);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   line-height: 1.55;
 }
 
@@ -341,7 +343,7 @@
 
 .profile__selector-label {
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 .profile__select {
@@ -351,7 +353,7 @@
   background: var(--surface-raised);
   color: var(--text);
   font-family: var(--font-mono);
-  font-size: 0.9rem;
+  font-size: var(--text-base);
   font-variant-numeric: tabular-nums;
 }
 
@@ -391,14 +393,14 @@
  */
 .profile__caveat {
   color: var(--text-faint);
-  font-size: 0.9rem;
+  font-size: var(--text-base);
 }
 
 .rolling__disclosure {
   margin: 0 0 var(--space-3);
   max-width: 78ch;
   color: var(--text-faint);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   line-height: 1.55;
 }
 
@@ -444,28 +446,28 @@
 
 .rolling-stats__label {
   color: var(--text-muted);
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .rolling-stats__value {
   margin: var(--space-1) 0;
-  font-size: 1.35rem;
+  font-size: var(--text-xl);
   font-variant-numeric: tabular-nums;
 }
 
 .rolling-stats__note {
   margin: 0;
   color: var(--text-faint);
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   line-height: 1.4;
 }
 
 .rolling__sample {
   margin: 0 0 var(--space-2);
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 .rolling__unavailable {

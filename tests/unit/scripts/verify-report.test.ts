@@ -53,8 +53,8 @@ describe("compareReceipt", () => {
     config: CONFIG,
     actualSnapshotHash: RECEIPT.snapshotHash,
     snapshotOk: true,
-    computedHash: HASH,
-  };
+    rebuilt: { kind: "recomputed", shape: "legacy", resultHash: HASH },
+  } as const;
 
   it("returns no findings when everything agrees", () => {
     expect(compareReceipt(clean)).toEqual([]);
@@ -75,10 +75,26 @@ describe("compareReceipt", () => {
   });
 
   it("reports a differing resultHash last, as the summary of the rest", () => {
-    const findings = compareReceipt({ ...clean, computedHash: "sha256:cccc" });
+    const findings = compareReceipt({
+      ...clean,
+      rebuilt: { kind: "recomputed", shape: "legacy", resultHash: "sha256:cccc" },
+    });
 
     expect(findings).toHaveLength(1);
     expect(findings[0]).toContain("resultHash differs");
+  });
+
+  it("reports an unreadable shape once, instead of a bogus hash mismatch too", () => {
+    // A malformed receipt has no computed hash. Comparing against an empty string
+    // would add a second finding that says nothing a reader can act on.
+    const findings = compareReceipt({
+      ...clean,
+      rebuilt: { kind: "malformed", problems: ["v2-missing-authorization"] },
+    });
+
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toContain("v2-missing-authorization");
+    expect(findings[0]).not.toContain("resultHash differs");
   });
 });
 
@@ -169,8 +185,9 @@ describe("renderReport", () => {
     receipt: RECEIPT,
     config: CONFIG,
     actualSnapshotHash: RECEIPT.snapshotHash,
-    computedHash: HASH,
-  };
+    rebuilt: { kind: "recomputed", shape: "legacy", resultHash: HASH },
+    shape: "legacy",
+  } as const;
 
   it("prints both hashes and a verdict a reader can grep", () => {
     const text = renderReport({ ...base, findings: [] }).join("\n");
@@ -178,6 +195,28 @@ describe("renderReport", () => {
     expect(text).toContain("MATCH");
     expect(text).toContain(RECEIPT.snapshotHash);
     expect(text).toContain(HASH);
+  });
+
+  it("names the contract the receipt was issued under", () => {
+    // A reader holding a receipt needs to know which payload it hashes over. Without
+    // the marker on screen, `legacy` and `v2` receipts look identical in the report.
+    const legacy = renderReport({ ...base, findings: [] }).join("\n");
+    const v2 = renderReport({ ...base, shape: "v2", findings: [] }).join("\n");
+
+    expect(legacy).toContain("shape");
+    expect(legacy).toContain("legacy");
+    expect(v2).toContain("v2");
+  });
+
+  it("says the shape was unreadable rather than printing an empty hash", () => {
+    const text = renderReport({
+      ...base,
+      rebuilt: { kind: "malformed", problems: ["v2-missing-authorization"] },
+      findings: ["receipt shape is unusable: v2-missing-authorization."],
+    }).join("\n");
+
+    expect(text).toContain("unreadable receipt shape");
+    expect(text).toContain("MISMATCH");
   });
 
   it("prints each finding under the verdict", () => {
@@ -198,6 +237,59 @@ describe("renderReport", () => {
 
     expect(text).toContain("chain check");
     expect(text).not.toContain("no network");
+  });
+});
+
+describe("renderReport: the P6 legacy label and the P3 pin verdict", () => {
+  const base = {
+    receipt: RECEIPT,
+    config: CONFIG,
+    actualSnapshotHash: RECEIPT.snapshotHash,
+    rebuilt: { kind: "recomputed", shape: "legacy", resultHash: HASH },
+    shape: "legacy",
+    findings: [],
+  } as const;
+
+  it("labels a legacy receipt as historical, so it is not read as a current result", () => {
+    // P6. A bare `shape legacy` line is easy to read past; the banner says what the
+    // receipt is and, just as importantly, what it does not claim.
+    const text = renderReport({ ...base, pin: { kind: "pinned" } }).join("\n");
+
+    expect(text).toContain("LEGACY RECEIPT");
+    expect(text).toContain("no pool authorization is claimed");
+  });
+
+  it("does not label a v2 receipt as legacy", () => {
+    // The banner must not appear on a receipt that carries an authorization, or the label
+    // would become noise and stop meaning anything.
+    const text = renderReport({ ...base, shape: "v2", pin: { kind: "not-legacy" } }).join("\n");
+
+    expect(text).not.toContain("LEGACY RECEIPT");
+  });
+
+  it("prints the pinned verdict", () => {
+    const text = renderReport({ ...base, pin: { kind: "pinned" } }).join("\n");
+
+    expect(text).toContain("pin           pinned");
+    expect(text).toContain("in the committed pin set");
+  });
+
+  it("says an unpinned legacy receipt is not accepted", () => {
+    const text = renderReport({
+      ...base,
+      pin: { kind: "unpinned", reason: "legacy-receipt-unpinned:sha256:abcd" },
+      findings: ["legacy receipt is not in the committed pin set."],
+    }).join("\n");
+
+    expect(text).toContain("NOT in the committed pin set");
+    expect(text).toContain("legacy-receipt-unpinned:sha256:abcd");
+    expect(text).toContain("MISMATCH");
+  });
+
+  it("prints no pin line for a receipt the pin rule does not apply to", () => {
+    const text = renderReport({ ...base, pin: { kind: "not-legacy" } }).join("\n");
+
+    expect(text).not.toContain("pin           ");
   });
 });
 

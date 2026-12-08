@@ -162,7 +162,12 @@ npm run verify -- tests/fixtures/receipt-sample.json
 
 ```
 Ambang verifier — offline, no key, no network
+LEGACY RECEIPT — historical, issued before the v2 contract existed.
+  It records a computation, not a classification: no pool authorization is claimed.
+  Its canonical field values are in the committed pin set (P3).
 receipt          receipt-sample-2026-12-03 (3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv/2026-12-02)
+shape         legacy
+pin           pinned
 engine        1.0.0 (verifier 1.0.0)
 snapshotHash  stored   sha256:cf751e6a738c4f04dab8261a981ddf48c1833a4f37e16a2ad6d1d237b84e88fc
               computed sha256:cf751e6a738c4f04dab8261a981ddf48c1833a4f37e16a2ad6d1d237b84e88fc
@@ -171,7 +176,15 @@ resultHash    stored   sha256:c7ade67efc053596ac7f4296b8952bfee16769915ab24d5c56
 MATCH
 ```
 
-That is the whole trust argument for the number. The memo is a second, separate claim —
+The four lines after the banner are the part worth reading. `shape legacy` says the
+receipt predates the v2 contract, so it carries no authorization and the verifier does
+not pretend it does. `pin pinned` is the P3 answer: the receipt's canonical field values
+match a digest committed before v2 existed, which is what stops a v2 receipt from being
+moved onto the weaker legacy path by deleting two keys. A receipt whose values were never
+pinned prints `pin legacy-receipt-unpinned:sha256:…` and exits `1` instead of `MATCH`.
+`docs/threat-model.md` §5 and §6 state exactly how much that pin is and is not worth.
+
+That is the whole trust argument for the number. The memo is a second, separate claim -
 that this hash was actually published, and when — and reading it back needs a network,
 so it is opt-in:
 
@@ -570,14 +583,20 @@ regex can count exactly.
 ```
 typecheck     tsc --noEmit                                    clean
 lint          eslint .                                        clean
-test          2783 tests / 193 files                          passed
-check:arch    layer purity 191 files / file size 472 files /
-              test coverage 107 source files, 91 tested, 16 exempt (types)
-check:guards  13 guards held, 5 controls clean
-build         264 modules
-build:engine  dist/engine.mjs 30.51 kB
+test          3996 tests / 246 files                          passed
+check:arch    layer purity 245 files / file size 595 files /
+              test coverage 143 source files, 122 tested, 21 exempt (types)
+check:guards  13 guards held, 5 controls clean, pin set frozen
+check:pins    data/receipts/legacy-pins.json   1 pin, append-only (P4)
+build         306 modules
+build:engine  dist/engine.mjs 39.63 kB
 verify        tests/fixtures/receipt-sample.json               MATCH
 ```
+
+`npm test` runs `check:pins` first as a `pretest` step, and `check:guards` runs the same
+check inside its own output, so a pin that was removed, changed, or added without a
+matching `FROZEN_PINS` amendment fails the routine workflow rather than waiting for
+someone to remember the standalone command.
 
 Every session ends with a sabotage pass: each case patches one real source file by exact
 anchor replacement, asserts the relevant tests go red, and restores the file. A green
@@ -638,6 +657,10 @@ Attribution is rendered in the footer of every screen, as the API terms require.
   prove the deploy did not break the data
 - [`docs/language.md`](docs/language.md) — why the surface is English and the name is not
 - [`docs/gates.md`](docs/gates.md) — every Phase 0 gate, with live evidence
+- [`docs/threat-model.md`](docs/threat-model.md) — what the verifier does and does not
+  establish: consistency versus authenticity, the P3 pin's real strength, the structural
+  scan's per-file granularity and the shapes it cannot see, and the guarantees Ambang does
+  not have
 - [`docs/RUNBOOK.md`](docs/RUNBOOK.md) — setup, from a clean machine to a passing gate
 - `docs/screenshots/` - the eight captures embedded above
 - `docs/session-*.md` — one record per build session, including the defects found

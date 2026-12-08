@@ -1,10 +1,12 @@
-import { readFileSync } from "node:fs";
+﻿import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 
 import { rollingRun } from "../../../../app/src/pages/rolling-entry/rolling-run.js";
 import { parseConfig } from "../../../../config/parse-config.js";
+import { authorizedGate, refusedGate } from "../../registry/gate.js";
 import type { AmbangConfig } from "../../../../core/types/config.js";
 import type { Candle } from "../../../../core/types/candle.js";
+import type { RunGate } from "../../../../core/types/authorization.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
 
 /**
@@ -15,6 +17,16 @@ import type { SimParams } from "../../../../core/types/sim-params.js";
  * against the measured Raydium figures, and the refusal is asserted as a returned
  * value rather than a thrown error — because a throw on a render path unmounts the
  * page, and the honest answer to a short snapshot is a sentence.
+ *
+ * ## Why the run is gated
+ *
+ * `computeOutcomes` calls `requireRun` before it resolves a single entry date, and
+ * `rollingRun` reads the gate first so the refusal is a sentence rather than a throw.
+ * The gate here comes from `authorizedGate()`, which computes it through the real
+ * `gateRun` over the synthetic registry in `tests/unit/registry/fixture.ts`. It is not
+ * a hand-written authorization and not a claim about the committed pool: `data/registry/`
+ * remains absent and every committed pool is still `unresolved` in production. The
+ * refused path has its own block at the end.
  */
 
 const CONFIG: AmbangConfig = parseConfig(
@@ -36,8 +48,10 @@ const PARAMS: SimParams = {
   feeTier: 0.0025,
 };
 
-function run(candles: readonly Candle[], params: SimParams = PARAMS) {
-  return rollingRun({ pool: SNAPSHOT.pool, candles, params, config: CONFIG });
+const GATE = authorizedGate({ params: PARAMS });
+
+function run(candles: readonly Candle[], params: SimParams = PARAMS, gate: RunGate = GATE) {
+  return rollingRun({ pool: SNAPSHOT.pool, candles, params, config: CONFIG, gate });
 }
 
 describe("rollingRun on the committed Raydium snapshot", () => {
@@ -141,5 +155,42 @@ describe("rollingRun refusals", () => {
     if (result.ok) throw new Error("expected a refusal");
     expect(result.reason).toContain("no entry date with a full horizon");
     expect(result.reason).not.toContain("-1 entry");
+  });
+});
+
+describe("rollingRun refuses before the engine when the gate refused", () => {
+  it("returns a refusal rather than throwing, so the page still renders", () => {
+    // The render path must not unmount. `computeOutcomes` throws on a refused gate —
+    // that is `core/`'s contract — and `rollingRun` is the boundary that turns it into
+    // the sentence this type already uses for every other refusal.
+    const result = run(SNAPSHOT.series.day, PARAMS, refusedGate());
+
+    expect(result.ok).toBe(false);
+  });
+
+  it("names the classifier's rule and reason, not a generic refusal", () => {
+    const result = run(SNAPSHOT.series.day, PARAMS, refusedGate());
+
+    if (result.ok) throw new Error("expected a refusal");
+    expect(result.reason).toContain("registry-malformed");
+    expect(result.reason).toContain("R01");
+  });
+
+  it("reports the gate's reason before the series' length", () => {
+    // A short snapshot would otherwise be refused for its length. Reporting that
+    // instead would hide the far more important fact that nothing was classified.
+    const result = run(SNAPSHOT.series.day.slice(0, 5), PARAMS, refusedGate());
+
+    if (result.ok) throw new Error("expected a refusal");
+    expect(result.reason).toContain("registry-malformed");
+    expect(result.reason).not.toContain("no entry date with a full horizon");
+  });
+
+  it("produces no distribution at all, rather than an empty one", () => {
+    // An empty distribution would render as a set of zeroes, which reads as a
+    // measurement. The refusal variant has no `distribution` field to read.
+    const result = run(SNAPSHOT.series.day, PARAMS, refusedGate());
+
+    expect(result).not.toHaveProperty("distribution");
   });
 });

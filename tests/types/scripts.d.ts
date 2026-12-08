@@ -205,13 +205,166 @@ declare module "*/memo-reader.mjs" {
   }): Promise<ChainMemo>;
 }
 
+declare module "*/source-scan.mjs" {
+  /** Where the engine and the receipt builder are defined. */
+  export const ENGINE_MODULE: string;
+  export const ISSUANCE_MODULE: string;
+  export const ENGINE_EXPORT: string;
+  export const ISSUANCE_EXPORT: string;
+
+  /** Gate call names, by the module that defines them. */
+  export const GATE_SOURCES: Record<string, readonly string[]>;
+  export const GATE_PRODUCERS: readonly string[];
+  export const GATE_CHECKS: readonly string[];
+
+  export type CallSite = { readonly name: string; readonly line: number };
+  export type Reexport = { readonly name: string; readonly line: number };
+
+  export type Facts = {
+    readonly from: string;
+    readonly id: string;
+    readonly imports: readonly { readonly local: string; readonly imported: string; readonly from: string }[];
+    readonly reexports: readonly {
+      readonly exported: string;
+      readonly from: string | null;
+      readonly imported: string;
+      readonly local: string;
+    }[];
+    readonly wildcardReexports: readonly string[];
+    readonly dynamicImports: readonly { readonly specifier: string; readonly from: string | null }[];
+    readonly localExports: ReadonlySet<string>;
+    readonly calls: readonly {
+      readonly name: string;
+      readonly member: boolean;
+      readonly object: string | null;
+      readonly line: number;
+      readonly assignedTo: string | null;
+      readonly used: boolean;
+    }[];
+    readonly assignments: readonly { readonly local: string; readonly target: string }[];
+    readonly references: ReadonlyMap<string, number>;
+  };
+
+  export type GateEvidence = {
+    readonly checks: readonly CallSite[];
+    readonly discarded: readonly CallSite[];
+  };
+
+  export function resolveSpecifier(fromFile: string, specifier: string): string | null;
+  export function moduleId(file: string): string;
+  export function moduleFacts(source: string, fromFile: string): Facts;
+  export function exportNamesOf(
+    factsList: readonly Facts[],
+    rootModule: string,
+    rootExport: string,
+  ): ReadonlyMap<string, ReadonlySet<string>>;
+  export function exportersOf(
+    factsList: readonly Facts[],
+    rootExport: string,
+    rootModule: string,
+  ): ReadonlySet<string>;
+  export function localsOf(
+    facts: Facts,
+    names: ReadonlyMap<string, ReadonlySet<string>>,
+  ): { readonly locals: ReadonlyMap<string, string>; readonly namespaces: ReadonlySet<string> };
+  export function engineCallSites(
+    facts: Facts,
+    names: ReadonlyMap<string, ReadonlySet<string>>,
+  ): readonly CallSite[];
+  export function issuanceCallSites(
+    facts: Facts,
+    names: ReadonlyMap<string, ReadonlySet<string>>,
+  ): readonly CallSite[];
+  export function reexportsOf(
+    facts: Facts,
+    names: ReadonlyMap<string, ReadonlySet<string>>,
+  ): readonly Reexport[];
+  export function gateEvidence(facts: Facts, allFacts?: readonly Facts[]): GateEvidence;
+}
+
+declare module "*/no-bypass-rules.mjs" {
+  import type { CallSite, Reexport } from "*/source-scan.mjs";
+
+  export const UNGATED_ALLOWLIST: readonly { readonly file: string; readonly why: string }[];
+  export const ISSUANCE_SITES: readonly string[];
+
+  export type EngineCaller = {
+    readonly file: string;
+    readonly calls: readonly CallSite[];
+    readonly checks: readonly CallSite[];
+    readonly discarded: readonly CallSite[];
+    readonly gated: boolean;
+  };
+
+  export type IssuanceSite = {
+    readonly file: string;
+    readonly calls: readonly CallSite[];
+    readonly checks: readonly CallSite[];
+    readonly gated: boolean;
+  };
+
+  export type Scan = {
+    readonly files: readonly string[];
+    readonly engineCallers: readonly EngineCaller[];
+    readonly issuanceSites: readonly IssuanceSite[];
+    readonly builderReexports: readonly { readonly file: string; readonly names: readonly Reexport[] }[];
+  };
+
+  export function scanTree(
+    inputs: readonly { readonly file: string; readonly source: string }[],
+  ): Scan;
+  export function violationsOf(scan: Scan): string[];
+  export function staleAllowlistEntries(scan: Scan): string[];
+  export const GATE_PRODUCER_NAMES: readonly string[];
+}
+
+declare module "*/legacy-pin-policy.mjs" {
+  export type PinEntry = { readonly resultId: string; readonly pin: string };
+
+  export const FROZEN_PINS: readonly PinEntry[];
+  export const FROZEN_SCHEMA: string;
+
+  export type PinSetProblems = {
+    readonly structural: readonly string[];
+    readonly removed: readonly string[];
+    readonly changed: readonly string[];
+    readonly added: readonly string[];
+  };
+
+  export function pinSetProblems(pinFile: unknown): PinSetProblems;
+  export function pinSetIsFrozen(pinFile: unknown): boolean;
+  export function describePinSetProblems(problems: PinSetProblems): string[];
+}
+
 declare module "*/verify-report.mjs" {
+  /**
+   * What `recomputeReceipt` returned, as the report reads it.
+   *
+   * A discriminated union rather than `{ resultHash: string }`, because a malformed
+   * receipt has no hash and the report has to say so instead of printing an empty
+   * string beside a real one.
+   */
+  export type Rebuilt =
+    | {
+        readonly kind: "recomputed";
+        readonly shape: "legacy" | "v2";
+        readonly resultHash: string;
+      }
+    | { readonly kind: "malformed"; readonly problems: readonly string[] };
+
+  /** The P3 verdict for a legacy receipt; `undefined` when the pin rule did not run. */
+  export type PinVerdict =
+    | { readonly kind: "not-legacy" }
+    | { readonly kind: "pinned" }
+    | { readonly kind: "unpinned"; readonly reason: string };
+
   export function compareReceipt(input: {
     readonly receipt: Record<string, unknown> & { readonly createdAt: string };
     readonly config: { readonly version: string };
     readonly actualSnapshotHash: string;
     readonly snapshotOk: boolean;
-    readonly computedHash: string;
+    readonly rebuilt: Rebuilt;
+    readonly pin?: PinVerdict;
   }): string[];
 
   export function compareChain(input: {
@@ -223,9 +376,11 @@ declare module "*/verify-report.mjs" {
     readonly receipt: Record<string, unknown>;
     readonly config: { readonly version: string };
     readonly actualSnapshotHash: string;
-    readonly computedHash: string;
+    readonly rebuilt: Rebuilt;
+    readonly shape: "legacy" | "v2";
     readonly findings: readonly string[];
     readonly online?: boolean;
+    readonly pin?: PinVerdict;
   }): string[];
 
   export function renderChain(chain: unknown, findings: readonly string[]): string[];

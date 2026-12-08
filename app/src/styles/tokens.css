@@ -1,87 +1,184 @@
 /**
- * Design tokens only. Component styles live in `app.css`, `result.css`, `charts.css`,
- * `configurator.css` and `trust.css`.
+ * Design tokens only. Component styles live in `system.css`, `app.css`, `card.css`,
+ * `discover.css`, `result.css`, `charts.css`, `configurator.css`, `exit.css`,
+ * `basis.css`, `pool-logos.css` and `trust.css`.
+ *
+ * ## The direction
+ *
+ * Electric terminal in a deep forest vault: lime phosphor on midnight olive. The page is
+ * a dark vault floor, a card is one step up in the canopy, and the only saturated colour
+ * on the surface is the lime. That is what makes the lime mean something: it is not the
+ * card colour, it is the thing the reader is meant to act on or read first.
  *
  * ## Why the palette is dark
  *
- * The product is read next to charts and 64-character hashes, and a light surface makes
- * both harder to scan. The surface ramp is a single cool-neutral sequence so a card, a
- * card's head and a card's inset are distinguishable without any of them becoming a
- * second colour.
+ * The product is read next to charts, tables of figures and 64-character hashes. A light
+ * surface makes all three harder to scan, and an olive surface lets a lime mark carry
+ * signal without a second hue competing for it.
+ *
+ * ## The seven colours, and nothing invented
+ *
+ * Every colour on the surface is one of seven: Forest Canopy, Vault Floor, Canopy Mid,
+ * Lime Phosphor, Moss Border, Fern, White. The tones that are not in that list - the
+ * deeper-than-floor inset, the two muted text steps - are **derived** from it with
+ * `color-mix`, so there is no eighth brand colour to drift from the reference and no
+ * hand-picked grey that quietly becomes a second design system.
+ *
+ * ## Why the surface ramp goes up, not down
+ *
+ * `--bg` is the vault floor and `--surface` is the forest canopy above it, so a card is
+ * lighter than the page it sits on and reads as raised without a shadow. A nested card
+ * takes `--bg-deep`, which is the floor pressed darker: nesting is the one place a
+ * surface has to recede. Shadows are almost absent on purpose - a dark olive page has no
+ * light source to justify them, and a shadowed card on a dark canvas reads as a smudge.
  *
  * ## Why there are exactly two accents
  *
- * `--accent` is the brand green and does one job: it marks what the reader is meant to
- * act on or read first — the primary series, the active nav item, the in-range state,
- * the button. `--accent-alt` is the one secondary accent and it does the *other* half of
- * a binary: when a chart or a status row has to say "not in range", it says it in
- * purple rather than in the brand colour or in the warning colour.
+ * `--accent` is Lime Phosphor and does one job: it marks what the reader is meant to act
+ * on or read first - the primary action, the active nav area, the selected control, the
+ * in-range state, the primary chart series. It is deliberately *not* used for ordinary
+ * card chrome, ordinary figures or ordinary labels, because a page where everything is
+ * lime is a page where nothing is marked.
+ *
+ * `--accent-alt` is Fern, the one secondary green. It does the quieter half of a pair: a
+ * comparison series, a secondary highlight, a state that is "partly there" rather than
+ * "do this now". It is never lime and never a warning, so the two greens cannot be
+ * confused at a glance.
  *
  * Two accents is the budget. `--warning` and `--danger` are not a third and fourth
- * accent: they are reserved for a figure that is actually wrong or actually at risk,
- * and spending them on ordinary state is how a warning stops meaning anything. A
- * sequential ramp of one hue would be the same idea, not a palette.
- *
- * ## Why green and not teal
- *
- * Green is the reference surface's brand colour and reads as "in range" without a
- * legend. Purple is chosen as the second because it is far from green in hue and far
- * from amber in meaning: an out-of-range mark must not look like an error, and an error
- * must not look like an out-of-range mark.
+ * accent: they are reserved for a figure that is actually wrong or actually at risk, and
+ * spending them on ordinary state is how a warning stops meaning anything.
  *
  * ## Why `tabular-nums` is a rule and not a preference
  *
  * A number that jitters while a slider moves looks broken, and this product has seven
- * figures that all move together.
+ * figures that all move together. Every financial value is set in the sans face with
+ * tabular numerals so columns line up digit for digit.
  *
- * Typography: Inter for prose and figures, JetBrains Mono for hashes, addresses and
- * signatures so a 64-character digest can be compared by eye.
+ * Typography: Space Grotesk for prose and figures - geometric, slightly technical, and
+ * legible at dashboard sizes - with JetBrains Mono for hashes, addresses and signatures,
+ * so a 64-character digest can be compared by eye.
  */
 :root {
   color-scheme: dark;
 
-  /* The surface ramp: page, page-deep, card, card-inset. */
-  --bg: #0d1217;
-  --bg-deep: #0a0e12;
-  --surface: #13191f;
-  --surface-raised: #19212a;
-  --border: #222c37;
-  --border-strong: #33404f;
+  /* ---------- the seven colours ---------- */
 
-  --text: #dfe5ec;
-  --text-muted: #8796a6;
-  --text-faint: #5b6876;
+  --forest-canopy: #203400;
+  --vault-floor: #1b2d00;
+  --canopy-mid: #335400;
+  --lime-phosphor: #bdff00;
+  --moss-border: #586740;
+  --fern: #73a303;
+  --white: #ffffff;
+
+  /* ---------- the surface ramp: page, page-inset, card, card-raised ---------- */
+
+  --bg: var(--vault-floor);
+  /* The floor pressed darker. Derived, so the palette stays seven colours wide. */
+  --bg-deep: color-mix(in oklab, var(--vault-floor), #000 32%);
+  --surface: var(--forest-canopy);
+  --surface-raised: var(--canopy-mid);
 
   /*
-   * The brand green, at three lightnesses.
+   * Two border strengths, and the difference is deliberate.
    *
-   * `--accent` is the one used for text and strokes on the dark surface, where the
-   * face value is too bright to read as a large fill. `--accent-face` is the lighter
-   * step used for a filled mark, and `--accent-ink` is the only colour allowed on top
-   * of a green fill — near-black green, not white, so a filled button keeps the
-   * contrast ratio a filled button needs.
+   * `--border` is Canopy Mid: a hairline *inside* a surface, quiet enough that a table of
+   * forty rows does not turn into a grid. `--border-strong` is the edge of a thing - a
+   * card outline, an input, a table head - where the reader needs to see where one object
+   * stops and the next begins.
+   *
+   * `--border-strong` is Moss Border **lightened**, not Moss Border itself. Bare moss
+   * measures 2.21:1 against the forest-canopy card surface, under the 3:1 that WCAG 1.4.11
+   * asks of a non-text boundary that carries meaning - and these boundaries do carry
+   * meaning, because an input's edge is how a reader finds the input. The 60/40 mix with
+   * White clears 5.01:1 on a card and 3.23:1 on the raised surface, and is derived rather
+   * than added, so the palette stays seven colours wide. `--moss-border` itself is still
+   * used where it is a decoration and not a boundary (chart axes, the meter track).
    */
-  --accent: #4bcc00;
-  --accent-strong: #5cce14;
-  --accent-face: #80e038;
-  --accent-ink: #0b2a00;
-  --accent-wash: rgb(75 204 0 / 10%);
+  --border: var(--canopy-mid);
+  --border-strong: color-mix(in oklab, var(--moss-border) 60%, var(--white));
 
-  /* The one secondary accent: "not in range", never an error. */
-  --accent-alt: #a855f7;
-  --accent-alt-ink: #1a0b2e;
-  --accent-alt-wash: rgb(168 85 247 / 12%);
+  /* ---------- text ---------- */
 
+  --text: var(--white);
+  /* Derived from White over Canopy Mid: a sage that keeps ~7:1 on the vault floor. */
+  --text-muted: color-mix(in oklab, var(--white) 64%, var(--canopy-mid));
+  --text-faint: color-mix(in oklab, var(--white) 44%, var(--canopy-mid));
+
+  /*
+   * The lime, at three lightnesses.
+   *
+   * `--accent` is the face used for text, strokes and the primary fill, because at
+   * #bdff00 it is already bright enough to be both. `--accent-strong` is the lighter step
+   * a filled button moves to on hover, and `--accent-face` is the step a filled *mark*
+   * uses where it must not compete with a control. `--accent-ink` is the only colour
+   * allowed on top of a lime fill - near-black olive, never white, so a filled button
+   * keeps the contrast a filled button needs.
+   */
+  --accent: var(--lime-phosphor);
+  --accent-strong: #d2ff4d;
+  --accent-face: #d9ff70;
+  --accent-ink: #101c00;
+  --accent-wash: rgb(189 255 0 / 10%);
+  --accent-wash-strong: rgb(189 255 0 / 18%);
+
+  /*
+   * The one secondary green: a comparison series, never a call to action.
+   *
+   * `--accent-alt` is Fern itself and is used for **fills and strokes** - a meter bar, a
+   * dot, a chart series - where contrast is measured against the neighbouring mark rather
+   * than against a threshold.
+   *
+   * `--accent-alt-text` is Fern lightened for **text**, because bare fern measures 4.49:1
+   * on the forest-canopy card surface: 0.01 under the 4.5:1 WCAG AA floor for body text.
+   * That is close enough to look fine and still fail, which is the worst kind of colour
+   * bug. The 85/15 mix with White clears 5.41:1 on a card and 5.91:1 on the vault floor.
+   * The status chip and any fern text use this one; nothing uses fern for both.
+   */
+  --accent-alt: var(--fern);
+  --accent-alt-text: color-mix(in oklab, var(--fern) 85%, var(--white));
+  --accent-alt-ink: #101c00;
+  --accent-alt-wash: rgb(115 163 3 / 14%);
+
+  /* Reserved for a figure that is actually wrong or actually at risk. */
   --warning: #f5b13d;
-  --danger: #f0616d;
+  --danger: #ff6b78;
 
-  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  /* ---------- typography ---------- */
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  --font-sans:
+    "Space Grotesk", "Inter Tight", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono:
+    "JetBrains Mono", "IBM Plex Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 
+  --text-xs: 0.72rem;
+  --text-sm: 0.82rem;
+  --text-base: 0.95rem;
+  --text-lg: 1.15rem;
+  --text-xl: clamp(1.7rem, 3.4vw, 2.3rem);
+
+  /* ---------- shapes ---------- */
+
+  --radius-card: 32px;
+  --radius-button: 16px;
+  --radius-input: 14px;
+  --radius-pill: 9999px;
+
+  /* The older three names stay as aliases, so a screen that predates the system adopts
+   * the new shape language without being rewritten line by line. */
+  --radius-sm: 8px;
+  --radius-md: var(--radius-button);
+  --radius-lg: var(--radius-card);
+
+  /* ---------- spacing: the 8px unit, plus its half ---------- */
+
+  /*
+   * 8px is the base unit. `--space-1` is the only half-step and exists for hairlines and
+   * label-to-value gaps, where a full 8px would break the optical pairing. Every other
+   * step is an 8px multiple, so a card's padding, its section rhythm and the page gutter
+   * all land on the same grid.
+   */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -89,6 +186,7 @@
   --space-5: 24px;
   --space-6: 32px;
   --space-7: 48px;
+  --space-8: 64px;
 
   --line-height: 1.6;
   --measure: 72ch;
@@ -97,12 +195,13 @@
    * The content width. One number, because every screen is a stack of cards and a card
    * that is narrower than the one above it reads as a different kind of thing.
    */
-  --wrap: 1180px;
+  --wrap: 1280px;
 
-  --shadow: 0 18px 40px rgb(0 0 0 / 45%);
-  --shadow-sm: 0 4px 12px rgb(0 0 0 / 30%);
+  /* Kept for the two surfaces that genuinely float (the result card, a dialog). */
+  --shadow: 0 16px 40px rgb(0 0 0 / 38%);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 32%);
 
-  /* The one distance between a card's sections. See `card.css`. */
+  /* The one distance between a card's sections. See `system.css`. */
   --card-gap: var(--space-5);
 }
 
@@ -116,6 +215,7 @@ html {
   font-family: var(--font-sans);
   line-height: var(--line-height);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 body {
@@ -130,12 +230,16 @@ code,
   font-size: 0.92em;
 }
 
+/*
+ * Every figure on the surface. Tabular numerals are not decoration: seven figures move
+ * together when a slider moves, and proportional numerals make them jitter.
+ */
 .num {
   font-variant-numeric: tabular-nums;
 }
 
 /*
- * Focus is the accent, everywhere, and it is never removed.
+ * Focus is the lime, everywhere, and it is never removed.
  *
  * A reader tabbing through a configurator needs to know which field has focus; the
  * alternative is a form that cannot be operated without a mouse.
@@ -145,7 +249,18 @@ code,
   outline-offset: 2px;
 }
 
+/* The phosphor selection: lime behind dark ink, the way a terminal highlights. */
 ::selection {
-  background: var(--accent-wash);
-  color: var(--text);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

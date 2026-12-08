@@ -35,11 +35,13 @@
  * rebalance term would report the exits and hide the larger fee effect.
  */
 import { simulate } from "../core/engine/simulate.js";
+import { requireRun } from "../core/engine/gate/require-run.js";
 import { alignWindow } from "../core/engine/resolution/align-window.js";
 import { resolutionGap } from "../core/engine/resolution/resolution-gap.js";
 import { resolutionWindow } from "../core/engine/resolution/window-limit.js";
 import type { AmbangConfig } from "../core/types/config.js";
 import type { Candle } from "../core/types/candle.js";
+import type { RunGate } from "../core/types/authorization.js";
 import type { SimParams } from "../core/types/sim-params.js";
 import type { SimulateOutput } from "../core/types/simulate-io.js";
 import type { Snapshot } from "../core/types/snapshot.js";
@@ -52,6 +54,15 @@ export type ResolutionGapRequest = {
   readonly config: AmbangConfig;
   /** Injected so the engine never reads the clock. */
   readonly now: string;
+  /**
+   * The gate the card's own run was issued under.
+   *
+   * Both arms here are the *same* position on the same pool at two resolutions, so
+   * they inherit the card's authorization rather than obtaining a second one. A
+   * refused gate means the card has no numbers, and a comparison of two runs that were
+   * never authorised would be a second set of unauthorised numbers beside the first.
+   */
+  readonly gate: RunGate;
 };
 
 export type ResolutionGapOutcome =
@@ -71,6 +82,10 @@ export type ResolutionGapOutcome =
  * explanation a reader can use.
  */
 export function computeResolutionGap(request: ResolutionGapRequest): ResolutionGapOutcome {
+  // The precondition, before the window is even checked. Both arms run the engine, and
+  // a refused gate means there is no authorised position for them to measure.
+  requireRun(request.gate);
+
   const window = resolutionWindow(request.params.lookbackDays, request.config);
   if (window.kind === "unavailable") return window;
 
