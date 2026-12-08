@@ -4,10 +4,12 @@
  * ## Why this file exists at all
  *
  * The palette lives in `tokens.css` and the screens' own styles in their own files, but
- * the *shape* of a card — its surface, its padding, its head baseline, its section
- * rhythm — is shared by every screen. Writing it once here is what makes the result card
- * and the pool row look like two instances of one thing rather than two designs that
- * happen to use the same colours.
+ * the *shape* of a card - its surface, its padding, its head baseline, its section
+ * rhythm - is shared by every screen. Writing it once here is what makes the result card
+ * and the pool card look like two instances of one thing rather than two designs that
+ * happen to use the same colours. `system.css` holds the newer `.ui-*` primitives; this
+ * file holds the `.ts-*` ones the result and pool screens were built on, migrated onto
+ * the same tokens so both vocabularies resolve to one visual language.
  *
  * ## Why the section rhythm is a token
  *
@@ -15,12 +17,11 @@
  * its own, the stack stops lining up across cards and a reader scanning down the page
  * sees a wobble that has no meaning. `--card-gap` is that one distance.
  *
- * ## Why `.ts-comp` exists
+ * ## Why the shadow is gone
  *
- * A comparison is two or more figures that only mean something together — a fee against
- * a cost, a venue against another venue. They need to sit on one baseline with their
- * labels above and their units inline. A definition list would be correct but would
- * force every caller to restate the same markup, so the pattern is a class.
+ * A card here sits on the vault floor and steps up to the canopy surface. That step is
+ * the depth. A shadow on a dark olive canvas has no light source to justify it and reads
+ * as a smudge, so only a genuinely floating surface (`.ui-card--elevated`) keeps one.
  *
  * ## Why `.ts-meter` is a bar and not a colour
  *
@@ -35,18 +36,17 @@
   gap: var(--card-gap, var(--space-5));
   padding: var(--space-5);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: var(--shadow-sm);
 }
 
 /*
- * A card nested inside another card takes the deeper surface and drops its shadow, so
- * the two surfaces are distinguishable without a second border colour.
+ * A card nested inside another card recedes to the vault floor, so the two surfaces are
+ * distinguishable without a second border colour.
  */
 .ts-card .ts-card {
-  background: var(--bg-deep);
-  box-shadow: none;
+  background: var(--bg);
+  border-color: var(--border);
 }
 
 /* ---------- the head ---------- */
@@ -70,9 +70,9 @@
 
 .ts-card-head__title {
   margin: 0;
-  font-size: 1.05rem;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.015em;
   color: var(--text);
 }
 
@@ -80,7 +80,7 @@
   margin: 0;
   max-width: 68ch;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 
@@ -108,9 +108,10 @@
 .ts-sec__title {
   margin: 0;
   color: var(--text-faint);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
@@ -134,15 +135,15 @@
 .ts-comp__label {
   margin: 0;
   color: var(--text-muted);
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   line-height: 1.4;
 }
 
 .ts-comp__value {
   margin: 0;
   color: var(--text);
-  font-size: 1.15rem;
-  font-weight: 650;
+  font-size: var(--text-lg);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
@@ -150,7 +151,7 @@
 .ts-comp__unit {
   margin-left: 2px;
   color: var(--text-muted);
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   font-weight: 500;
 }
 
@@ -178,7 +179,7 @@
   flex: 1;
   height: 6px;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--border);
 }
 
@@ -190,7 +191,7 @@
 
 .ts-meter__value {
   color: var(--text);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -198,7 +199,7 @@
 /*
  * The "not in range" state, drawn in the secondary accent.
  *
- * Purple is not a warning and not an error: a range that is out of range is a normal
+ * Fern is not a warning and not an error: a range that is out of range is a normal
  * outcome of choosing a range. Spending `--warning` on it would leave nothing for a
  * figure that is actually wrong.
  */
@@ -209,6 +210,7 @@
 @media (max-width: 640px) {
   .ts-card {
     padding: var(--space-4);
+    border-radius: var(--radius-button);
   }
 
   .ts-comp {

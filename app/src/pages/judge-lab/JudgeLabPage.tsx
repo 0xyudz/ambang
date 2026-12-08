@@ -25,9 +25,11 @@
 import { useState } from "react";
 
 import { LabView } from "./LabView.js";
-import { runLab } from "./checks.js";
+import { JUDGE_CHECKS, runLab } from "./checks.js";
 import { useJudgeTargets } from "./useJudgeTargets.js";
+import { cannotRun } from "./check-types.js";
 import { APP_CONFIG } from "../../state/app-config.js";
+import { trustedNow } from "../../state/run-gate.js";
 import { sha256 } from "../../../../core/hash/sha256.js";
 import type { LabReport } from "./checks.js";
 import type { JudgeTarget } from "./check-types.js";
@@ -77,10 +79,25 @@ function Lab({
 
   const run = () => {
     setRunning(true);
-    void runLab({ targets, config: APP_CONFIG, hasher: sha256 }).then((next) => {
-      setReport(next);
-      setRunning(false);
-    });
+    void runLab({
+      targets,
+      config: APP_CONFIG,
+      hasher: sha256,
+      // The clock the receipt row stamps into the receipt it issues. The gates on the
+      // targets were computed from one instant already; a fresh read here would be a
+      // second one, so the row hashes the instant the decision was made against.
+      now: trustedNow,
+    })
+      .then((next) => {
+        setReport(next);
+        setRunning(false);
+      })
+      .catch((cause: unknown) => {
+        // A thrown check is already a red row (`checks.ts` wraps each one); this
+        // catches the runner itself, so the page never sits on "running" forever.
+        setReport(failedLab(describe(cause)));
+        setRunning(false);
+      });
   };
 
   return (
@@ -92,6 +109,32 @@ function Lab({
       onRun={run}
     />
   );
+}
+
+/**
+ * A report with every row failed for one reason, used when the runner itself throws.
+ *
+ * The alternative — leaving the last report on screen — would show greens beside a
+ * failure the reader cannot see. `runLab` already turns a thrown *check* into a red
+ * row; this is the same idea one level up.
+ */
+function failedLab(reason: string): LabReport {
+  return {
+    results: JUDGE_CHECKS.map((check) => ({
+      id: check.id,
+      name: check.name,
+      why: check.why,
+      outcome: cannotRun(`The judge lab could not run: ${reason}`),
+      elapsedMs: 0,
+    })),
+    passed: 0,
+    total: JUDGE_CHECKS.length,
+    elapsedMs: 0,
+  };
+}
+
+function describe(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause);
 }
 
 /** The heading and the lede, shared by the three load states. */

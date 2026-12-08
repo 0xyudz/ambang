@@ -14,6 +14,7 @@
     "build:engine": "vite build --config vite.engine.config.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "pretest": "node scripts/check-pins.mjs",
     "test": "vitest run --passWithNoTests",
     "gates": "node --import ./scripts/lib/ts-resolve.mjs scripts/gates.mjs",
     "snapshot": "node --import ./scripts/lib/ts-resolve.mjs scripts/snapshot.mjs",
@@ -21,11 +22,13 @@
     "exit": "node --import ./scripts/lib/ts-resolve.mjs scripts/exit.mjs",
     "basis": "node --import ./scripts/lib/ts-resolve.mjs scripts/basis.mjs",
     "tokens": "node --import ./scripts/lib/ts-resolve.mjs scripts/tokens.mjs",
+    "market": "node --import ./scripts/lib/ts-resolve.mjs scripts/market.mjs",
     "stamp": "node --import ./scripts/lib/ts-resolve.mjs scripts/stamp.mjs",
     "facts": "node scripts/facts.mjs",
     "screenshots": "node scripts/capture-screenshots.mjs",
     "check:arch": "node scripts/check-arch.mjs",
     "check:guards": "node scripts/check-guards.mjs",
+    "check:pins": "node scripts/check-pins.mjs",
     "verify": "node scripts/verify.mjs"
   },
   "devDependencies": {

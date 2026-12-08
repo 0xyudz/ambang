@@ -5,22 +5,27 @@ import { MainNav } from "./MainNav.js";
 import { VERIFY_COMMAND } from "../verify-command.js";
 
 /**
- * The shell: wordmark, tagline, the six-screen nav, attribution and the verifier
- * command.
+ * The shell: wordmark, tagline, the four-area nav, attribution and the verifier command.
  *
  * ## Why the header, main and footer are three components
  *
  * The shell used to be one render, and it grew until it was the longest function in the
  * app. Splitting it by the three regions the page actually has keeps each one readable
- * and, more importantly, lets the nav's active-item rule live in a file named after the
+ * and, more importantly, lets the nav's active-area rule live in a file named after the
  * nav rather than inside a long shell render.
+ *
+ * ## Why the nav is four areas and not every screen
+ *
+ * A row of nine links asks a reader to know what `Stability` is before they can decide
+ * whether to click it. Four areas ask only which of four jobs they are doing, and each
+ * area's landing page offers its own screens with a sentence each. The wordmark goes to
+ * Discover because that is the one screen that needs no arguments.
  *
  * ## Why the reference screens live in the footer
  *
- * The five steps are one journey: find a pool, size a position, read the result, then
- * the two analyses that qualify it. Methodology and the judge lab are not steps; they
- * are how a reader checks the work. Putting them in the same row as `Result` would
- * suggest they are a sixth thing to do.
+ * Methodology and the judge lab are how a reader checks the work, not places to work.
+ * Putting them in the same row as `Planner` would suggest they are a fifth thing to do,
+ * and would make the nav a list of everything rather than a list of four jobs.
  *
  * ## Why the wordmark keeps its Indonesian spelling
  *
@@ -32,7 +37,7 @@ export function Layout({
   currentRoute,
 }: {
   readonly children: ReactNode;
-  /** The screen being rendered, so the header can mark it. */
+  /** The screen being rendered, so the header can mark its area. */
   readonly currentRoute: string;
 }) {
   return (
@@ -54,7 +59,7 @@ function SiteHeader({ currentRoute }: { readonly currentRoute: string }) {
     <header className="site-header">
       <div className="site-header__inner">
         <div className="site-header__brand">
-          <a className="wordmark" href="#/pools">
+          <a className="wordmark" href="#/discover">
             Ambang
           </a>
           <p className="tagline">Know your threshold before you enter.</p>

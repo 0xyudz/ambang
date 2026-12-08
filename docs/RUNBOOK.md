@@ -175,11 +175,16 @@ not skip any.
 Every session ends with:
 
 ```powershell
-npm run lint; npm run typecheck; npm run test; npm run check:arch; npm run check:guards
+npm run lint; npm run typecheck; npm run test; npm run check:arch; npm run check:guards; npm run check:pins
 ```
 
-All five must be green before continuing. If one is red, fix it first — do not carry debt into
+All six must be green before continuing. If one is red, fix it first - do not carry debt into
 the next session.
+
+`npm test` now runs `npm run check:pins` first, as a `pretest` step, and
+`npm run check:guards` runs the same check inside its own output. So a pin edit fails three
+ways rather than zero: `check:pins` directly, `check:guards`, and `npm test`. The standalone
+`check:pins` is kept in the battery because a failure is easiest to read on its own.
 
 A red `check:guards` is the most serious alarm: it means the agent loosened `eslint.config.js`
 so its own code would pass. Check `git diff eslint.config.js` before doing anything else.
@@ -194,7 +199,8 @@ This is not merely a convention. There are five layers of enforcement:
 |---|---|---|
 | `eslint.config.js` | files >150 lines, functions >40 lines, >4 parameters, complexity >8, depth >3, forbidden imports | `npm run lint` |
 | `scripts/check-arch.mjs` | cross-layer imports, oversized files, `core/` files without a test | `npm run check:arch` |
-| `scripts/check-guards.mjs` | **the configuration itself** — proving the fences have not been loosened | `npm run check:guards` |
+| `scripts/check-guards.mjs` | **the configuration itself** - proving the fences have not been loosened, plus the legacy pin set | `npm run check:guards` |
+| `scripts/check-pins.mjs` | the committed legacy pin set is the reviewed one (P4) | `npm run check:pins` |
 | `tsconfig.json` | `strict`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax` | `npm run typecheck` |
 | Tests | behaviour that is wrong | `npm run test` |
 
@@ -208,7 +214,9 @@ An agent that gets stuck can edit `eslint.config.js` — raise `maxParams: 4` to
 `npm run lint` is still green and the architecture rots without a single signal.
 
 `check:guards` closes that gap. It runs 13 snippets that **must** be rejected, each demanding a
-specific rule ID, plus 5 positive controls that **must** pass.
+specific rule ID, plus 5 positive controls that **must** pass. It also runs the legacy pin
+check (`pins-frozen`), because that check was previously a standalone script nothing on the
+routine path called - a guard that only runs when someone remembers is not a guard.
 
 What I proved myself, by sabotaging the configuration:
 
@@ -230,10 +238,12 @@ people stop running it.
 ### Running everything
 
 ```powershell
-npm run lint; npm run typecheck; npm run test; npm run check:arch; npm run check:guards
+npm run lint; npm run typecheck; npm run test; npm run check:arch; npm run check:guards; npm run check:pins
 ```
 
-All five must be green before continuing to the next session.
+All six must be green before continuing to the next session. `npm test` also runs
+`check:pins` as a `pretest` step, so the battery above is belt-and-braces rather than the
+only line of defence.
 
 If `check:guards` is red, **do not write more code**. Restore `eslint.config.js` to the last
 committed version:

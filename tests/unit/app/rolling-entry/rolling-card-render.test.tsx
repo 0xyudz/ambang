@@ -5,7 +5,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { RollingCard } from "../../../../app/src/pages/rolling-entry/RollingCard.js";
 import { ROLLING_DISCLAIMER, ROLLING_SCOPE } from "../../../../app/src/pages/rolling-entry/rolling-disclosure.js";
 import { parseConfig } from "../../../../config/parse-config.js";
+import { authorizedGate, refusedGate } from "../../registry/gate.js";
 import type { AmbangConfig } from "../../../../core/types/config.js";
+import type { RunGate } from "../../../../core/types/authorization.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
 
 /**
@@ -16,6 +18,16 @@ import type { SimParams } from "../../../../core/types/sim-params.js";
  * as a zero. So the assertions here are about the sentences around the numbers — the
  * disclaimer must be present, the tail must be named, and the refusal must be a
  * paragraph rather than a blank screen.
+ *
+ * ## Why the card takes a gate, and where the tests get one
+ *
+ * The card runs `rollingRun`, which reads the gate before the engine, so a card
+ * rendered without one would be a distribution nobody authorised. The gate here is
+ * `authorizedGate()`, computed through the real `gateRun` over the synthetic registry in
+ * `tests/unit/registry/fixture.ts` — not a hand-written authorization, and not a claim
+ * about the committed pool. `data/registry/` remains absent, every committed pool is
+ * still `unresolved` in production, and nothing is written to `data/`. The refused path
+ * has its own block at the end.
  */
 
 const CONFIG: AmbangConfig = parseConfig(
@@ -40,13 +52,16 @@ const PARAMS: SimParams = {
   feeTier: 0.0025,
 };
 
-function render(candles = SNAPSHOT.series.day): string {
+const GATE = authorizedGate({ params: PARAMS });
+
+function render(candles = SNAPSHOT.series.day, gate: RunGate = GATE): string {
   return renderToStaticMarkup(
     <RollingCard
       pool={SNAPSHOT.pool}
       candles={candles}
       params={PARAMS}
       config={CONFIG}
+      gate={gate}
     />,
   );
 }
@@ -134,7 +149,7 @@ describe("a snapshot too short to answer renders a paragraph, not a blank page",
   });
 
   it("offers a way forward instead of stopping at the refusal", () => {
-    expect(html).toContain("#/pools");
+    expect(html).toContain("#/discover");
   });
 
   it("still carries the disclaimer, because the screen is about this question either way", () => {
@@ -143,5 +158,31 @@ describe("a snapshot too short to answer renders a paragraph, not a blank page",
 
   it("renders no statistic at all, rather than a table of em dashes", () => {
     expect(html).not.toContain("rolling-stats");
+  });
+});
+
+describe("a refused gate renders the refusal, not a distribution", () => {
+  const html = render(SNAPSHOT.series.day, refusedGate());
+
+  it("says the pool is not authorized, naming the rule", () => {
+    // The card's own refusal. `rollingRun` returns `{ ok: false, reason }` and the card
+    // prints it through the same `Unavailable` paragraph it uses for a short series.
+    expect(text(html)).toContain("registry-malformed");
+    expect(text(html)).toContain("R01");
+  });
+
+  it("draws no histogram and no statistics", () => {
+    // The whole point: a refused gate must not leave a table of numbers on screen that
+    // a reader could mistake for a measurement.
+    expect(html).not.toContain("rolling-stats");
+    expect(html).not.toContain('class="chart__bar"');
+  });
+
+  it("still carries the disclaimer, because the screen is about this question either way", () => {
+    expect(text(html)).toContain(ROLLING_DISCLAIMER);
+  });
+
+  it("offers a way forward instead of stopping at the refusal", () => {
+    expect(html).toContain("#/discover");
   });
 });

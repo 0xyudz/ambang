@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+﻿import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
@@ -6,6 +6,8 @@ import { compareVenues } from "../../application/compare-venues.js";
 import { simulate } from "../../core/engine/simulate.js";
 import { readSnapshot } from "../../adapters/storage/snapshot-reader.js";
 import { typicalTier } from "../../core/fee/typical-tier.js";
+import { authorizedGate, refusedGate } from "../unit/registry/gate.js";
+import { RunRefused } from "../../core/engine/gate/require-run.js";
 import type { AmbangConfig } from "../../core/types/config.js";
 import type { SimParams } from "../../core/types/sim-params.js";
 import type { Snapshot } from "../../core/types/snapshot.js";
@@ -24,6 +26,21 @@ import type { VenueComparison } from "../../core/types/venue-comparison.js";
  * silently vanished from the list, which is exactly the failure that would make the
  * panel claim a complete comparison it did not do. So the refusal is asserted as
  * hard as the comparison.
+ *
+ * ## Why the panel is gated, and where its gate comes from
+ *
+ * `compareVenues` calls `requireRun(request.gate)` before it walks the catalogue and
+ * again before every candidate's `simulate`. The gate is the *reference card's* own
+ * decision — the panel is a second view of one authorised position, not a new one — so
+ * the tests pass the same gate the card would have.
+ *
+ * That gate comes from `authorizedGate()`, which calls the real `gateRun` over the
+ * synthetic registry in `tests/unit/registry/fixture.ts`. It is not a hand-written
+ * authorization and it is not a claim about these committed pools: the registry
+ * registers one Raydium address, `data/registry/` remains absent, and every committed
+ * pool is still `unresolved` in production. What it lets these tests do is exercise the
+ * comparison arithmetic without a refusal standing in front of every assertion. The
+ * refused path has its own block at the end.
  */
 
 const DATA_DIR = fileURLToPath(new URL("../../data", import.meta.url));
@@ -68,6 +85,10 @@ function compare(widthPct: number, lookbackDays = 90, referencePool = ORCA): Ven
     catalogue: snapshots,
     config: CONFIG,
     now: reference.fetchedAt,
+    // The card's own decision, inherited. `authorizedGate` computes it through the real
+    // `gateRun` and refuses the test loudly if the fixture cannot grant it, so a silent
+    // refusal can never make an assertion below pass for the wrong reason.
+    gate: authorizedGate({ params }),
   });
 }
 
@@ -195,11 +216,93 @@ describe("compareVenues on the committed snapshots", () => {
       catalogue: [reference],
       config: CONFIG,
       now: reference.fetchedAt,
+      gate: authorizedGate({ params }),
     });
 
     expect(comparison.others).toHaveLength(0);
     expect(comparison.comparedCount).toBe(0);
     expect(comparison.refusedCount).toBe(0);
     expect(comparison.decomposition).toBeNull();
+  });
+});
+
+describe("a refused gate stops the panel before the engine", () => {
+  /** The same request the passing block builds, with a gate the classifier refused. */
+  function requestWith(gate: ReturnType<typeof refusedGate>) {
+    const snapshots = catalogue();
+    const reference = snapshots.find((snapshot) => snapshot.pool.address === ORCA)!;
+    const params: SimParams = {
+      size: 1000,
+      widthPct: 10,
+      lookbackDays: 90,
+      model: "clmm",
+      includeCosts: true,
+      gasUsd: CONFIG.costs.gasUsd,
+      swappedFraction: 0.5,
+      feeTier: 0.003,
+    };
+
+    return {
+      // The reference output is built with `simulate` directly: this block is about
+      // the panel's boundary, and building the arm is not the thing under test.
+      reference: {
+        snapshot: reference,
+        output: simulate({
+          pool: reference.pool,
+          candles: reference.series.day,
+          params,
+          config: CONFIG,
+          now: reference.fetchedAt,
+          resultId: "compare-venues-refused",
+        }),
+        params,
+      },
+      catalogue: snapshots,
+      config: CONFIG,
+      now: reference.fetchedAt,
+      gate,
+    };
+  }
+
+  it("throws before walking the catalogue, naming the rule", () => {
+    // `requireRun` sits above the `.map`, so a refused gate cannot produce a panel of
+    // refusals that looks like a finding about the data.
+    expect(() => compareVenues(requestWith(refusedGate()))).toThrow(RunRefused);
+  });
+
+  it("carries the classifier's own rule, not a generic refusal", () => {
+    const error = (() => {
+      try {
+        compareVenues(requestWith(refusedGate()));
+        return null;
+      } catch (caught) {
+        return caught as RunRefused;
+      }
+    })();
+
+    expect(error?.rule).toBe("R01");
+    expect(error?.message).toContain("registry-malformed");
+  });
+
+  it("refuses even when the catalogue is empty, so the check is unconditional", () => {
+    // An empty catalogue would otherwise return a well-formed panel with zero arms —
+    // a shape that reads as "nothing to compare" rather than "nothing was authorised".
+    const request = requestWith(refusedGate());
+
+    expect(() => compareVenues({ ...request, catalogue: [] })).toThrow(RunRefused);
+  });
+
+  it("never reports `no-run` for a refused gate", () => {
+    // The distinction the panel has to keep: `no-run` is a finding about the series,
+    // and a refusal is a finding about the evidence. Collapsing them would let the
+    // panel print plausible refusals for a pool nobody classified.
+    let thrown: unknown = null;
+    try {
+      compareVenues(requestWith(refusedGate()));
+    } catch (caught) {
+      thrown = caught;
+    }
+
+    expect(thrown).toBeInstanceOf(RunRefused);
   });
 });

@@ -10,6 +10,14 @@ import type { SimParams } from "../../../../core/types/sim-params.js";
  * That makes the query string a contract: the result page reads these exact keys,
  * and a renamed one would produce a result screen that silently used defaults
  * instead of the user's choices. These tests pin the keys and the units.
+ *
+ * ## What the withheld case adds
+ *
+ * The button has three states now, not two. An unfinished form is a "not yet" and keeps
+ * a disabled control with the field's message. A refused pool is not: no keystroke
+ * changes a decision that rests on committed evidence, so the control is replaced by the
+ * sentence. Those are different renders, so they are different assertions — a disabled
+ * button in the refused state would be the bug this file exists to catch.
  */
 
 const PARAMS: SimParams = {
@@ -23,9 +31,12 @@ const PARAMS: SimParams = {
   feeTier: 0.003,
 };
 
+const REFUSAL =
+  "This pool is not authorized to be simulated: registry-malformed:absent (rule R01).";
+
 function hrefOf(params: SimParams | null, blocker: string | null = null): string {
   const html = renderToStaticMarkup(
-    <RunButton params={params} blocker={blocker} pool="POOL1" date="2026-12-02" />,
+    <RunButton params={params} blocker={blocker} refusal={null} pool="POOL1" date="2026-12-02" />,
   );
   const match = /href="([^"]+)"/.exec(html);
   // React escapes `&` as `&amp;` inside an attribute. That is correct HTML, and
@@ -71,7 +82,7 @@ describe("RunButton carries every parameter in the URL", () => {
 
   it("encodes a pool address that needs escaping", () => {
     const html = renderToStaticMarkup(
-      <RunButton params={PARAMS} blocker={null} pool="a/b c" date="2026-12-02" />,
+      <RunButton params={PARAMS} blocker={null} refusal={null} pool="a/b c" date="2026-12-02" />,
     );
 
     // The browser reads `pool=a%2Fb+c` back as `a/b c`; the escaping is what the
@@ -81,9 +92,11 @@ describe("RunButton carries every parameter in the URL", () => {
 });
 
 describe("RunButton is disabled with a stated reason", () => {
+  const BLOCKER = "Width must be between 1% and 100%.";
+
   it("disables the action while the form is invalid", () => {
     const html = renderToStaticMarkup(
-      <RunButton params={null} blocker="Width must be between 1% and 100%." pool="P" date="D" />,
+      <RunButton params={null} blocker={BLOCKER} refusal={null} pool="P" date="D" />,
     );
 
     expect(html).toContain("disabled");
@@ -92,23 +105,61 @@ describe("RunButton is disabled with a stated reason", () => {
 
   it("shows the validation message rather than a generic refusal", () => {
     const html = renderToStaticMarkup(
-      <RunButton params={null} blocker="Width must be between 1% and 100%." pool="P" date="D" />,
+      <RunButton params={null} blocker={BLOCKER} refusal={null} pool="P" date="D" />,
     );
 
-    expect(html).toContain("Width must be between 1% and 100%.");
+    expect(html).toContain(BLOCKER);
   });
 
   it("falls back to a sentence when no reason was supplied", () => {
-    const html = renderToStaticMarkup(<RunButton params={null} blocker={null} pool="P" date="D" />);
+    const html = renderToStaticMarkup(
+      <RunButton params={null} blocker={null} refusal={null} pool="P" date="D" />,
+    );
 
     expect(html).toContain("Fill in every field first.");
+  });
+});
+
+describe("RunButton is withheld when the pool may not be simulated", () => {
+  const html = renderToStaticMarkup(
+    <RunButton params={PARAMS} blocker={null} refusal={REFUSAL} pool="P" date="D" />,
+  );
+
+  it("offers no control at all, not a disabled one", () => {
+    // A greyed button promises that a keystroke would enable it. Nothing the reader
+    // types changes the classifier's answer, so there must be no button and no link.
+    expect(html).not.toContain("href=");
+    expect(html).not.toContain("<button");
+    expect(html).toContain("Run withheld");
+  });
+
+  it("states the same sentence the result screen would print", () => {
+    expect(html).toContain(REFUSAL);
+  });
+
+  it("announces the refusal rather than leaving it to be noticed", () => {
+    expect(html).toContain('role="alert"');
+  });
+
+  it("says what is still true of the form, so the screen is not a dead end", () => {
+    expect(html).toContain("Nothing is simulated");
+    expect(html).toContain("no receipt is issued");
+  });
+
+  it("wins over an unfinished form, because the refusal is the larger fact", () => {
+    const both = renderToStaticMarkup(
+      <RunButton params={null} blocker="Fill in the width." refusal={REFUSAL} pool="P" date="D" />,
+    );
+
+    expect(both).toContain("Run withheld");
+    expect(both).not.toContain("Fill in the width.");
   });
 });
 
 describe("RunButton restates the configuration it will run", () => {
   it("names the size, the width and the window", () => {
     const html = renderToStaticMarkup(
-      <RunButton params={PARAMS} blocker={null} pool="P" date="D" />,
+      <RunButton params={PARAMS} blocker={null} refusal={null} pool="P" date="D" />,
     );
 
     expect(html).toContain("$1,000");
@@ -118,10 +169,16 @@ describe("RunButton restates the configuration it will run", () => {
 
   it("says whether costs are included", () => {
     const withCosts = renderToStaticMarkup(
-      <RunButton params={PARAMS} blocker={null} pool="P" date="D" />,
+      <RunButton params={PARAMS} blocker={null} refusal={null} pool="P" date="D" />,
     );
     const withoutCosts = renderToStaticMarkup(
-      <RunButton params={{ ...PARAMS, includeCosts: false }} blocker={null} pool="P" date="D" />,
+      <RunButton
+        params={{ ...PARAMS, includeCosts: false }}
+        blocker={null}
+        refusal={null}
+        pool="P"
+        date="D"
+      />,
     );
 
     expect(withCosts).toContain("costs included");

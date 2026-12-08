@@ -15,10 +15,12 @@
  * product never recommends a venue. A left rule and a small tag say "this is where you
  * are" without implying "this is where you should be".
  *
- * ## Why the share column is the widest
+ * ## Why the table cells are no longer styled here
  *
- * It is the only column that is a fraction of the total, so it is the one a reader scans
- * to see whether the exit is concentrated. Reserve is context; the share is the finding.
+ * The grid, the head, the hairlines and the right-aligned numerals are `.ui-table` in
+ * `system.css`. This file keeps only what is specific to this panel: the card surface,
+ * the verdict line, the "this pool" mark and the disclosure. Two panels that restated
+ * their own table chrome is how the two tables would end up one pixel apart.
  */
 
 .exit-panel {
@@ -28,14 +30,14 @@
   padding: var(--space-5);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-card);
 }
 
 .exit-panel__heading {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   color: var(--text);
 }
 
@@ -43,7 +45,7 @@
   margin: 0;
   max-width: 76ch;
   color: var(--text-muted);
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
   line-height: 1.6;
 }
 
@@ -61,12 +63,12 @@
   margin: 0;
   max-width: 76ch;
   color: var(--text);
-  font-size: 0.9rem;
+  font-size: var(--text-base);
   line-height: 1.6;
 }
 
 .exit-panel__line:first-child {
-  font-size: 1rem;
+  font-size: var(--text-lg);
   font-weight: 600;
   color: var(--accent);
 }
@@ -89,46 +91,13 @@
 
 /* ---------- the table ---------- */
 
-.exit-panel__table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.85rem;
-}
-
 .exit-panel__caption {
   padding-bottom: var(--space-2);
   color: var(--text-faint);
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   text-align: left;
-}
-
-.exit-panel__table thead th {
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--border-strong);
-  color: var(--text-faint);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  text-align: left;
-  white-space: nowrap;
-}
-
-.exit-panel__row th,
-.exit-panel__row td {
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--border);
-  color: var(--text-muted);
-  font-weight: 400;
-  text-align: left;
-  vertical-align: middle;
-}
-
-.exit-panel__row:last-child th,
-.exit-panel__row:last-child td {
-  border-bottom: 0;
 }
 
 /*
@@ -159,8 +128,8 @@
   display: inline-block;
   margin-left: var(--space-2);
   padding: 1px 6px;
-  border-radius: var(--radius-sm);
-  background: var(--accent-wash);
+  border-radius: var(--radius-pill);
+  background: var(--accent-wash-strong);
   color: var(--accent);
   font-family: var(--font-mono);
   font-size: 0.65rem;
@@ -170,17 +139,7 @@
   white-space: nowrap;
 }
 
-/*
- * Right-aligned figures with `tabular-nums`, so a column of reserves lines up digit for
- * digit and a reader can compare magnitudes without reading every character.
- */
-.exit-panel__num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.exit-panel__row .exit-panel__num:last-child {
+.exit-panel__row .ui-table__num:last-child {
   color: var(--text);
   font-weight: 500;
 }
@@ -191,13 +150,14 @@
   border-top: 1px solid var(--border);
   max-width: 76ch;
   color: var(--text-faint);
-  font-size: 0.78rem;
-  line-height: 1.55;
+  font-size: var(--text-xs);
+  line-height: 1.6;
 }
 
 @media (max-width: 640px) {
   .exit-panel {
     padding: var(--space-4);
+    border-radius: var(--radius-button);
   }
 
   /* The venue column is the one a narrow screen can lose: the pool name already

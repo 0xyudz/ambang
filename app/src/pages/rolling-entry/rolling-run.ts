@@ -25,10 +25,12 @@
  */
 import { computeOutcomes } from "../../../../core/engine/rolling/outcomes.js";
 import { summarizeOutcomes } from "../../../../core/engine/rolling/percentiles.js";
+import { gateRefusal } from "../../../../core/engine/gate/require-run.js";
 import { rollingReadiness } from "../../../../core/format/rolling-readiness.js";
 import type { AmbangConfig } from "../../../../core/types/config.js";
 import type { Candle } from "../../../../core/types/candle.js";
 import type { PoolMeta } from "../../../../core/types/pool-meta.js";
+import type { RunGate } from "../../../../core/types/authorization.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
 import type { Distribution } from "../../../../core/engine/rolling/percentiles.js";
 import type { EntryFailure, EntryOutcome } from "../../../../core/engine/rolling/outcomes.js";
@@ -51,7 +53,16 @@ export function rollingRun(input: {
   readonly candles: readonly Candle[];
   readonly params: SimParams;
   readonly config: AmbangConfig;
+  /** The gate this distribution may be built behind. Required; see `RollingCard`. */
+  readonly gate: RunGate;
 }): RollingRun {
+  // The authorization is checked before the readiness check, so a pool nobody
+  // classified is refused for *that* reason rather than for a short series. The
+  // refusal reuses this type's existing `{ ok: false, reason }` shape, which is the
+  // shape `rollingReadiness` already returns.
+  const refusal = gateRefusal(input.gate);
+  if (refusal !== null) return { ok: false, reason: gateSentence(refusal.rule, refusal.reason) };
+
   const horizonDays = input.config.rolling.horizonDays;
   const readiness = rollingReadiness(
     input.candles,
@@ -71,6 +82,7 @@ export function rollingRun(input: {
     },
     readiness.entryDates,
     horizonDays,
+    input.gate,
   );
 
   return {
@@ -80,4 +92,16 @@ export function rollingRun(input: {
     failures,
     distribution: summarizeOutcomes(outcomes, failures.length),
   };
+}
+
+/**
+ * The refusal, as one sentence naming the rule.
+ *
+ * The reason alone would read as a policy statement with no provenance; the rule id is
+ * what makes it traceable to Phase 3.12's table, and the two together are what a reader
+ * needs to act. This is the same wording the result page shows, so the two screens
+ * cannot describe one refusal two ways.
+ */
+function gateSentence(rule: string, reason: string): string {
+  return `This pool is not authorized to be simulated: ${reason} (rule ${rule}).`;
 }

@@ -30,9 +30,10 @@ import { parsePositionQuery, requestRef } from "../position/position-link.js";
 import { positionParams } from "../position/position-params.js";
 import { useSnapshotLookup } from "../position/useSnapshotLookup.js";
 import { APP_CONFIG } from "../../state/app-config.js";
-import type { Candle } from "../../../../core/types/candle.js";
-import type { PoolMeta } from "../../../../core/types/pool-meta.js";
+import { useRunGate } from "../../state/run-gate.js";
+import type { RunGate } from "../../../../core/types/authorization.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
+import type { Snapshot } from "../../../../core/types/snapshot.js";
 
 const FIXED_NOW = "1970-01-01T00:00:00.000Z";
 const FIXED_RESULT_ID = "stability";
@@ -60,10 +61,9 @@ export function StabilityPage({ query }: { readonly query: string }) {
 
   return (
     <Shell>
-      <Grid
+      <Gated
         key={JSON.stringify(params)}
-        pool={load.snapshot.pool}
-        candles={load.snapshot.series.day}
+        snapshot={load.snapshot}
         params={params}
       />
     </Shell>
@@ -71,37 +71,81 @@ export function StabilityPage({ query }: { readonly query: string }) {
 }
 
 /**
- * The part that needs the snapshot, split out so the grid hook is called
- * unconditionally on a mounted component.
+ * The part that needs the gate, split out so both hooks are called unconditionally on a
+ * mounted component.
  *
- * A hook cannot run after an early return, and the page has three of them. Mounting
- * this component only when the snapshot is ready keeps the hook's contract while
- * leaving the page's branching intact.
+ * A hook cannot run after an early return, and the page has three of them. Mounting this
+ * component only when the snapshot is ready keeps both hooks' contracts while leaving the
+ * page's branching intact.
+ *
+ * ## Why the gate is read here rather than inside `useStabilityGrid`
+ *
+ * `useStabilityGrid` checks the gate it is given and turns a refusal into a `refused`
+ * state, so the grid never computes a row for an unclassified pool. But it cannot *obtain*
+ * the gate: that requires the evidence read, a trusted clock, and the choice of `asOf`,
+ * all of which belong to the application boundary. So the page reads the gate and the hook
+ * enforces it — one decision, two places it has to hold.
+ */
+function Gated({ snapshot, params }: { readonly snapshot: Snapshot; readonly params: SimParams }) {
+  const state = useRunGate(snapshot, params);
+
+  if (state.status === "loading") {
+    return (
+      <p className="state" role="status">
+        Checking whether this pool is authorised to be simulated.
+      </p>
+    );
+  }
+
+  if (!state.gate.ok) {
+    return (
+      <p className="state state--error" role="alert">
+        This pool is not authorized to be simulated: {state.gate.reason} (rule{" "}
+        {state.gate.rule}). The grid would be a measurement of a position nobody classified.
+      </p>
+    );
+  }
+
+  return <Grid snapshot={snapshot} params={params} gate={state.gate} />;
+}
+
+/**
+ * The grid, once the pool is authorised.
+ *
+ * `snapshot` rather than `pool` and `candles` separately: the request needs all three of
+ * the snapshot's pool, its day series and its address, and passing the file is what keeps
+ * the request's base and the candles provably the same recording.
  */
 function Grid({
-  pool,
-  candles,
+  snapshot,
   params,
+  gate,
 }: {
-  readonly pool: PoolMeta;
-  readonly candles: readonly Candle[];
+  readonly snapshot: Snapshot;
   readonly params: SimParams;
+  readonly gate: RunGate;
 }) {
   const progress = useStabilityGrid({
-    base: { pool, candles, params, config: APP_CONFIG, now: FIXED_NOW, resultId: FIXED_RESULT_ID },
-    candles,
+    gate,
+    base: {
+      pool: snapshot.pool,
+      candles: snapshot.series.day,
+      params,
+      config: APP_CONFIG,
+      now: FIXED_NOW,
+      resultId: FIXED_RESULT_ID,
+    },
+    candles: snapshot.series.day,
     params,
     config: APP_CONFIG,
   });
 
-  if (progress.status === "running") {
-    return (
-      <p className="state" role="status">
-        Measuring {String(progress.done)} of {String(progress.total)} widths against every
-        period the snapshot supports…
-      </p>
-    );
-  }
+  if (progress.status === "running") return <Running done={progress.done} total={progress.total} />;
+  // `useStabilityGrid` re-checks the gate before the first row, so this branch is
+  // reachable even though `Gated` already refused a refused gate. It is kept because the
+  // hook is the enforcement point: a caller that skipped the page would still get a
+  // sentence rather than a grid.
+  if (progress.status === "refused") return <Refused reason={progress.reason} rule={progress.rule} />;
 
   return (
     <StabilityCard
@@ -109,6 +153,25 @@ function Grid({
       widthPct={params.widthPct}
       minWindows={APP_CONFIG.stability.minWindowsPerCell}
     />
+  );
+}
+
+/** The progress line, which is what makes a one-second wait legible. */
+function Running({ done, total }: { readonly done: number; readonly total: number }) {
+  return (
+    <p className="state" role="status">
+      Measuring {String(done)} of {String(total)} widths against every period the snapshot
+      supports…
+    </p>
+  );
+}
+
+/** A refusal that reached the grid, said in the same words the page uses. */
+function Refused({ reason, rule }: { readonly reason: string; readonly rule: string }) {
+  return (
+    <p className="state state--error" role="alert">
+      This pool is not authorized to be simulated: {reason} (rule {rule}).
+    </p>
   );
 }
 
@@ -133,7 +196,7 @@ function Blocked({ message }: { readonly message: string }) {
         {message}
       </p>
       <p className="state">
-        <a href="#/pools">Pick a pool</a> and size the position again.
+        <a href="#/discover">Pick a pool</a> and size the position again.
       </p>
     </Shell>
   );

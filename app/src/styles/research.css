@@ -1,0 +1,238 @@
+/**
+ * Pool Risk Passport styles
+ */
+
+.passport-page {
+  /* Page layout */
+}
+
+.passport-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.passport-section {
+  padding: 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+}
+
+.passport-section__title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+  color: var(--color-text-primary);
+}
+
+.passport-section__hint {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  margin-top: 1rem;
+  font-style: italic;
+}
+
+/* Fields layout */
+.passport-fields {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 1rem 2rem;
+  margin-bottom: 1rem;
+}
+
+.passport-fields__term {
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.passport-fields__value {
+  color: var(--color-text-primary);
+}
+
+.passport-fields__value--code {
+  font-family: monospace;
+  font-size: 0.875rem;
+  word-break: break-all;
+}
+
+.passport-freshness {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.passport-freshness p {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  margin: 0.25rem 0;
+}
+
+.passport-completeness {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.passport-completeness p {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  margin: 0.25rem 0;
+}
+
+.passport-error {
+  color: var(--color-error);
+  font-size: 0.875rem;
+  margin-top: 0.5rem;
+}
+
+/* Risk observations */
+.passport-observations {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.passport-observation {
+  padding: 1rem;
+  background: var(--color-surface-secondary);
+  border-radius: 0.25rem;
+  border-left: 3px solid var(--color-accent);
+}
+
+.passport-observation__title {
+  font-weight: 600;
+  font-size: 1rem;
+  margin-bottom: 0.5rem;
+  color: var(--color-text-primary);
+}
+
+.passport-observation__content {
+  font-size: 0.95rem;
+  color: var(--color-text-primary);
+  line-height: 1.5;
+}
+
+/* Limitations */
+.passport-limitations {
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+}
+
+.passport-limitation {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.95rem;
+  color: var(--color-text-primary);
+}
+
+.passport-limitation::before {
+  content: "⚠ ";
+  color: var(--color-warning);
+  margin-right: 0.5rem;
+}
+
+.passport-limitation:last-child {
+  border-bottom: none;
+}
+
+/* Next steps */
+.passport-next-steps {
+  margin-top: 2rem;
+  padding: 1.5rem;
+  background: var(--color-surface-secondary);
+  border-radius: 0.5rem;
+}
+
+.passport-next-steps__title {
+  font-weight: 600;
+  font-size: 1.1rem;
+  margin-bottom: 1rem;
+  color: var(--color-text-primary);
+}
+
+.passport-next-steps__list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.passport-next-steps__list li {
+  padding: 0.5rem 0;
+  font-size: 0.95rem;
+  color: var(--color-text-primary);
+}
+
+.passport-next-steps__list strong {
+  font-weight: 600;
+}
+
+/* Footer */
+.passport-footer {
+  margin-top: 2rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.passport-footer a {
+  color: var(--color-link);
+  text-decoration: none;
+}
+
+.passport-footer a:hover {
+  text-decoration: underline;
+}
+
+/* Research page pool selector */
+.research-passport-access {
+  margin-bottom: 3rem;
+  padding: 1.5rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+}
+
+.research-passport-access h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.research-passport-access p {
+  color: var(--color-text-secondary);
+  margin-bottom: 1rem;
+}
+
+.research-passport-selector {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.research-passport-selector label {
+  font-weight: 500;
+}
+
+.research-passport-selector select {
+  padding: 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.25rem;
+  background: white;
+  font-size: 0.95rem;
+}
+
+.research-passport-selector .ui-button {
+  flex-shrink: 0;
+}
+
+.research-modules {
+  margin-top: 2rem;
+}
+
+.research-modules h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+}

@@ -20,6 +20,13 @@
  * pool is not among the stable rows and the headline reports `this-pool-not-stable`
  * instead of a share. The panel does not manufacture a row to fill the gap.
  *
+ * ## Why the lines are always shown and the table is not
+ *
+ * `detail` decides one thing only: whether the evidence table renders. The heading, the
+ * lede, every finding line and the disclosure are the panel's *claim*, and a claim is
+ * not "advanced" - a reader who never opens the table still has to be able to read what
+ * was concluded and what it excluded.
+ *
  * ## Why the line classes are local
  *
  * `.exit-panel__line` rather than `.assumption`, for the same reason the other panels
@@ -28,13 +35,21 @@
  * count uninterpretable.
  */
 import type { ExitPanel } from "./exit-lines.js";
+import type { PanelDetail } from "../../components/panel-detail.js";
 
 const LINE_CLASS: Readonly<Record<string, string>> = {
   finding: "exit-panel__line",
   unavailable: "exit-panel__line exit-panel__line--missing",
 };
 
-export function ExitPanelView({ panel }: { readonly panel: ExitPanel }) {
+export function ExitPanelView({
+  panel,
+  detail = "evidence",
+}: {
+  readonly panel: ExitPanel;
+  /** `verdict` renders the claim and its disclosure without the venue table. */
+  readonly detail?: PanelDetail;
+}) {
   return (
     <section className="exit-panel" aria-labelledby="exit-panel-heading">
       <h2 className="exit-panel__heading" id="exit-panel-heading">
@@ -50,7 +65,7 @@ export function ExitPanelView({ panel }: { readonly panel: ExitPanel }) {
         ))}
       </div>
 
-      {panel.rows.length > 0 ? <ExitTable panel={panel} /> : null}
+      {panel.rows.length > 0 && detail === "evidence" ? <ExitTable panel={panel} /> : null}
 
       <p className="exit-panel__disclosure">{panel.disclosure}</p>
     </section>
@@ -66,16 +81,16 @@ export function ExitPanelView({ panel }: { readonly panel: ExitPanel }) {
  */
 function ExitTable({ panel }: { readonly panel: ExitPanel }) {
   return (
-    <table className="exit-panel__table">
+    <table className="ui-table exit-panel__table">
       <caption className="exit-panel__caption">{panel.rowsCaption}</caption>
       <thead>
         <tr>
           <th scope="col">Pool</th>
           <th scope="col">Venue</th>
-          <th scope="col" className="exit-panel__num">
+          <th scope="col" className="ui-table__num">
             Reserve
           </th>
-          <th scope="col" className="exit-panel__num">
+          <th scope="col" className="ui-table__num">
             Share of stable exit
           </th>
         </tr>
@@ -91,8 +106,8 @@ function ExitTable({ panel }: { readonly panel: ExitPanel }) {
               {row.isThisPool ? <span className="exit-panel__tag">this pool</span> : null}
             </th>
             <td>{row.dex}</td>
-            <td className="exit-panel__num">{row.reserve}</td>
-            <td className="exit-panel__num">{row.share}</td>
+            <td className="ui-table__num">{row.reserve}</td>
+            <td className="ui-table__num">{row.share}</td>
           </tr>
         ))}
       </tbody>

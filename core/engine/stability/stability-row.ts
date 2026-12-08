@@ -23,12 +23,24 @@
  * share over a sample nobody would accept.
  */
 import { simulate } from "../simulate.js";
+import { requireRun } from "../gate/require-run.js";
 import { enumerateWindowStarts } from "./window-starts.js";
 import type { Candle } from "../../types/candle.js";
+import type { RunGate } from "../../types/authorization.js";
 import type { SimulateInput } from "../../types/simulate-io.js";
 import type { StabilityCell, StabilityRow } from "../../types/stability.js";
 
 export type RowInput = {
+  /**
+   * The gate this row may be measured behind.
+   *
+   * Required here, not only on `StabilityRequest`, because this function is exported and
+   * is the *only* caller of `simulate` in the Stability path. A gate checked one level
+   * up would leave a caller that reached `computeRow` directly with an unguarded engine —
+   * which is the shape of bypass §7.7 forbids. `stabilityRowAt` therefore passes its
+   * request's gate down rather than checking and then discarding it.
+   */
+  readonly gate: RunGate;
   readonly base: SimulateInput;
   readonly candles: readonly Candle[];
   readonly widthPct: number;
@@ -37,6 +49,10 @@ export type RowInput = {
 };
 
 export function computeRow(input: RowInput): StabilityRow {
+  // Before the first window, and before any arithmetic: a refused gate means there is no
+  // authorized position whose survival could be measured.
+  requireRun(input.gate);
+
   const cells = input.windowDays.map((windowDays) => cellAt(input, windowDays));
   const shares = cells
     .map((cell) => cell.survival)

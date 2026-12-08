@@ -32,13 +32,25 @@
  * saying so is the finding.
  */
 import { computeRow } from "./stability-row.js";
+import { requireRun } from "../gate/require-run.js";
 import type { Candle } from "../../types/candle.js";
 import type { AmbangConfig } from "../../types/config.js";
 import type { SimParams } from "../../types/sim-params.js";
 import type { SimulateInput } from "../../types/simulate-io.js";
+import type { RunGate } from "../../types/authorization.js";
 import type { StabilityGrid, StabilityRow } from "../../types/stability.js";
 
 export type StabilityRequest = {
+  /**
+   * The gate this grid may be built behind.
+   *
+   * Required, and required to be a `RunGate` rather than an `Authorization`, so a
+   * caller has to answer the classification question to build a request at all. A
+   * refused gate is a request the grid refuses: `stabilityRowAt` calls `requireRun`
+   * before the first simulation, so no row can be computed from a pool nobody
+   * classified.
+   */
+  readonly gate: RunGate;
   readonly base: SimulateInput;
   readonly candles: readonly Candle[];
   readonly params: SimParams;
@@ -47,7 +59,13 @@ export type StabilityRequest = {
 
 /** One width across every period. Exported so the screen can compute row by row. */
 export function stabilityRowAt(request: StabilityRequest, widthPct: number): StabilityRow {
+  // Before the row, not inside it. `computeRow` runs one simulation per window start,
+  // so a gate checked inside the loop would be checked thousands of times and a gate
+  // checked after the loop would be checked after the numbers existed.
+  requireRun(request.gate);
+
   return computeRow({
+    gate: request.gate,
     base: request.base,
     candles: request.candles,
     widthPct,

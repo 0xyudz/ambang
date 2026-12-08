@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { FEE_CHECKS } from "../../../../app/src/pages/judge-lab/check-fee.js";
 import { simulate } from "../../../../core/engine/simulate.js";
 import { computeFeeSeries } from "../../../../core/engine/fees/daily-fee.js";
-import { CONFIG, CONTEXT, EMPTY_CONTEXT, TARGETS } from "./fixture.js";
+import { CONFIG, CONTEXT, EMPTY_CONTEXT, TARGETS, grantingContext } from "./fixture.js";
 
 /**
  * Checks 3 and 4: the fee total and the cost flip.
@@ -32,7 +32,17 @@ const [checkFeeZero, checkCostFlip] = FEE_CHECKS;
 
 const FIXED_NOW = "1970-01-01T00:00:00.000Z";
 
-async function run(check: (typeof FEE_CHECKS)[number], context = CONTEXT) {
+/**
+ * The checks that reach the engine need a granted gate.
+ *
+ * `checkCostFlip` runs `simulate` twice per width and calls `requireRun` on each
+ * target's gate, so it needs a granted one to reach the engine at all. The default here
+ * is therefore `grantingContext()`, and the cases that assert the refusal pass `CONTEXT`
+ * explicitly. That ordering matters: a default of `CONTEXT` would make every numeric
+ * assertion fail for a reason unrelated to the number, and a reader would not be able to
+ * tell which behaviour a red row was proving.
+ */
+async function run(check: (typeof FEE_CHECKS)[number], context = grantingContext()) {
   return check.run(context);
 }
 
@@ -205,7 +215,7 @@ describe("check 4, costs flip the sign of net", () => {
     // Shrink the window so the known flip is outside it. A real search then finds
     // nothing and says so; a lookup would return width 2 regardless.
     const narrow = { ...CONFIG, curve: { ...CONFIG.curve, minWidthPct: 20, maxWidthPct: 21 } };
-    const outcome = await run(checkCostFlip!, { ...CONTEXT, config: narrow });
+    const outcome = await run(checkCostFlip!, { ...grantingContext(), config: narrow });
 
     expect(outcome.passed).toBe(false);
     expect(outcome.actual).toBe("no such case");
@@ -213,7 +223,7 @@ describe("check 4, costs flip the sign of net", () => {
 
   it("says why a pass would be a lie when it finds no case", async () => {
     const narrow = { ...CONFIG, curve: { ...CONFIG.curve, minWidthPct: 20, maxWidthPct: 21 } };
-    const outcome = await run(checkCostFlip!, { ...CONTEXT, config: narrow });
+    const outcome = await run(checkCostFlip!, { ...grantingContext(), config: narrow });
 
     expect(outcome.detail).toContain("nothing to demonstrate");
     expect(outcome.detail).toContain("a claim nobody measured");
@@ -221,7 +231,7 @@ describe("check 4, costs flip the sign of net", () => {
 
   it("states what would have made it pass, even when it found nothing", async () => {
     const narrow = { ...CONFIG, curve: { ...CONFIG.curve, minWidthPct: 20, maxWidthPct: 21 } };
-    const outcome = await run(checkCostFlip!, { ...CONTEXT, config: narrow });
+    const outcome = await run(checkCostFlip!, { ...grantingContext(), config: narrow });
 
     expect(outcome.expected).toBe("a width where costs change the sign of net");
   });
@@ -235,13 +245,57 @@ describe("check 4, costs flip the sign of net", () => {
   });
 });
 
+describe("check 4 refuses to simulate without a classification", () => {
+  it("reports cannot run, naming the rule that stopped it", async () => {
+    const outcome = await run(checkCostFlip!, CONTEXT);
+
+    expect(outcome.passed).toBe(false);
+    expect(outcome.actual).toBe("—");
+    expect(outcome.detail).toContain("R01");
+    expect(outcome.detail).toContain("Cannot run the engine");
+  });
+
+  it("does not report `no such case`, which would be a claim about data nobody read", async () => {
+    // The distinction the row has to make: "no width flips" is a finding about the
+    // series, and it must not be printed when the series was never simulated.
+    const outcome = await run(checkCostFlip!, CONTEXT);
+
+    expect(outcome.actual).not.toBe("no such case");
+  });
+
+  it("reports the refusal rather than throwing, so the other five rows still run", async () => {
+    // `requireRun` throws. The row must catch that at the boundary, or one refused pool
+    // would take the whole lab down and the reader would see nothing.
+    const outcome = await run(checkCostFlip!, CONTEXT);
+
+    expect(outcome).toBeDefined();
+    expect(typeof outcome.detail).toBe("string");
+  });
+
+  it("skips a refused pool and still finds a flip on a classified one", async () => {
+    // A lab with two pools where only one is classified must not hide the flip. The
+    // refused target is skipped; the granted one is searched.
+    const [granted] = grantingContext().targets;
+    const [refusedTarget] = CONTEXT.targets;
+    const outcome = await run(checkCostFlip!, {
+      ...CONTEXT,
+      targets: [refusedTarget!, granted!],
+    });
+
+    expect(outcome.passed).toBe(true);
+    expect(outcome.actual).toBe("+$8.96 → -$15.51");
+  });
+});
+
 describe("the wording", () => {
   it("is English throughout, with no Indonesian surface text", async () => {
     const text: string[] = [];
 
     for (const check of FEE_CHECKS) {
-      const outcome = await check.run(CONTEXT);
-      text.push(check.name, check.why, outcome.actual, outcome.expected, outcome.detail);
+      for (const context of [CONTEXT, grantingContext()]) {
+        const outcome = await check.run(context);
+        text.push(check.name, check.why, outcome.actual, outcome.expected, outcome.detail);
+      }
     }
 
     const joined = text.join(" ").toLowerCase();

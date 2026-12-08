@@ -1,10 +1,12 @@
-import { readFileSync } from "node:fs";
+﻿import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 
 import { enumerateEntryDates } from "../../../../core/engine/rolling/entry-dates.js";
 import { computeOutcomes } from "../../../../core/engine/rolling/outcomes.js";
 import { summarizeOutcomes } from "../../../../core/engine/rolling/percentiles.js";
+import { RunRefused } from "../../../../core/engine/gate/require-run.js";
 import { simulate } from "../../../../core/engine/simulate.js";
+import { authorizedGate, refusedGate } from "../../../unit/registry/gate.js";
 import type { AmbangConfig } from "../../../../core/types/config.js";
 import type { Candle } from "../../../../core/types/candle.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
@@ -17,6 +19,12 @@ import type { SimulateInput } from "../../../../core/types/simulate-io.js";
  * A separate block uses a synthetic series on purpose: a zero-price candle is the
  * only way to make one entry fail while the others succeed, and the whole point of
  * the failure accounting is that one bad window must not abort the run.
+ *
+ * ## Why every run here is gated
+ *
+ * `computeOutcomes` takes a `RunGate` and calls `requireRun` before it resolves a single
+ * start index (Phase 3.12 §7.7). A suite that passed a gate only where convenient would
+ * not notice if that check were deleted, so the refused path has its own block below.
  */
 
 const CONFIG = JSON.parse(
@@ -58,7 +66,23 @@ const BASE: SimulateInput = {
 
 const HORIZON = CONFIG.rolling.horizonDays;
 const ENTRY_DATES = enumerateEntryDates(CANDLES, HORIZON, CONFIG.rolling.minEntryDates);
-const RESULT = computeOutcomes(BASE, ENTRY_DATES, HORIZON);
+
+/**
+ * The gate every run in this file is behind.
+ *
+ * `computeOutcomes` takes a `RunGate` and calls `requireRun` before it resolves a single
+ * start index, so the engine cannot be reached without one. The gate here is computed by
+ * `authorizedGate()`, which runs the real `gateRun` over the synthetic registry in
+ * `tests/unit/registry/fixture.ts` — the same function production calls, over evidence a
+ * test supplied. It is not a hand-written authorization: `classify` produced it, and
+ * `authorizeRun` checked the requested model against the family it found.
+ *
+ * The refusal path is asserted separately below, because a suite that only ever passes a
+ * granted gate would not notice if the check were deleted.
+ */
+const GATE = authorizedGate({ params: PARAMS });
+
+const RESULT = computeOutcomes(BASE, ENTRY_DATES, HORIZON, GATE);
 
 describe("the measured distribution on the committed snapshot", () => {
   it("has 187 possible 30-day entry dates in 216 candles", () => {
@@ -168,7 +192,7 @@ describe("failing entries do not abort the run", () => {
 
   const candles = seriesWithBadCandle();
   const dates = enumerateEntryDates(candles, 10, 1);
-  const result = computeOutcomes({ ...BASE, candles }, dates, 10);
+  const result = computeOutcomes({ ...BASE, candles }, dates, 10, GATE);
 
   it("collects every entry whose window contains the bad candle", () => {
     // A zero close poisons the whole window it sits in, not only the window that
@@ -209,24 +233,60 @@ describe("a caller mistake throws instead of becoming a failure", () => {
   it("rejects an entry date that is not in the snapshot", () => {
     // This should never happen when the dates come from `enumerateEntryDates`.
     // Counting it as a failure would hide a bug behind a plausible number.
-    expect(() => computeOutcomes(BASE, [123], HORIZON)).toThrow(/has no 30-day window/);
+    expect(() => computeOutcomes(BASE, [123], HORIZON, GATE)).toThrow(/has no 30-day window/);
   });
 
   it("rejects an entry with too little data after it", () => {
     // The last candle has no 30-day window.
     const lastTs = CANDLES.at(-1)![0];
 
-    expect(() => computeOutcomes(BASE, [lastTs], HORIZON)).toThrow(RangeError);
+    expect(() => computeOutcomes(BASE, [lastTs], HORIZON, GATE)).toThrow(RangeError);
   });
 
   it("rejects a non-positive horizon", () => {
-    expect(() => computeOutcomes(BASE, ENTRY_DATES.slice(0, 3), 0)).toThrow(/horizonDays/);
+    expect(() => computeOutcomes(BASE, ENTRY_DATES.slice(0, 3), 0, GATE)).toThrow(/horizonDays/);
   });
 
   it("does not mutate the candle series", () => {
     const before = CANDLES.length;
-    computeOutcomes(BASE, ENTRY_DATES.slice(0, 3), HORIZON);
+    computeOutcomes(BASE, ENTRY_DATES.slice(0, 3), HORIZON, GATE);
 
     expect(CANDLES).toHaveLength(before);
   });
 });
+
+describe("the engine is unreachable behind a refused gate", () => {
+  it("throws before resolving a single entry date", () => {
+    // `gateRefusal` would be the polite form, but this is `core/`: a surface that
+    // received a refused gate and called the engine anyway is a programming error, and
+    // the throw names the rule so a caller that catches it can still say which check
+    // failed.
+    expect(() => computeOutcomes(BASE, ENTRY_DATES, HORIZON, refusedGate())).toThrow(RunRefused);
+  });
+
+  it("names the rule that refused, not a generic message", () => {
+    const refusal = catchRefusal(() => computeOutcomes(BASE, ENTRY_DATES, HORIZON, refusedGate()));
+
+    expect(refusal.rule).toBe("R01");
+    expect(refusal.message).toContain("registry-malformed");
+  });
+
+  it("refuses before the horizon check, so a refused run never reads the series", () => {
+    // A zero horizon is a caller mistake and throws too. If the gate ran second, this
+    // would throw the horizon error and the gate would look satisfied.
+    const refusal = catchRefusal(() => computeOutcomes(BASE, ENTRY_DATES, 0, refusedGate()));
+
+    expect(refusal).toBeInstanceOf(RunRefused);
+  });
+});
+
+/** The error a call throws, so a test can assert on its fields. */
+function catchRefusal(call: () => unknown): Error & { readonly rule?: string } {
+  try {
+    call();
+  } catch (error) {
+    return error instanceof Error ? error : new Error(String(error));
+  }
+
+  throw new Error("expected the call to throw");
+}

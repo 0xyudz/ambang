@@ -37,6 +37,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { readChainMemo } from "./lib/memo-reader.mjs";
+import { readLegacyPins } from "./lib/legacy-pins.mjs";
 import { compareChain, compareReceipt, renderChain, renderReport } from "./lib/verify-report.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -56,21 +57,24 @@ main().catch((error) => {
 
 async function main() {
   const args = parseArguments(process.argv.slice(2));
-  const receipt = readReceipt(args.input);
   const engine = await loadEngine();
+  const receipt = readReceipt(args.input);
+  const shape = assertReceiptShape(engine, receipt);
   const config = JSON.parse(readFileSync(CONFIG_PATH, "utf8"));
 
   const snapshot = readSnapshotFile(receipt);
   const actualSnapshotHash = hashSnapshot(engine, snapshot);
   const snapshotOk = snapshot.canonicalHash === actualSnapshotHash;
-  const computedHash = recompute(engine, receipt, snapshot, config, actualSnapshotHash);
+  const rebuilt = recompute(engine, receipt, snapshot, config, actualSnapshotHash);
+  const pin = decidePin(engine, receipt);
 
   const findings = compareReceipt({
     receipt,
     config,
     actualSnapshotHash,
     snapshotOk,
-    computedHash,
+    rebuilt,
+    pin,
   });
 
   const online = args.signature !== null;
@@ -78,9 +82,11 @@ async function main() {
     receipt,
     config,
     actualSnapshotHash,
-    computedHash,
+    rebuilt,
+    shape: shape.kind,
     findings,
     online,
+    pin,
   })) {
     console.log(line);
   }
@@ -152,12 +158,41 @@ function readReceipt(argument) {
     );
   }
 
-  const problems = describeReceiptProblems(parsed);
-  if (problems.length > 0) {
-    throw new Error(`malformed receipt: ${problems.join("; ")}.`);
-  }
-
   return parsed;
+}
+
+/**
+ * The shape verdict, from the engine bundle rather than from a local copy.
+ *
+ * Phase 3.12 §3.3: `describeReceiptProblems` used to live in this file and check
+ * eight fixed fields, which meant this verifier and `verifyResult` each decided what
+ * a valid receipt was. The reader is now `readReceiptShape`, shared through
+ * `dist/engine.mjs`, so the two cannot disagree.
+ *
+ * It runs after the engine loads, because that is where the reader comes from. A
+ * malformed receipt is still a code-2 exit: the input is unusable, not mismatched.
+ */
+function assertReceiptShape(engine, receipt) {
+  const shape = engine.readReceiptShape(receipt);
+  if (shape.kind !== "malformed") return shape;
+
+  throw new Error(`malformed receipt: ${shape.problems.join("; ")}.`);
+}
+
+/**
+ * P3: is this legacy receipt one that was pinned before v2 existed?
+ *
+ * The rule itself is `decideLegacyPin`, which comes from the engine bundle so this
+ * verifier and `application/verify-result.ts` cannot answer the question differently.
+ * This function's only job is to supply the two inputs the rule needs: the receipt and
+ * the committed pin file.
+ */
+function decidePin(engine, receipt) {
+  return engine.decideLegacyPin({
+    receipt,
+    pinFile: readLegacyPins(DATA_DIR),
+    hasher: engine.sha256,
+  });
 }
 
 async function loadEngine() {
@@ -213,24 +248,18 @@ function hashSnapshot(engine, snapshot) {
 function recompute(engine, receipt, snapshot, config, actualSnapshotHash) {
   const output = engine.simulate({
     pool: snapshot.pool,
-    candles: snapshot.series.day,
     params: receipt.params,
+    candles: snapshot.series.day,
     config,
     now: receipt.createdAt,
     resultId: receipt.resultId,
   });
 
-  return engine.buildReceipt({
-    resultId: receipt.resultId,
-    engineVersion: receipt.engineVersion,
-    snapshotHash: actualSnapshotHash,
-    pool: receipt.pool,
-    date: receipt.date,
-    params: receipt.params,
+  return engine.recomputeReceipt({
+    receipt: { ...receipt, snapshotHash: actualSnapshotHash },
     result: output,
-    createdAt: receipt.createdAt,
     hasher: engine.sha256,
-  }).resultHash;
+  });
 }
 
 /**
@@ -261,28 +290,4 @@ async function checkChain(args, receipt, engine, config) {
   const undecided = chain.kind === "unreachable" || chain.kind === "no-transaction";
 
   return { chain, findings: compareChain({ receipt, chain }), undecided };
-}
-
-/** Shape checks, as data, so a missing field is reported by name. */
-function describeReceiptProblems(parsed) {
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-    return ["the receipt is not a JSON object"];
-  }
-
-  const checks = [
-    ["resultId must be a string", typeof parsed.resultId === "string"],
-    ["engineVersion must be a string", typeof parsed.engineVersion === "string"],
-    ["snapshotHash must be a string", typeof parsed.snapshotHash === "string"],
-    ["pool must be a string", typeof parsed.pool === "string"],
-    ["date must be YYYY-MM-DD", /^\d{4}-\d{2}-\d{2}$/.test(parsed.date)],
-    ["params must be an object", isRecord(parsed.params)],
-    ["resultHash must be a string", typeof parsed.resultHash === "string"],
-    ["createdAt must be a string", typeof parsed.createdAt === "string"],
-  ];
-
-  return checks.filter(([, holds]) => !holds).map(([name]) => name);
-}
-
-function isRecord(value) {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

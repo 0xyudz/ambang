@@ -19,6 +19,7 @@
  */
 import type { Hasher } from "../../../../core/hash/digest.js";
 import type { AmbangConfig } from "../../../../core/types/config.js";
+import type { RunGate } from "../../../../core/types/authorization.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
 import type { Snapshot } from "../../../../core/types/snapshot.js";
 
@@ -26,13 +27,43 @@ import type { Snapshot } from "../../../../core/types/snapshot.js";
 export type JudgeTarget = {
   readonly snapshot: Snapshot;
   readonly params: SimParams;
+  /**
+   * The decision this target may be simulated at all.
+   *
+   * Carried **per target**, not once per lab run, because each target is a different
+   * pool: three committed snapshots are three registries lookups and three answers.
+   * A single gate on the context would authorize the first pool and then be read by
+   * the other two, which is exactly the side door §7.7 exists to close.
+   *
+   * The type is `RunGate`, so the decision is a value a caller can read and report —
+   * never a boolean, and never an authorization the caller supplied.
+   */
+  readonly gate: RunGate;
 };
 
-/** Everything the six checks are allowed to read. */
+/**
+ * Everything the six checks are allowed to read.
+ *
+ * ## Why the decision lives on the target rather than here
+ *
+ * The receipt row issues a receipt, and the fee rows run the engine twice per width.
+ * All three are issuance-adjacent: they produce numbers a reader could mistake for an
+ * authorised result. Until Stage C they asked an injected port, which meant a test
+ * could hand them a grant and a page could hand them a refusal — and the difference was
+ * invisible from inside a check.
+ *
+ * Stage C replaces the port with a decision the page computes from committed evidence
+ * through `gateRun`. That decision is per pool, so it belongs on `JudgeTarget`: a check
+ * that walks `context.targets` reads each pool's own answer, and `requireRun` is called
+ * immediately before the engine. A refused gate cannot reach `simulate`, and a green row
+ * cannot be produced from an unclassified pool.
+ */
 export type JudgeContext = {
   readonly targets: readonly JudgeTarget[];
   readonly config: AmbangConfig;
   readonly hasher: Hasher;
+  /** The injected trusted clock, so no check reads `Date.now` itself. */
+  readonly now: () => string;
 };
 
 export type CheckOutcome = {
@@ -76,4 +107,18 @@ export function cannotRun(reason: string): CheckOutcome {
 export function describePool(target: JudgeTarget): string {
   const { name, dex } = target.snapshot.pool;
   return dex === null ? name : `${name} (${dex})`;
+}
+
+/**
+ * A refused gate, as one sentence naming the pool, the reason and the rule.
+ *
+ * Shared by the rows that need the engine so one refusal is not described two ways. The
+ * reason comes first because it is what a reader can act on; the rule id is what makes
+ * it traceable to Phase 3.12's table.
+ */
+export function refusedSentence(
+  target: JudgeTarget,
+  refusal: { readonly rule: string; readonly reason: string },
+): string {
+  return `Cannot run the engine for ${describePool(target)}: ${refusal.reason} (rule ${refusal.rule}).`;
 }

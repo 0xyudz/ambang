@@ -685,9 +685,37 @@ supersessionHead(evidence, startId) -> { ok, headId, hops } | { ok: false, cycle
 ```
 
 and R11 calls it on every classification. Measured (`p312-2` §9): a two-record cycle, a self-cycle, and a
-three-record cycle behind a non-head start are all `unresolved`. The first two are caught by R10 before the
-walk; the third is caught **only** by R11, which is why the walk has to exist rather than be inferred from
-`supersededBy !== null`.
+three-record cycle behind a non-head start are all `unresolved`.
+
+**Correction (Stage B repair), because the paragraph above was self-contradictory as first written.** It
+originally said the first two cycles "are caught by R10 before the walk" and the third "is caught **only** by
+R11". Those two sentences cannot both be true against the reference implementation: `p312-2` emits R10 at
+line 211 and calls the walk at line 213, and its own §9 measurement records **all three** cycle shapes as
+`unresolved/R10`. The prose described an intent the code did not implement.
+
+The correction is one ordering change and no semantic change:
+
+```
+before:  R10 (supersededBy !== null) -> R11 (walk)     R11 unreachable for every cycle
+after:   R11 (walk)                  -> R10 (supersededBy !== null)
+```
+
+**Why the order is forced rather than chosen.** A supersession cycle exists only if *every* record in it
+points somewhere, so the starting record of any cycle has `supersededBy !== null`. An R10-first order
+therefore refuses every cycle as `superseded-evidence` and R11 can never run — the check this section
+requires would be dead code, which is the same defect Phase 3.11 M4 measured in Phase 3.10 one level up.
+
+**Why the numbering is unchanged.** A rule number is an identifier, not a position. `R03` already executes
+after `R12` because it needs a record `R08` produces, and the 41-rule table in §6.6 keeps its order because
+that order is what a reader cites. Nothing in the table moves; only the two statements in `checkRecordFields`
+swap.
+
+**What each refusal still means, unchanged:** a superseded record whose chain reaches a head is `R10`
+(`superseded-evidence` — use the newer record); a record in a self-, two- or three-record cycle, or whose
+chain names an absent record or a malformed link, is `R11` (`supersession-cycle` — the registry is corrupt).
+Both remain refusals and neither authorizes a run. This is a strictly better diagnostic than R10-first, since
+this section already says a `supersession-cycle` reader should treat the registry as corrupt, and a corrupt
+registry is not remedied by "use the newer record" when there is no newer record to use.
 
 **A renewal never edits an artifact in place.** The old artifact stays, so a receipt that referenced it remains
 checkable against the bytes it actually used.
@@ -869,6 +897,36 @@ freshness before the bytes are trusted.
 | **R39** | the evidence is within its hard expiry | `expired-evidence` |
 | **R40** | the last refresh did not fail | `evidence-refresh-failed` |
 | **R41** | an engine model exists for the mechanism family | `model-not-implemented` |
+
+**R41 has two branches, and only one of them is reachable through `classify`.** The reachable branch is the
+rule doing its job: `capability.modelAvailable === false` yields `verified-unsupported` with
+`{ rule: "R41", reason: "model-not-implemented" }` — an identified mechanism the engine cannot calculate.
+
+The second branch — `{ rule: "R41", reason: "capability-contradicts-engine" }`, emitted when a capability
+claims availability for a family outside `ENGINE_MODELS` — is **unreachable through `classify`**, and that is a
+theorem rather than an oversight:
+
+```
+R31 requires snapshotType in {clmm, cp}
+R32 requires snapshotType === family
+=>        family in {clmm, cp} = ENGINE_MODELS before R41 runs
+=>        !isEngineModel(family) is always false there
+```
+
+It is kept as a **defensive invariant** because `decideOutcome` is exported and takes a `ProgramContext`,
+which a caller can construct without running R31/R32 — a future engine, a repair script, a test. In that
+situation it must fail closed rather than mint an authorization for a family the engine has no model for. This
+is the same argument §7.2 makes for comparison 3 in `authorizeRun`: a second line that is never exercised is
+still a line that must be correct, and deleting it would leave the decision resting on rules in another file.
+`tests/unit/registry/rules-program.test.ts` proves both halves — the reachable half by exact `{rule, reason}`,
+and the invariant by sweeping all four families against all four snapshot types and asserting
+`capability-contradicts-engine` is never emitted.
+
+This does **not** weaken the `MECHANISM_FAMILIES` / `ENGINE_MODELS` distinction. They remain two separate
+unions: R25 whitelists the first (`clmm`, `cp`, `dlmm`), R41 and `Authorization.family` use the second
+(`clmm`, `cp`). A `dlmm` mechanism is recognizable — it passes R25 — and is refused by R31 or R32 because
+`PoolType` has no `dlmm` member, so it reaches `unresolved`, never `verified-supported` and never
+`verified-unsupported`. That is §6.2's H2c outcome, and U8 remains open (how a model joins `ENGINE_MODELS`).
 
 **One rule was missing from the reference implementation's first draft, again.** R07 — the unknown-key check —
 was added after the probe's own C3 and C4 attacks **passed**: the entry's `evidenceKind` was being silently
@@ -1530,6 +1588,8 @@ document is internally closed; it does not mean the design is implemented.
 | **S1** | Phase 3.11 states `VerifyDeps.engineVersion` is never consulted. | **Measured:** it is read at `application/verify-result.ts:109` and `:112`. The accurate claim is narrower — it is **not used as hash input**. Corrected in §1.4. |
 | **S2** | Phase 3.11 reports an app-file denominator of 201. | **Measured:** `app/src` holds **163 files**, 150 of them `.ts`/`.tsx`. The conclusion (no RPC in the browser) stands; the denominator was wrong. Corrected in §1.4. |
 | **S3** | Inserting `R37` (strict timestamps) shifted the age, expiry, refresh and model rules by one, and the first draft left them misaligned. The doc audit also treated a repeated *reason* as a shared *id*. | Renumbered to **41 rules** (`R37` timestamp, `R38` age, `R39` expiry, `R40` refresh, `R41` model), re-ran the probe to **111/111**, and changed the audit to check **`{rule, reason}` pairs** — a reason may repeat (`invalid-timestamp` on `R37` and `R39`) because the rule id is the discriminator. |
+| **S4** | §5.7 asserted that a three-record supersession cycle "is caught **only** by R11", while `p312-2` emits R10 at line 211 *before* calling the walk at line 213 and its own §9 measurement records all three cycle shapes as `unresolved/R10`. The prose and the reference code contradicted each other, and the code made R11 dead for every cycle. | **Stage B repair:** R11's walk now runs before R10 in `checkRecordFields`. This is forced rather than chosen — a cycle exists only if every record in it points somewhere, so the start record of any cycle has `supersededBy !== null`, and an R10-first order refuses every cycle before the walk can see it. Contract numbering is unchanged, because a rule number is an identifier and not a position (`R03` already runs after `R12`). No input becomes authorized: a valid supersession chain is still `R10`, a cycle is now `R11`, and both are refusals. §5.7 records the correction in place. |
+| **S5** | R41's `capability-contradicts-engine` branch was reported as a plain unreachable rule, without distinguishing it from R41's reachable half. | R41 **is** reachable through `classify` via `modelAvailable === false` → `verified-unsupported`. Only the contradiction *branch* is unreachable, and it is now documented in §6.6 as a defensive invariant with its proof (`R31 ∧ R32 ⇒ family ∈ ENGINE_MODELS`) and a sweep test that fails if a future edit widens R31 or relaxes R32. |
 
 ### 12.6 What the checks prove, and what they do not
 

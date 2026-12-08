@@ -5,42 +5,57 @@
  *
  * The brief asks for the browser to do the hashing, and it does — but with
  * `core/hash/sha256.ts`, not WebCrypto. `Hasher` is a synchronous `(input) => string`
- * because it is called inside pure functions (`buildReceipt`, `verifyResult`), and
- * `crypto.subtle.digest` is asynchronous. Widening the type to accept a promise
- * would make the engine, the receipt builder, the verifier and the whole test suite
- * async to satisfy one screen.
+ * because it is called inside pure functions (`buildIssuanceReceipt`,
+ * `recomputeReceipt`), and `crypto.subtle.digest` is asynchronous. Widening the type
+ * to accept a promise would make the engine, the receipt builder, the verifier and
+ * the whole test suite async to satisfy one screen.
  *
  * The pure-TS implementation is not a substitute for the real thing: it is the same
  * function `scripts/verify.mjs` bundles into `dist/engine.mjs`, so the hash on this
  * page is the hash a judge's terminal prints. `tests/unit/hash/sha256.test.ts` pins
  * it against the FIPS vectors and against `node:crypto` at the padding boundaries.
  *
- * ## Why check 6 goes through `verifyResult` rather than rebuilding the hash itself
+ * ## Why check 6 goes through `recomputeReceipt` rather than rebuilding the hash itself
  *
- * `verifyResult` is the use case `npm run verify` runs: it hashes the snapshot,
- * re-simulates from the receipt's params, rebuilds the receipt and compares. Calling
- * it means this row exercises the verification path rather than a second
- * implementation of it. If the row is green, the terminal command is green.
+ * Phase 3.11 measured that this page and `scripts/verify.mjs` each had their own copy
+ * of the rebuild, so "what payload does a receipt hash over" had two answers. The
+ * rebuild now lives in `application/replay-receipt.ts`, and this row calls it. If the
+ * row is green, the terminal command is green.
+ *
+ * ## Why this row refuses today, and why that is the honest state
+ *
+ * This page is the **second issuer** — Phase 3.10 missed that it mints a receipt, and
+ * Phase 3.12 §3.2 named it. Under the v2 contract an issued receipt requires an
+ * `Authorization`, and the only thing that can produce one is `classify()`.
+ *
+ * So the row reads `context.gate`, which the page computed from committed evidence
+ * through `gateRun`, and it calls `requireRun` **before** the engine. When the gate
+ * refuses, the row reports **cannot run**, with the rule and the reason, instead of a
+ * green tick over a receipt that claims a classification nobody made.
+ *
+ * The alternative — minting a receipt anyway — would put a number on screen whose
+ * accompanying claim is false. A red row that says why is worth more than a green one
+ * that lies.
+ *
+ * ## Why the gate is checked here as well as in the page
+ *
+ * The page passes the gate through rather than pre-judging it, so the two rows that
+ * need the engine report their own refusal and the four that do not still run. That
+ * makes this check the only thing standing between `JudgeContext` and
+ * `buildIssuanceReceipt`, which matters because `JudgeContext` is a value: a caller
+ * that builds one by hand — a test, a future screen — must not be able to mint a
+ * receipt by skipping the page. The check is cheap and it is the difference between a
+ * boundary and a convention.
  */
-import { buildReceipt } from "../../../../application/build-receipt.js";
-import { verifyResult } from "../../../../application/verify-result.js";
+import { buildIssuanceReceipt } from "../../../../application/build-receipt.js";
+import { recomputeReceipt } from "../../../../application/replay-receipt.js";
 import { simulate } from "../../../../core/engine/simulate.js";
+import { gateRefusal, requireRun } from "../../../../core/engine/gate/require-run.js";
 import { digestWith } from "../../../../core/hash/digest.js";
 import { snapshotHashPayload } from "../../../../core/hash/snapshot-payload.js";
 import { cannotRun, describePool } from "./check-types.js";
 import type { CheckOutcome, JudgeCheck, JudgeContext, JudgeTarget } from "./check-types.js";
-import type { Receipt } from "../../../../application/build-receipt.js";
-import type { VerifyResult } from "../../../../application/verify-result.js";
-
-/**
- * Fixed id and timestamp.
- *
- * `resultId` and `createdAt` are outside `resultHash`, so any value would do — but a
- * fixed pair makes two runs byte-identical, which is what lets a reader re-run the
- * page and compare the printed hash to the one in the screenshot.
- */
-const FIXED_ID = "judge-lab";
-const FIXED_NOW = "1970-01-01T00:00:00.000Z";
+import type { IssuedReceipt } from "../../../../application/build-receipt.js";
 
 /** A hash, shortened for a row that also has to fit a label. */
 function shortHash(hash: string): string {
@@ -74,95 +89,91 @@ function checkSnapshotHash(context: JudgeContext): CheckOutcome {
   };
 }
 
-/** The receipt a fixed run of one target produces. */
-function fixedReceipt(context: JudgeContext, target: JudgeTarget): Receipt {
-  const output = simulate({
+/**
+ * Check 6 — an issued receipt must reproduce its own hash.
+ *
+ * This row **issues** a receipt and then replays it, which is what it always did; what
+ * changed is that issuance now needs an authorization. When the gate refuses, the row
+ * says so by name rather than skipping.
+ */
+function checkRecompute(context: JudgeContext): CheckOutcome {
+  const target = context.targets[0];
+  if (target === undefined) return cannotRun("No committed snapshot is loaded.");
+
+  const refusal = gateRefusal(target.gate);
+  if (refusal !== null) return cannotRun(refusalSentence(target, refusal));
+
+  return verdict(context, target, context.now());
+}
+
+/** The refusal, as one sentence naming the pool, the reason and the rule. */
+function refusalSentence(
+  target: JudgeTarget,
+  refusal: { readonly rule: string; readonly reason: string },
+): string {
+  return (
+    `Cannot issue a receipt for ${describePool(target)}: ${refusal.reason} ` +
+    `(rule ${refusal.rule}). No receipt is minted without a classification.`
+  );
+}
+
+/**
+ * Issues the receipt, then replays it and compares the two hashes.
+ *
+ * The two halves use different functions on purpose: issuance hashes the payload it
+ * built, and replay re-derives the payload from the receipt's own fields. A receipt
+ * that came back with a field dropped would fail here, which is the C2 control.
+ *
+ * `requireRun` is called immediately before `simulate`, so the authorization the
+ * receipt carries is the one the gate proved rather than a value handed to this
+ * function. A refused gate throws here, which `checks.ts` turns into a red row.
+ */
+function verdict(context: JudgeContext, target: JudgeTarget, asOf: string): CheckOutcome {
+  const authorization = requireRun(target.gate);
+
+  const result = simulate({
     pool: target.snapshot.pool,
     candles: target.snapshot.series.day,
     params: target.params,
     config: context.config,
-    now: FIXED_NOW,
-    resultId: FIXED_ID,
+    now: asOf,
+    resultId: "judge-lab-recompute",
   });
 
-  return buildReceipt({
-    resultId: FIXED_ID,
+  const receipt = buildIssuanceReceipt({
+    resultId: "judge-lab-recompute",
     engineVersion: context.config.version,
     snapshotHash: target.snapshot.canonicalHash,
     pool: target.snapshot.pool.address,
     date: target.snapshot.fetchedAt.slice(0, 10),
     params: target.params,
-    result: output,
-    createdAt: FIXED_NOW,
+    result,
+    createdAt: asOf,
+    authorization,
     hasher: context.hasher,
   });
-}
 
-/**
- * Check 6 — re-running the verifier must reproduce the receipt's own hash.
- *
- * Async because `verifyResult` is, even though its body has no `await`: the use case
- * is async so a real adapter can read a snapshot from disk or over the network. The
- * runner times the whole call, so the elapsed column includes it.
- *
- * ## Why the row reports the dimension that failed, not only the result hash
- *
- * `verifyResult` checks two things: that the snapshot still hashes to its recorded
- * digest, and that recomputation reproduces the receipt's `resultHash`. The verdict
- * here is `verifyResult`'s own, because the row's claim is "this is the path
- * `npm run verify` runs" - and that command fails if either check does.
- *
- * But the row used to print the result-hash pair unconditionally, so a snapshot
- * mismatch produced a red row showing two *identical* hashes and nothing to explain
- * them. That is the worst kind of red: a reader cannot tell what went wrong. So when
- * the snapshot is the failing half, the pair names it instead.
- */
-async function checkRecompute(context: JudgeContext): Promise<CheckOutcome> {
-  const target = context.targets[0];
-  if (target === undefined) return cannotRun("No committed snapshot is loaded.");
-
-  const receipt = fixedReceipt(context, target);
-  const verified = await verifyResult(
-    {
-      readSnapshot: () => target.snapshot,
-      hasher: context.hasher,
-      engineVersion: context.config.version,
-      config: context.config,
-    },
-    receipt,
-  );
-
-  return verdict(verified, receipt, target);
-}
-
-/** The row, built from the verifier's own verdict and its notes. */
-function verdict(
-  verified: VerifyResult,
-  receipt: Receipt,
-  target: JudgeTarget,
-): CheckOutcome {
-  const agrees = verified.computedHash === receipt.resultHash;
-  const passed = verified.isMatch && agrees;
-
-  if (passed) {
-    return {
-      passed: true,
-      actual: shortHash(verified.computedHash),
-      expected: shortHash(receipt.resultHash),
-      detail:
-        `Re-running the engine and rebuilding the receipt on ${describePool(target)} ` +
-        `reproduced ${verified.computedHash} exactly.`,
-    };
+  const outcome = recomputeReceipt({ receipt, result, hasher: context.hasher });
+  if (outcome.kind === "malformed") {
+    return cannotRun(`The issued receipt could not be replayed: ${outcome.problems.join("; ")}.`);
   }
 
-  // Two different failures, two different rows. A result-hash mismatch shows the two
-  // hashes; a snapshot mismatch says so, because the two hashes are equal there and
-  // printing them would explain nothing.
+  return agreement(outcome.resultHash, receipt);
+}
+
+/** The row, once both hashes exist. */
+function agreement(computed: string, receipt: IssuedReceipt): CheckOutcome {
+  const agrees = computed === receipt.resultHash;
+
   return {
-    passed: false,
-    actual: agrees ? "snapshot hash mismatch" : shortHash(verified.computedHash),
-    expected: agrees ? "a snapshot matching its recorded hash" : shortHash(receipt.resultHash),
-    detail: `Recomputation disagreed: ${verified.notes.join(" ")}`,
+    passed: agrees,
+    actual: shortHash(computed),
+    expected: shortHash(receipt.resultHash),
+    detail: agrees
+      ? `Issuing and replaying a ${receipt.schema} receipt reproduced ${computed} exactly, ` +
+        `for mechanism ${receipt.authorization.mechanismId}.`
+      : `Replay of the issued receipt disagreed: recomputed ${computed}, ` +
+        `stored ${receipt.resultHash}.`,
   };
 }
 

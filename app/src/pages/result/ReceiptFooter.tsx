@@ -28,6 +28,20 @@
  * run has to be one that runs in the checkout they have;
  * `app/src/verify-command.ts` holds it so the footer, this line and the README
  * cannot drift apart.
+ *
+ * ## Why a legacy receipt is labelled here too (Phase 3.12 §8.1 P6)
+ *
+ * The page's own receipts are always v2 — it issues through `runSimulation`, which
+ * requires an authorization — so a legacy receipt can only arrive from outside, for
+ * example a file a reader downloaded before v2 existed and then re-opened. When one
+ * does, the footer must not present it as a current result. P6 is explicit: legacy
+ * verification output is labelled `legacy`, and the UI must not render a legacy
+ * receipt as a current result.
+ *
+ * The label states the one thing that is true of every legacy receipt and false of
+ * every v2 one: it carries no classification, because it was written before
+ * classification existed. It does not say the numbers are wrong — a pinned legacy
+ * receipt recomputes exactly — and it does not say they are authorized either.
  */
 import { useState } from "react";
 
@@ -36,6 +50,24 @@ import type { Receipt } from "../../../../application/build-receipt.js";
 
 /** `sha256:` plus four hex characters: enough to recognise a hash in a list. */
 const SHORT_HASH_CHARS = "sha256:".length + 4;
+
+/**
+ * Whether this receipt predates the v2 contract.
+ *
+ * Read from the value's own shape rather than from a flag: `schema` is the
+ * discriminator `readReceiptShape` uses, so a receipt is legacy here for the same
+ * reason the verifier calls it legacy. A receipt with `schema` but no `authorization`
+ * is malformed, not legacy, and this returns `false` for it — the verifier refuses it
+ * before any label would matter.
+ */
+export function isLegacyReceipt(receipt: Receipt): boolean {
+  return !Object.hasOwn(receipt, "schema");
+}
+
+/** The P6 label. One sentence, and only for a receipt that has no classification. */
+const LEGACY_LABEL =
+  "Legacy receipt: issued before the v2 contract. It records a computation, not a " +
+  "pool classification, so it carries no authorization.";
 
 /** The filename the download uses, and the name the command refers to. */
 export function receiptFileName(receipt: Receipt): string {
@@ -53,6 +85,23 @@ export function shortHash(hash: string): string {
   return `${hash.slice(0, SHORT_HASH_CHARS)}\u2026`;
 }
 
+/**
+ * The P6 note, or nothing for a v2 receipt.
+ *
+ * Extracted so `ReceiptFooter` stays inside the function-size limit, and because the
+ * condition is the whole of P6: a reader can see in one place exactly when the label
+ * appears.
+ */
+function LegacyNote({ receipt }: { readonly receipt: Receipt }) {
+  if (!isLegacyReceipt(receipt)) return null;
+
+  return (
+    <p className="receipt__note receipt__note--legacy" role="note">
+      {LEGACY_LABEL}
+    </p>
+  );
+}
+
 export function ReceiptFooter({ receipt }: { readonly receipt: Receipt }) {
   const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState<Copied>("none");
@@ -60,6 +109,8 @@ export function ReceiptFooter({ receipt }: { readonly receipt: Receipt }) {
 
   return (
     <footer className="receipt">
+      <LegacyNote receipt={receipt} />
+
       <div className="receipt__row">
         <span className="receipt__label">Receipt</span>
         <button

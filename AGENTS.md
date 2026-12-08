@@ -44,8 +44,9 @@ Do not read the whole brief folder at once.
 - Every `core/` file has a matching test in `tests/unit/`.
 - Run `npm run lint` after every file you create.
 - Before saying "done": run
-  `npm run lint; npm run typecheck; npm run test; npm run check:arch; npm run check:guards`
-  and paste the FULL output. Do not summarize it.
+  `npm run lint; npm run typecheck; npm run test; npm run check:arch; npm run check:guards; npm run check:pins`
+  and paste the FULL output. Do not summarize it. (`npm test` runs `check:pins` first, and
+  `check:guards` runs it too, so a pin edit fails three ways rather than none.)
 - Never edit `eslint.config.js`, `tsconfig.json`, or `scripts/check-*.mjs` to make your code
   pass. Those files are the fence, not the obstacle. If a limit blocks you, the correct
   response is to split the file, not to raise the limit.

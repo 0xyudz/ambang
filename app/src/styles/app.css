@@ -1,4 +1,30 @@
-/* Shell and pool-picker styles. Tokens live in `tokens.css`, card shapes in `card.css`. */
+/*
+ * The application shell: skip link, header, wordmark, the four-area nav, main, footer.
+ *
+ * ## Why the header is a vault door and not a toolbar
+ *
+ * The header is the frame the whole product sits in, so it gets the darkest surface in
+ * the ramp and a single moss hairline underneath. It carries three things and no more:
+ * the name, the sentence that says what the product is for, and the four places to go.
+ * Anything else added here competes with the page's own title for the reader's first look.
+ *
+ * ## Why the active nav item is a wash and not a filled button
+ *
+ * The nav is a location, not a call to action. A filled lime pill in the header would be
+ * the loudest thing on every screen and would compete with the one primary button a
+ * screen is allowed. So the active area gets a lime *text* colour and a 10% lime wash -
+ * unmistakable, and quieter than the content below it.
+ *
+ * ## Why the wordmark is the one piece of display type
+ *
+ * A product's name is allowed to be set larger and tighter than its interface text. The
+ * rest of the surface keeps dashboard proportions; this is the single exception, and it
+ * is 1.4rem rather than the 64px a marketing hero would use.
+ *
+ * Component primitives live in `system.css`; tokens in `tokens.css`.
+ */
+
+@import "./combobox.css";
 
 .app-shell {
   display: flex;
@@ -18,7 +44,7 @@
   top: -100px;
   z-index: 10;
   padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-button);
   background: var(--accent);
   color: var(--accent-ink);
   font-weight: 600;
@@ -29,6 +55,8 @@
   top: var(--space-4);
 }
 
+/* ---------- header ---------- */
+
 .site-header {
   border-bottom: 1px solid var(--border);
   background: var(--bg-deep);
@@ -37,7 +65,7 @@
 .site-header__inner {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-4);
+  gap: var(--space-4) var(--space-6);
   align-items: center;
   justify-content: space-between;
   width: min(var(--wrap), 100% - var(--space-6));
@@ -52,19 +80,27 @@
   min-width: 0;
 }
 
+/*
+ * The name, and the only lime text in the header. It is lime because it is the one
+ * element that is true on every screen; the nav's active item is lime for the same
+ * reason, one step quieter.
+ */
 .wordmark {
   color: var(--accent);
-  font-size: 1.5rem;
+  font-size: 1.4rem;
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.04em;
   text-decoration: none;
 }
 
 .tagline {
   margin: 0;
   color: var(--text-muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
+  white-space: nowrap;
 }
+
+/* ---------- the four-area nav ---------- */
 
 .main-nav {
   display: flex;
@@ -73,12 +109,16 @@
 }
 
 .main-nav__link {
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
   color: var(--text-muted);
-  font-size: 0.9rem;
+  font-size: var(--text-base);
+  font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
 }
 
 .main-nav__link:hover,
@@ -88,9 +128,9 @@
 }
 
 /*
- * The active screen. Marked with the accent wash and the accent text rather than a
- * filled button: the nav is a location, not a call to action, and a filled pill would
- * compete with the primary button on the configurator.
+ * The active area. Lime text on a lime wash, never a lime fill: the nav must not be the
+ * brightest control on the page. `aria-current` carries the same claim for a screen
+ * reader - colour is the second cue, not the only one.
  */
 .main-nav__link--active {
   background: var(--accent-wash);
@@ -98,10 +138,12 @@
   font-weight: 600;
 }
 
+/* ---------- main and footer ---------- */
+
 .site-main {
   width: min(var(--wrap), 100% - var(--space-6));
   margin: 0 auto;
-  padding: var(--space-6) 0 var(--space-7);
+  padding: var(--space-7) 0 var(--space-8);
   flex: 1;
 }
 
@@ -118,9 +160,9 @@
   justify-content: space-between;
   width: min(var(--wrap), 100% - var(--space-6));
   margin: 0 auto;
-  padding: var(--space-4) 0;
+  padding: var(--space-5) 0;
   color: var(--text-faint);
-  font-size: 0.82rem;
+  font-size: var(--text-xs);
 }
 
 .site-footer__group {
@@ -132,6 +174,12 @@
 
 .site-footer a {
   color: var(--text-muted);
+  text-decoration: none;
+}
+
+.site-footer a:hover,
+.site-footer a:focus-visible {
+  color: var(--accent);
 }
 
 .site-footer__verify {
@@ -140,7 +188,7 @@
 }
 
 .site-footer__verify code {
-  color: var(--text);
+  color: var(--text-muted);
 }
 
 .attribution {
@@ -153,152 +201,76 @@
   color: var(--accent);
 }
 
-.pool-picker__header h1 {
-  margin: 0 0 var(--space-2);
-  font-size: clamp(1.6rem, 4vw, 2.4rem);
-  letter-spacing: -0.03em;
-}
-
-.pool-picker__header p {
-  max-width: var(--measure);
-  margin: 0 0 var(--space-5);
-  color: var(--text-muted);
-}
-
-.pool-picker__search {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-bottom: var(--space-5);
-  color: var(--text-muted);
-  font-size: 0.9rem;
-}
-
-.pool-picker__search input {
-  width: 100%;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-}
-
-.pool-picker__search input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-.pool-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pool-row {
-  display: block;
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  color: inherit;
-  text-decoration: none;
-  transition: border-color 120ms ease, transform 120ms ease;
-}
-
-a.pool-row:hover,
-a.pool-row:focus-visible {
-  border-color: var(--accent);
-  transform: translateY(-1px);
-}
-
-.pool-row--disabled {
-  border-style: dashed;
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-
-.pool-row__head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  align-items: baseline;
-  justify-content: space-between;
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--border);
-}
-
-.pool-row__title {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: center;
-  font-size: 1.05rem;
-  font-weight: 650;
-}
-
-.pool-row__tvl {
-  color: var(--accent);
-  font-size: 1.1rem;
-  font-weight: 650;
-}
-
 /*
- * The figures. Five labelled values on one row, wrapping to two on a narrow screen.
- * `--space-6` between items rather than `--space-4`: these are separate measurements,
- * and a tighter gap would make two of them read as one pair.
+ * The generic inline state, kept because every screen has at least one: a file that has
+ * not loaded, a pool that is not in the catalogue, a sentence explaining an absence.
+ * The richer empty/loading components live in `system.css`.
  */
-.pool-row__figures {
-  padding-top: var(--space-3);
-}
-
-.pool-row__badge {
-  display: inline-block;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--warning);
-  border-radius: 999px;
-  color: var(--warning);
-  font-size: 0.72rem;
-  font-weight: 600;
-  vertical-align: middle;
-}
-
-.pool-row__meta {
-  margin: var(--space-2) 0 0;
-  color: var(--text-muted);
-  font-size: 0.9rem;
-}
-
 .state {
+  margin: 0;
   padding: var(--space-5);
   border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-button);
   color: var(--text-muted);
+  font-size: var(--text-sm);
 }
 
 .state p {
   margin: 0 0 var(--space-2);
 }
 
+.state p:last-child {
+  margin-bottom: 0;
+}
+
+.state code {
+  color: var(--text);
+}
+
 .state--error {
+  border-style: solid;
   border-color: var(--danger);
   color: var(--danger);
 }
 
-@media (max-width: 640px) {
-  .site-header,
-  .site-footer {
-    padding: var(--space-4);
+/* ---------- responsive ---------- */
+
+@media (max-width: 860px) {
+  .site-header__inner {
+    align-items: flex-start;
+  }
+
+  .tagline {
+    display: none;
   }
 
   .site-main {
-    padding: var(--space-5) 0;
+    padding: var(--space-5) 0 var(--space-7);
+  }
+}
+
+@media (max-width: 640px) {
+  .site-header__inner,
+  .site-footer__inner {
+    width: 100%;
+    padding: var(--space-3) var(--space-4);
   }
 
-  .pool-row {
-    padding: var(--space-4);
+  .site-main {
+    width: 100%;
+    padding: var(--space-4) var(--space-4) var(--space-6);
+  }
+
+  /* The four areas stay one row: they are the primary navigation, and a wrapping nav
+   * on a phone pushes the page title below the fold. */
+  .main-nav {
+    gap: 0;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .main-nav__link {
+    padding: var(--space-2) var(--space-2);
+    font-size: var(--text-sm);
   }
 }

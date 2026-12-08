@@ -5,6 +5,7 @@ import { ROLLING_DISCLAIMER, rollingFinding } from "../../../core/format/rolling
 import { parseConfig } from "../../../config/parse-config.js";
 import { computeOutcomes } from "../../../core/engine/rolling/outcomes.js";
 import { enumerateEntryDates } from "../../../core/engine/rolling/entry-dates.js";
+import { authorizedGate } from "../registry/gate.js";
 import type { EntryFailure, EntryOutcome } from "../../../core/engine/rolling/outcomes.js";
 import type { AmbangConfig } from "../../../core/types/config.js";
 
@@ -17,6 +18,15 @@ import type { AmbangConfig } from "../../../core/types/config.js";
  * than against a literal. The synthetic cases below cover the branches that data
  * does not happen to exercise — a total loss, a failed window — because those are
  * exactly the sentences nobody sees during development.
+ *
+ * ## Why the measured run is gated
+ *
+ * `computeOutcomes` calls `requireRun` before it resolves a single entry date, so the
+ * real run below cannot be reached without a gate. The gate comes from
+ * `authorizedGate()`, which computes it through the real `gateRun` over the synthetic
+ * registry in `tests/unit/registry/fixture.ts` — not a hand-written authorization, and
+ * not a claim about the committed pool. `data/registry/` remains absent and every
+ * committed pool is still `unresolved` in production.
  */
 
 const CONFIG: AmbangConfig = parseConfig(
@@ -62,6 +72,7 @@ describe("the measured distribution on the committed Raydium snapshot", () => {
     },
     entryDates,
     horizonDays,
+    authorizedGate({ params }),
   );
   const finding = rollingFinding({ outcomes, failures });
 

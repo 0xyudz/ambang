@@ -8,11 +8,11 @@ import {
   rangeAssumption,
   timeInRangeAssumption,
 } from "../../../core/format/summary-lines.js";
-import { runSimulation } from "../../../application/run-simulation.js";
 import { readSnapshot } from "../../../adapters/storage/snapshot-reader.js";
-import { sha256 } from "../../../adapters/storage/sha256.js";
+import { simulate } from "../../../core/engine/simulate.js";
 import { computeBounds } from "../../../core/engine/range/bounds.js";
 import type { AmbangConfig } from "../../../core/types/config.js";
+import type { SimParams } from "../../../core/types/sim-params.js";
 import type { Summary } from "../../../core/types/simulate-io.js";
 import { fileURLToPath } from "node:url";
 
@@ -34,6 +34,20 @@ const CONFIG = JSON.parse(
 ) as AmbangConfig;
 
 const BOUNDS = computeBounds(100, 10);
+
+const POOL = "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv";
+const DATE = "2026-12-02";
+
+const PARAMS: SimParams = {
+  size: 1000,
+  widthPct: 10,
+  lookbackDays: 90,
+  model: "clmm",
+  includeCosts: true,
+  gasUsd: CONFIG.costs.gasUsd,
+  swappedFraction: 0.5,
+  feeTier: 0.0025,
+};
 
 function summaryOf(overrides: Partial<Summary> = {}): Summary {
   return {
@@ -132,36 +146,25 @@ describe("costThresholdAssumption", () => {
     expect(line).not.toContain("$999");
   });
 
-  it("adds up to the same threshold the engine used, on a real run", async () => {
+  it("adds up to the same threshold the engine used, on a real run", () => {
     // The line is hand-built from the summary's terms, so it can drift from
     // `break-even.ts` without either file changing on its own. This compares the
     // printed sum against the cumulative fee on the day the engine reported.
-    const run = await runSimulation(
-      {
-        readSnapshot: (pool, date) => readSnapshot(DATA_DIR, pool, date),
-        hasher: sha256,
-        now: () => "2026-12-03T00:00:00.000Z",
-        newId: () => "summary-lines",
-        engineVersion: CONFIG.version,
-        config: CONFIG,
-      },
-      {
-        pool: "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv",
-        date: "2026-12-02",
-        params: {
-          size: 1000,
-          widthPct: 10,
-          lookbackDays: 90,
-          model: "clmm",
-          includeCosts: true,
-          gasUsd: CONFIG.costs.gasUsd,
-          swappedFraction: 0.5,
-          feeTier: 0.0025,
-        },
-      },
-    );
+    //
+    // It calls the engine rather than `runSimulation`: the claim is about the
+    // arithmetic, and issuance now requires an authorization this test has no
+    // business inventing.
+    const snapshot = readSnapshot(DATA_DIR, POOL, DATE);
+    const run = simulate({
+      pool: snapshot.pool,
+      candles: snapshot.series.day,
+      params: PARAMS,
+      config: CONFIG,
+      now: "2026-12-03T00:00:00.000Z",
+      resultId: "summary-lines",
+    });
 
-    const { summary, bounds } = run.output;
+    const { summary, bounds } = run;
     const threshold = Math.abs(summary.ilUsd) + summary.entryCost + summary.exitCost;
 
     // The engine's break-even day is the first day cumulative mid fee covered
@@ -169,8 +172,8 @@ describe("costThresholdAssumption", () => {
     // the day before must not.
     expect(summary.breakEvenDay).not.toBeNull();
     const day = summary.breakEvenDay!;
-    expect(run.output.series[day]!.cumulativeFeeMid).toBeGreaterThanOrEqual(threshold);
-    expect(run.output.series[day - 1]!.cumulativeFeeMid).toBeLessThan(threshold);
+    expect(run.series[day]!.cumulativeFeeMid).toBeGreaterThanOrEqual(threshold);
+    expect(run.series[day - 1]!.cumulativeFeeMid).toBeLessThan(threshold);
 
     // And the line quotes that same sum.
     expect(costThresholdAssumption({ summary, bounds })).toContain("$165");

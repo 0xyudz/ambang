@@ -1,0 +1,600 @@
+/*
+ * Discover, the pool detail page, and the three section landing pages.
+ *
+ * ## Why these live in one file
+ *
+ * They are one flow: Discover lists pools, a card opens a pool's own page, and Planner /
+ * Intelligence / Research are the doors at the end of that page. Splitting them by
+ * component would put two files behind one screenshot and hide the fact that the card,
+ * the landing-page banner and the detail page are the same object seen three ways.
+ *
+ * ## What is *not* here any more
+ *
+ * The page header, the search field, the select, the status chip, the card surface and
+ * the data-row group are all in `system.css` now. What remains is the part that is
+ * genuinely about a pool: its venue line, its five figures, the leading-edge stripe that
+ * carries its capability, and the two coverage panels' placement. That split is the
+ * whole point of the design system: a screen composes primitives and adds only what it
+ * alone knows.
+ *
+ * ## Why the capability state is a stripe and a chip, not a colour wash
+ *
+ * The state is a fact about Ambang's evidence, not a severity. A card tinted red for
+ * "Research only" would say the pool is bad, which is the single confusion this product
+ * must not create. So the state is a pill plus a hairline on the card's leading edge,
+ * and the words do the work. Only a granted simulation earns a lime edge.
+ */
+
+/* ---------- the three page wrappers ---------- */
+
+.discover,
+.pool-detail,
+.section-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/*
+ * A door out of a section landing page that is not one of its steps.
+ *
+ * The step list is the path the area is about; this is the way to the neighbouring area, and it
+ * is set quieter than the steps so it reads as an aside rather than as a third option of equal
+ * weight.
+ */
+.section-page__aside {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+/* ---------- Discover: controls ---------- */
+
+.discover__controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+}
+
+/*
+ * The filters. A `flex-wrap` row of labelled selects rather than a sidebar: there are at
+ * most four, they are one line on a wide screen, and a sidebar would push the first card
+ * below the fold on a laptop.
+ */
+.discover__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+  align-items: flex-end;
+}
+
+.discover__count {
+  margin: 0;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.02em;
+}
+
+.discover__warnings {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--warning);
+  border-radius: var(--radius-button);
+  color: var(--warning);
+  font-size: var(--text-sm);
+  list-style: none;
+}
+
+.discover__warnings li + li {
+  margin-top: var(--space-2);
+}
+
+/* ---------- the live CoinGecko search ---------- */
+
+/*
+ * The live search is a separate block from the catalogue, and it is set apart
+ * deliberately: a reader must be able to tell, at a glance, which of the two
+ * searches spends an API request. It gets the shared card surface and one hairline,
+ * which is the quietest way to say "this is its own thing".
+ */
+.live-search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.live-search__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+
+.live-search__completeness {
+  flex: 1 1 20ch;
+  margin: 0;
+  color: var(--warning);
+  font-size: var(--text-sm);
+}
+
+.live-search__results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/*
+ * Where a live card says where its figures came from.
+ *
+ * It sits above the figures on purpose. A reader who scans the numbers first will
+ * assume they are live, so the origin, the freshness and the completeness verdict
+ * are stated before the first figure, and a cached reading is labelled in the same
+ * visual position as a live one.
+ */
+.live-source {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  background: var(--bg-deep);
+}
+
+.live-source__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.live-source__origin {
+  color: var(--accent);
+}
+
+.live-source__freshness {
+  color: var(--text-faint);
+}
+
+.live-source__detail {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.live-source__address {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- the pool card ---------- */
+
+.pool-card {
+  gap: var(--space-3);
+}
+
+/*
+ * The list is a stack of cards, not a bulleted list.
+ *
+ * `DiscoverList` renders a real `<ul>` so the rows are announced as a list, which is the
+ * correct structure - but a card is its own object and a disc marker beside it is visual
+ * noise at best and, on a wide gutter, a stray dot floating away from the card at worst.
+ * The list semantics stay; only the marker goes.
+ */
+.pool-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * The leading edge carries the capability, and only the capability that is a grant is
+ * drawn in the accent. The other two stay moss: they are not failures.
+ */
+.pool-card--simulation-available {
+  border-left: 3px solid var(--accent);
+}
+
+.pool-card--research-only,
+.pool-card--data-unavailable {
+  border-left: 3px solid var(--border-strong);
+}
+
+.pool-card__venue {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.pool-card__detail {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+/*
+ * The rule line. It is the one piece of the card a reader may want to copy into a bug
+ * report, so the id is monospace and the sentence stays muted - it explains the state
+ * above it rather than competing with it.
+ */
+.pool-card__rule {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+}
+
+.pool-card__rule code {
+  color: var(--text-muted);
+}
+
+.pool-card__figures {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.pool-card__open {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.pool-card__open:hover,
+.pool-card__open:focus-visible {
+  color: var(--accent);
+}
+
+/*
+ * The one action. Lime fill, dark ink - the only filled lime on a Discover card, and it
+ * only exists when a classification authorised the engine.
+ */
+.pool-card__action {
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-button);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.pool-card__action:hover,
+.pool-card__action:focus-visible {
+  background: var(--accent-strong);
+}
+
+.pool-card__unavailable {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  font-style: italic;
+}
+
+/* ---------- the pool detail page ---------- */
+
+.pool-detail__crumb {
+  margin: 0;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+}
+
+.pool-detail__crumb a {
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.pool-detail__crumb a:hover,
+.pool-detail__crumb a:focus-visible {
+  color: var(--accent);
+}
+
+.pool-detail__address {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+/*
+ * The way into the Planner, on its own line.
+ *
+ * It sits above the view control because it is a page action while the control is a
+ * reading preference, and a reader who came to plan a position should meet the door
+ * before a disclosure toggle. One button, not a row: there is one place to go.
+ */
+.pool-detail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+}
+
+/*
+ * The Basic / Advanced control, beside the page title.
+ *
+ * The hint sits under it rather than beside: "Advanced" that hides something is only
+ * honest if the reader is told what it reveals, and that sentence is too long for a row.
+ */
+.pool-detail__view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin-top: var(--space-2);
+}
+
+/*
+ * The coverage block: the two scans side by side on a wide screen, stacked on a narrow
+ * one. Two columns rather than one because the two panels answer two independent
+ * questions, and a reader comparing them should not have to scroll between them.
+ */
+.pool-detail__coverage {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+/* The Basic-view summary of what the two scans found, before either panel is opened. */
+.pool-detail__coverage-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pool-detail__days {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.pool-detail__day-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  list-style: none;
+}
+
+.pool-detail__day-list li {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+/* ---------- the pool in context, on a landing page ---------- */
+
+.focus-pool {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-strong);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+}
+
+.focus-pool__name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: baseline;
+  margin: 0;
+}
+
+.focus-pool__label {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.focus-pool__name a {
+  color: var(--text);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.focus-pool__name a:hover,
+.focus-pool__name a:focus-visible {
+  color: var(--accent);
+}
+
+.focus-pool__date {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.focus-pool__detail {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.focus-pool__rule {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+/* ---------- the step list ---------- */
+
+.step-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step-list__link,
+.step-list__blocked {
+  display: block;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 120ms ease;
+}
+
+.step-list__link:hover,
+.step-list__link:focus-visible {
+  border-color: var(--accent);
+}
+
+/*
+ * A withheld step is dashed and muted, and it is not a link at all - it is a `div` with
+ * `aria-disabled`. A dashed *link* that navigates nowhere is the shape this product
+ * spends its code avoiding.
+ */
+.step-list__blocked {
+  border-style: dashed;
+  background: transparent;
+  opacity: 0.75;
+}
+
+.step-list__title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.step-list__detail {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.step-list__reason {
+  margin: var(--space-2) 0 0;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+/* ---------- Research ---------- */
+
+.research-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.research-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-strong);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+}
+
+.research-card--planned {
+  border-left-style: dashed;
+}
+
+.research-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.research-card__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.research-card__question {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text);
+  font-size: var(--text-base);
+}
+
+.research-card__today,
+.research-card__link {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.research-card__link a {
+  color: var(--accent);
+}
+
+.research-list__note {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+}
+
+/* ---------- narrow screens ---------- */
+
+@media (max-width: 640px) {
+  .pool-card,
+  .step-list__link,
+  .step-list__blocked,
+  .research-card,
+  .focus-pool,
+  .discover__controls {
+    padding: var(--space-4);
+  }
+
+  .discover__filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pool-detail__coverage {
+    grid-template-columns: 1fr;
+  }
+}

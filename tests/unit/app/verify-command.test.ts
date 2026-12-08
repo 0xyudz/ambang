@@ -134,6 +134,51 @@ describe("the command actually runs", () => {
     expect(result.status).toBe(2);
   });
 
+  it("exits 2 on a v2 receipt with no authorization, naming the reason", () => {
+    // The Stage A criterion, checked through the CLI rather than the library: the
+    // shape reader is shared, so the script must refuse exactly what the app refuses.
+    const receipt = JSON.parse(readFileSync(new URL(SAMPLE, ROOT), "utf8")) as Record<string, unknown>;
+    const withoutAuthorization: Record<string, unknown> = { ...receipt, schema: "receipt/v2" };
+
+    const result = spawnSync(
+      process.execPath,
+      ["scripts/verify.mjs", JSON.stringify(withoutAuthorization)],
+      { cwd: REPO, encoding: "utf8", timeout: 120_000 },
+    );
+    const output = `${result.stdout ?? ""}${result.stderr ?? ""}`;
+
+    expect(result.status).toBe(2);
+    expect(output).toContain("malformed receipt");
+    expect(output).toContain("v2-missing-authorization");
+  });
+
+  it("exits 2 on a legacy receipt carrying a stray authorization", () => {
+    // A v2 receipt whose `schema` was stripped. Accepting it would make the strip a
+    // way to move a receipt onto the weaker, unauthenticated path.
+    const receipt = JSON.parse(readFileSync(new URL(SAMPLE, ROOT), "utf8")) as Record<string, unknown>;
+    const withStray = { ...receipt, authorization: { mechanismId: "m" } };
+
+    const result = spawnSync(process.execPath, ["scripts/verify.mjs", JSON.stringify(withStray)], {
+      cwd: REPO,
+      encoding: "utf8",
+      timeout: 120_000,
+    });
+
+    expect(result.status).toBe(2);
+    expect(`${result.stdout ?? ""}${result.stderr ?? ""}`).toContain("legacy-with-authorization");
+  });
+
+  it("prints the receipt's shape, so a reader knows which contract it was issued under", () => {
+    const result = spawnSync(process.execPath, ["scripts/verify.mjs", SAMPLE], {
+      cwd: REPO,
+      encoding: "utf8",
+      timeout: 120_000,
+    });
+
+    expect(result.stdout).toContain("shape");
+    expect(result.stdout).toContain("legacy");
+  });
+
   it("exits 3 when a chain check was asked for and the RPC cannot be reached", () => {
     // `2` used to cover both "your input is broken" and "I could not ask the
     // chain". A script that treats them alike either retries a typo forever or

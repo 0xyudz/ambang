@@ -26,11 +26,13 @@
  * with neither is refused rather than given a number nobody measured.
  */
 import { simulate } from "../core/engine/simulate.js";
+import { requireRun } from "../core/engine/gate/require-run.js";
 import { comparability, parsePair, pairComparability } from "../core/engine/venues/comparability.js";
 import { decomposeFee } from "../core/engine/venues/fee-decomposition.js";
 import { shareOfPool } from "../core/engine/fees/share-of-pool.js";
 import { typicalTier } from "../core/fee/typical-tier.js";
 import type { AmbangConfig } from "../core/types/config.js";
+import type { RunGate } from "../core/types/authorization.js";
 import type { SimParams } from "../core/types/sim-params.js";
 import type { Snapshot } from "../core/types/snapshot.js";
 import type { SimulateOutput } from "../core/types/simulate-io.js";
@@ -51,6 +53,16 @@ export type CompareVenuesRequest = {
   readonly config: AmbangConfig;
   /** Injected so the engine never reads the clock. */
   readonly now: string;
+  /**
+   * The gate the reference run was issued under.
+   *
+   * The panel's own arms are candidate venues of the *same* position, so they inherit
+   * the reference's authorization rather than obtaining a second one: there is one
+   * decision about whether this position may be simulated, and the comparison is a
+   * different view of it. `trySimulate` calls `requireRun` on every candidate, so a
+   * refused gate cannot reach the engine through this panel either.
+   */
+  readonly gate: RunGate;
 };
 
 /**
@@ -66,6 +78,11 @@ type ComparedArm = {
 };
 
 export function compareVenues(request: CompareVenuesRequest): VenueComparison {
+  // The precondition, before the catalogue is walked. A refused gate means the
+  // reference arm was never authorised, so comparing venues against it would build a
+  // panel of numbers that no classification covers.
+  requireRun(request.gate);
+
   const referencePair = parsePair(request.reference.snapshot.pool.name);
   const referenceEntry = request.reference.output.entryPrice;
   const referenceTier = request.reference.params.feeTier;
@@ -145,12 +162,23 @@ function candidateRun(
  *
  * A window longer than the series is an ordinary state — the catalogue holds pools
  * with 217 and 513 daily candles — and it must not take the whole panel down.
+ *
+ * ## Why `requireRun` is outside the `try`
+ *
+ * A refused gate must not be reported as `no-run`. `no-run` says "the engine could not
+ * measure this window", which is a finding about the data; a refusal says "nobody
+ * authorised this pool", which is a finding about the evidence. Collapsing the second
+ * into the first would let a panel show a row of plausible refusals for a pool whose
+ * gate had refused, and the reader would never learn why. So the check sits before the
+ * `try` and its throw propagates to the caller.
  */
 function trySimulate(
   snapshot: Snapshot,
   request: CompareVenuesRequest,
   feeTier: number,
 ): SimulateOutput | null {
+  requireRun(request.gate);
+
   try {
     return simulate({
       pool: snapshot.pool,

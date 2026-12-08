@@ -19,14 +19,48 @@
  *               against the per-minute limit even when it fails.
  *   network     wait, retry once. A dropped connection is the transient case
  *               the retry exists for.
+ *   timeout     wait, retry once. The same reasoning as a dropped connection:
+ *               a deadline that expired says nothing about the next attempt.
  *
  * A failed request does not consume a monthly credit (Coingecko only deducts on
  * 200), but it does consume rate-limit budget, so the retry is bounded to one.
+ *
+ * ## What Phase 4 added, and why it is all optional
+ *
+ * `timeoutMs` gives a request a deadline, which the browser-facing foundation
+ * needs because a hung socket is otherwise indistinguishable from a slow pool.
+ * `errorKind` and `retryAfterMs` let a caller tell a timeout from a dropped
+ * connection from a spent quota without pattern-matching on prose. Every one of
+ * them is optional on the type so the existing callers and the test doubles that
+ * construct `ApiResult` literals keep compiling unchanged — the additions widen
+ * what a caller may read, not what a caller must supply.
  */
+import type { ApiErrorKind } from "./http-failure.js";
+import {
+  NETWORK_FAILURE_STATUS,
+  describeFailure,
+  httpErrorKind,
+  readRetryAfterMs,
+} from "./http-failure.js";
+import { startDeadline } from "./timeout.js";
 
 export type ApiResult<T> =
   | { readonly ok: true; readonly status: number; readonly data: T }
-  | { readonly ok: false; readonly status: number; readonly error: string };
+  | {
+      readonly ok: false;
+      readonly status: number;
+      readonly error: string;
+      /**
+       * Which failure this is. Set by this client on every failure it produces.
+       *
+       * Optional because a stub may build a failure literal; a real caller can
+       * rely on it being present. `http-failure.ts` explains why the four kinds
+       * are worth distinguishing.
+       */
+      readonly errorKind?: ApiErrorKind;
+      /** The server's own back-off hint, when it sent one. `null` when it did not. */
+      readonly retryAfterMs?: number | null;
+    };
 
 export type QueryParams = Readonly<Record<string, string | number | boolean | undefined>>;
 
@@ -40,15 +74,19 @@ export type ClientOptions = {
   readonly limiter: { readonly take: () => Promise<void> };
   readonly fetchImpl: typeof fetch;
   readonly sleep: (ms: number) => Promise<void>;
+  /** Per-request deadline. Absent means no deadline, which is the pre-Phase-4 behaviour. */
+  readonly timeoutMs?: number;
 };
 
 const AUTH_HEADER = "x-cg-pro-api-key";
 const RETRY_DELAY_MS = 2_000;
-const BODY_PREVIEW_CHARS = 200;
-/** Status used for a request that never produced an HTTP response. */
-const NETWORK_FAILURE_STATUS = 0;
 
-type Attempt = { readonly status: number; readonly text: string };
+type Attempt = {
+  readonly status: number;
+  readonly text: string;
+  readonly timedOut: boolean;
+  readonly retryAfterMs: number | null;
+};
 
 export function createClient(options: ClientOptions): ApiClient {
   return {
@@ -66,9 +104,9 @@ async function request<T>(
   const url = buildUrl(options.baseUrl, path, params);
   const first = await attempt(options, url);
 
-  if (!isRetryable(first.status)) return interpret<T>(first);
+  if (!isRetryable(first)) return interpret<T>(first);
 
-  await options.sleep(RETRY_DELAY_MS);
+  await options.sleep(first.retryAfterMs ?? RETRY_DELAY_MS);
   const second = await attempt(options, url);
   return interpret<T>(second);
 }
@@ -105,27 +143,48 @@ async function attempt(options: ClientOptions, url: string): Promise<Attempt> {
   // is not allowed to make.
   await options.limiter.take();
 
+  const deadline = startDeadline(options.timeoutMs);
+
   try {
     const response = await options.fetchImpl(url, {
       method: "GET",
       headers: { [AUTH_HEADER]: options.apiKey, accept: "application/json" },
+      signal: deadline.signal,
     });
-    return { status: response.status, text: await response.text() };
+    return {
+      status: response.status,
+      text: await response.text(),
+      timedOut: false,
+      retryAfterMs: readRetryAfterMs(response),
+    };
   } catch (error) {
     return {
       status: NETWORK_FAILURE_STATUS,
       text: error instanceof Error ? error.message : String(error),
+      // An abort this module caused is a timeout; anything else is a network
+      // fault. The two are reported differently because only one of them says
+      // the request was ever answered.
+      timedOut: deadline.expired(),
+      retryAfterMs: null,
     };
+  } finally {
+    deadline.cancel();
   }
 }
 
-function isRetryable(status: number): boolean {
+function isRetryable(attempted: Attempt): boolean {
+  if (attempted.timedOut) return true;
+  const { status } = attempted;
   return status === NETWORK_FAILURE_STATUS || status === 429 || status >= 500;
 }
 
 function interpret<T>(attempted: Attempt): ApiResult<T> {
+  if (attempted.timedOut) {
+    return failure<T>(attempted, "timeout");
+  }
+
   if (attempted.status < 200 || attempted.status >= 300) {
-    return { ok: false, status: attempted.status, error: describeFailure(attempted) };
+    return failure<T>(attempted, httpErrorKind(attempted.status));
   }
 
   try {
@@ -133,16 +192,16 @@ function interpret<T>(attempted: Attempt): ApiResult<T> {
   } catch {
     // Not JSON. Report a preview of the raw body rather than "invalid JSON",
     // which would hide a proxy error page or an HTML maintenance notice.
-    return {
-      ok: false,
-      status: attempted.status,
-      error: `response was not JSON: ${attempted.text.slice(0, BODY_PREVIEW_CHARS)}`,
-    };
+    return failure<T>(attempted, "not-json");
   }
 }
 
-function describeFailure(attempted: Attempt): string {
-  const body = attempted.text.slice(0, BODY_PREVIEW_CHARS);
-  if (attempted.status === NETWORK_FAILURE_STATUS) return `network error: ${body}`;
-  return body === "" ? `HTTP ${attempted.status}` : `HTTP ${attempted.status}: ${body}`;
+function failure<T>(attempted: Attempt, kind: ApiErrorKind): ApiResult<T> {
+  return {
+    ok: false,
+    status: attempted.status,
+    error: describeFailure(attempted.status, attempted.text, kind),
+    errorKind: kind,
+    retryAfterMs: attempted.retryAfterMs,
+  };
 }

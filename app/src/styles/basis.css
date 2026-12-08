@@ -18,7 +18,13 @@
  *
  * A wrapper below the liquidity floor is not an error and not a finding: it is a row the
  * comparison could not use. Hiding it would shrink the set silently; colouring it red would
- * present an ordinary thin market as a problem. Muted grey says "present, not counted".
+ * present an ordinary thin market as a problem. Muted says "present, not counted".
+ *
+ * ## Why the table cells are no longer styled here
+ *
+ * The grid, the head, the hairlines and the right-aligned numerals are `.ui-table` in
+ * `system.css`. This file keeps only what is specific to this panel: the card surface, the
+ * verdict line, the "this pool" and "not counted" tags, and the disclosure.
  */
 
 .basis-panel {
@@ -28,14 +34,14 @@
   padding: var(--space-5);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-card);
 }
 
 .basis-panel__heading {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   color: var(--text);
 }
 
@@ -43,7 +49,7 @@
   margin: 0;
   max-width: 76ch;
   color: var(--text-muted);
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
   line-height: 1.6;
 }
 
@@ -61,12 +67,12 @@
   margin: 0;
   max-width: 76ch;
   color: var(--text);
-  font-size: 0.9rem;
+  font-size: var(--text-base);
   line-height: 1.6;
 }
 
 .basis-panel__line:first-child {
-  font-size: 1rem;
+  font-size: var(--text-lg);
   font-weight: 600;
   color: var(--accent);
 }
@@ -89,46 +95,13 @@
 
 /* ---------- the table ---------- */
 
-.basis-panel__table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.85rem;
-}
-
 .basis-panel__caption {
   padding-bottom: var(--space-2);
   color: var(--text-faint);
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   text-align: left;
-}
-
-.basis-panel__table thead th {
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--border-strong);
-  color: var(--text-faint);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  text-align: left;
-  white-space: nowrap;
-}
-
-.basis-panel__row th,
-.basis-panel__row td {
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--border);
-  color: var(--text-muted);
-  font-weight: 400;
-  text-align: left;
-  vertical-align: middle;
-}
-
-.basis-panel__row:last-child th,
-.basis-panel__row:last-child td {
-  border-bottom: 0;
 }
 
 /*
@@ -152,15 +125,15 @@
 
 /*
  * A wrapper the liquidity floor removed. Muted, not red: it is a row the comparison could
- * not use, not a row that is wrong. `opacity` rather than a colour override so the figures
- * stay legible when a reader deliberately looks at them.
+ * not use, not a row that is wrong. The figures stay legible when a reader deliberately
+ * looks at them.
  */
 .basis-panel__row--out th,
 .basis-panel__row--out td {
   color: var(--text-faint);
 }
 
-.basis-panel__row--out .basis-panel__num {
+.basis-panel__row--out .ui-table__num {
   font-style: italic;
 }
 
@@ -173,8 +146,8 @@
   display: inline-block;
   margin-left: var(--space-2);
   padding: 1px 6px;
-  border-radius: var(--radius-sm);
-  background: var(--accent-wash);
+  border-radius: var(--radius-pill);
+  background: var(--accent-wash-strong);
   color: var(--accent);
   font-family: var(--font-mono);
   font-size: 0.65rem;
@@ -186,27 +159,17 @@
 
 /* The exclusion tag is neutral: it labels a row, it does not warn about one. */
 .basis-panel__tag--out {
+  border: 1px solid var(--border-strong);
   background: transparent;
   color: var(--text-faint);
-  border: 1px solid var(--border-strong);
 }
 
-/*
- * Right-aligned figures with `tabular-nums`, so a column of prices lines up digit for digit
- * and a reader can compare magnitudes without reading every character.
- */
-.basis-panel__num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.basis-panel__row .basis-panel__num:last-child {
+.basis-panel__row .ui-table__num:last-child {
   color: var(--text);
   font-weight: 500;
 }
 
-.basis-panel__row--out .basis-panel__num:last-child {
+.basis-panel__row--out .ui-table__num:last-child {
   color: var(--text-faint);
   font-weight: 400;
 }
@@ -217,13 +180,14 @@
   border-top: 1px solid var(--border);
   max-width: 76ch;
   color: var(--text-faint);
-  font-size: 0.78rem;
-  line-height: 1.55;
+  font-size: var(--text-xs);
+  line-height: 1.6;
 }
 
 @media (max-width: 640px) {
   .basis-panel {
     padding: var(--space-4);
+    border-radius: var(--radius-button);
   }
 
   /* The issuer column is the one a narrow screen can lose: the spread is the finding and

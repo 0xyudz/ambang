@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+﻿import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
@@ -6,6 +6,8 @@ import { computeResolutionGap } from "../../application/compute-resolution-gap.j
 import { readSnapshot } from "../../adapters/storage/snapshot-reader.js";
 import { computeBounds } from "../../core/engine/range/bounds.js";
 import { typicalTier } from "../../core/fee/typical-tier.js";
+import { RunRefused } from "../../core/engine/gate/require-run.js";
+import { authorizedGate, refusedGate } from "../unit/registry/gate.js";
 import type { AmbangConfig } from "../../core/types/config.js";
 import type { SimParams } from "../../core/types/sim-params.js";
 import type { Snapshot } from "../../core/types/snapshot.js";
@@ -38,6 +40,16 @@ import type { ResolutionGapOutcome } from "../../application/compute-resolution-
  * arrives at first, so the panel compares the longest window it can and says so.
  * The tests below pin both halves of that: the numbers on a 30-day window, and the
  * `shortened` flag plus the 721-candle hourly arm on a 90-day request.
+ *
+ * ## Why both arms are gated
+ *
+ * `computeResolutionGap` calls `requireRun(request.gate)` before the window check, so a
+ * refused gate cannot produce an arm. The gate is the *card's* own decision — both arms
+ * are the same position at two resolutions — and the tests supply it from
+ * `authorizedGate()`, which computes it through the real `gateRun` over the synthetic
+ * registry in `tests/unit/registry/fixture.ts`. Nothing is written to `data/`, and every
+ * committed pool remains `unresolved` in production; the fixture exists so the arithmetic
+ * below is reachable at all. The refused path has its own block at the end.
  */
 
 const DATA_DIR = fileURLToPath(new URL("../../data", import.meta.url));
@@ -83,12 +95,14 @@ function outcomeFor(
   lookbackDays = 30,
 ): ResolutionGapOutcome {
   const snapshot = snapshotOf(pool, date);
+  const params = paramsOf(snapshot, widthPct, lookbackDays);
 
   return computeResolutionGap({
     snapshot,
-    params: paramsOf(snapshot, widthPct, lookbackDays),
+    params,
     config: CONFIG,
     now: snapshot.fetchedAt,
+    gate: authorizedGate({ params }),
   });
 }
 
@@ -197,6 +211,7 @@ describe("computeResolutionGap on the committed snapshots", () => {
       params,
       config: CONFIG,
       now: snapshot.fetchedAt,
+      gate: authorizedGate({ params }),
     });
 
     const { gap } = gapOrFail(outcome);
@@ -211,5 +226,60 @@ describe("computeResolutionGap on the committed snapshots", () => {
     // close: one hour short of 30 full days, because the position did not exist
     // during the first day of the daily window.
     expect(gap.endsAt - gap.openedAt).toBe(697 * 3_600);
+  });
+});
+
+describe("a refused gate stops both arms before the window is measured", () => {
+  /** The request the passing block builds, with a gate the classifier refused. */
+  function requestWith(gate: ReturnType<typeof refusedGate>, lookbackDays = 30) {
+    const snapshot = snapshotOf(ORCA, HOURLY_DATE);
+    const params = paramsOf(snapshot, 10, lookbackDays);
+
+    return { snapshot, params, config: CONFIG, now: snapshot.fetchedAt, gate };
+  }
+
+  it("throws, naming the rule, instead of returning an unavailable reason", () => {
+    // A refused gate is not a data problem. Returning `{ kind: "unavailable" }` would
+    // render beside reasons like `no-hourly-series`, and the reader would see a
+    // plausible panel for a pool nobody classified.
+    expect(() => computeResolutionGap(requestWith(refusedGate()))).toThrow(RunRefused);
+  });
+
+  it("carries the classifier's own rule and reason", () => {
+    const error = (() => {
+      try {
+        computeResolutionGap(requestWith(refusedGate()));
+        return null;
+      } catch (caught) {
+        return caught as RunRefused;
+      }
+    })();
+
+    expect(error?.rule).toBe("R01");
+    expect(error?.message).toContain("registry-malformed");
+  });
+
+  it("refuses before the window check, so a refused run never reads the series", () => {
+    // `lookbackDays: 100000` would make `resolutionWindow` answer `unavailable`. If the
+    // gate ran second, the call would return that reason and the refusal would look
+    // satisfied. Asserting the throw is what fixes the order.
+    expect(() => computeResolutionGap(requestWith(refusedGate(), 100_000))).toThrow(RunRefused);
+  });
+
+  it("refuses a snapshot with no hourly series for the gate's reason, not the data's", () => {
+    // The two reasons must not be interchangeable: `no-hourly-series` is true of this
+    // snapshot, and it must not be what the caller sees when the gate refused.
+    const snapshot = snapshotOf(ORCA, DAILY_ONLY_DATE);
+    const params = paramsOf(snapshot, 10);
+
+    expect(() =>
+      computeResolutionGap({
+        snapshot,
+        params,
+        config: CONFIG,
+        now: snapshot.fetchedAt,
+        gate: refusedGate(),
+      }),
+    ).toThrow(RunRefused);
   });
 });

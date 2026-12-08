@@ -1,14 +1,81 @@
-/* Configurator styles. Tokens live in `tokens.css`, shell styles in `app.css`. */
+/*
+ * Configurator styles. Tokens live in `tokens.css`, shell styles in `app.css`, the shared
+ * input and button shapes in `system.css`.
+ *
+ * ## Why the field classes still exist
+ *
+ * `.field`, `.field__input` and `.run__button` predate the design system and are used by
+ * the configurator's own components. Rather than rename them - which would touch every
+ * field in a working form for no reader-visible gain - they are re-pointed at the shared
+ * tokens: the same radius, the same border, the same focus ring, the same lime fill. The
+ * page therefore *looks* like the system even where it does not spell the system's class
+ * names, and a later rename is a mechanical edit rather than a redesign.
+ *
+ * ## Why the preview lost its shadow
+ *
+ * A shadow on a card that sits on a darker page reads as a smudge, not as depth. The
+ * preview is a card on the same surface as the form beside it, so it takes the card
+ * surface and the card radius and no shadow at all.
+ */
 
-.configurator__header h1 {
-  margin: 0 0 var(--space-2);
-  font-size: clamp(1.6rem, 4vw, 2.4rem);
-  letter-spacing: -0.03em;
+/*
+ * The configure step's head.
+ *
+ * `.ui-page-head` already owns the title's size, weight and measure, so this file no
+ * longer restates them: the old rules here duplicated the system's own title rule and
+ * were the reason the page title drifted a size out of step with Discover's.
+ *
+ * The identity row is a wrapping `p` of facts rather than a definition list: the four
+ * values are one sentence about which file is open, and a `dl` would announce them as
+ * four separate labelled claims about four different things.
+ */
+.configurator__crumb {
+  margin: 0;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
 }
 
-.configurator__header p {
-  margin: 0 0 var(--space-5);
+.configurator__crumb a {
   color: var(--text-muted);
+  text-decoration: none;
+}
+
+.configurator__crumb a:hover,
+.configurator__crumb a:focus-visible {
+  color: var(--accent);
+}
+
+.configurator__identity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+/* The pool's own name is the one fact in the row that is a title, not an adjective. */
+.configurator__pool {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/*
+ * The Basic / Advanced control, under the identity row.
+ *
+ * The hint sits under the control rather than beside it: "Advanced" that reveals
+ * something is only honest if the reader is told what it reveals, and that sentence is
+ * too long for a row. Same arrangement as the pool detail page, on purpose.
+ */
+.configurator__view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin-top: var(--space-2);
 }
 
 .configurator__grid {
@@ -30,6 +97,8 @@
   gap: var(--space-5);
 }
 
+/* ---------- fields ---------- */
+
 .field {
   display: flex;
   flex-direction: column;
@@ -38,24 +107,27 @@
 
 .field__label {
   color: var(--text-muted);
-  font-size: 0.85rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .field__input {
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  background: var(--surface);
+  border-radius: var(--radius-input);
+  background: var(--bg);
   color: var(--text);
   font: inherit;
+  font-variant-numeric: tabular-nums;
 }
 
 .field__input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
+  border-color: var(--accent);
 }
 
 .field__input[aria-invalid="true"] {
@@ -65,13 +137,15 @@
 .field__note {
   margin: 0;
   color: var(--text-faint);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 
 .field__note:has(+ *) {
   margin-bottom: 0;
 }
+
+/* ---------- the width control ---------- */
 
 .width-input {
   display: flex;
@@ -98,9 +172,11 @@
   display: flex;
   justify-content: space-between;
   color: var(--text-faint);
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- the lookback presets: a segmented row ---------- */
 
 .lookback {
   display: flex;
@@ -112,11 +188,12 @@
 .lookback__preset {
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
+  border-radius: var(--radius-pill);
+  background: transparent;
   color: var(--text-muted);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
 
@@ -126,6 +203,7 @@
   color: var(--text);
 }
 
+/* The selected preset is the lime fill: the selection *is* the control's meaning. */
 .lookback__preset[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--accent);
@@ -149,7 +227,7 @@
   gap: var(--space-2);
   align-items: center;
   color: var(--text);
-  font-size: 0.95rem;
+  font-size: var(--text-base);
   cursor: pointer;
 }
 
@@ -159,21 +237,23 @@
   accent-color: var(--accent);
 }
 
+/* ---------- the bounds preview ---------- */
+
 .configurator__preview {
   padding: var(--space-5);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-card);
   background: var(--surface);
-  box-shadow: var(--shadow);
 }
 
 .configurator__preview h2 {
   margin: 0 0 var(--space-4);
-  font-size: 0.85rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--text-muted);
 }
 
 .bounds-preview__grid {
@@ -194,7 +274,7 @@
 
 .bounds-preview__row dt {
   color: var(--text-muted);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 
 .bounds-preview__row dd {
@@ -202,36 +282,40 @@
 }
 
 .bounds-preview__row dd:nth-of-type(1) {
-  font-size: 1.15rem;
-  font-weight: 650;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .bounds-preview__offset {
   min-width: 4.5rem;
   color: var(--text-faint);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
 .bounds-preview__note {
   margin: 0 0 var(--space-5);
   color: var(--text-faint);
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 
 .bounds-preview--unavailable {
+  margin-bottom: var(--space-5);
   padding: var(--space-4);
   border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-md);
-  margin-bottom: var(--space-5);
+  border-radius: var(--radius-button);
 }
 
 .bounds-preview__reason {
   margin: 0;
   color: var(--warning);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
+
+/* ---------- the run action ---------- */
 
 .run {
   display: flex;
@@ -243,7 +327,7 @@
   display: block;
   padding: var(--space-3) var(--space-5);
   border: 1px solid transparent;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-button);
   background: var(--accent);
   color: var(--accent-ink);
   font: inherit;
@@ -259,8 +343,8 @@
 }
 
 .run__button:disabled {
-  background: var(--surface-raised);
   border-color: var(--border-strong);
+  background: var(--surface-raised);
   color: var(--text-faint);
   cursor: not-allowed;
 }
@@ -268,5 +352,233 @@
 .run__reason {
   margin: 0;
   color: var(--text-faint);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
+}
+
+/*
+ * The withheld action.
+ *
+ * No lime anywhere in this block. The primary colour is the product's one promise that an
+ * action exists, so a refused pool must not carry it — a lime-edged card reading "Run
+ * withheld" would be the exact contradiction this state exists to avoid. The label is a
+ * word in the mono face, the sentence is body copy, and the consequence is the hint.
+ */
+.run--withheld {
+  padding: var(--space-4);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-button);
+}
+
+.run__withheld-label {
+  margin: 0;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.run__refusal {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+/* ---------- the authorization panel ---------- */
+
+.authorization {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+/*
+ * The refused state is the ordinary one on this repository — all six committed pools
+ * classify R01 — so it is styled as a plain card with a stated reason, not as an error
+ * banner. Red would say the page broke; the page worked and the answer was no.
+ */
+.authorization--refused {
+  background: var(--bg-deep);
+}
+
+/* The granted state is the only place in this panel that earns the lime edge. */
+.authorization--grant {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+}
+
+.authorization__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  margin: 0;
+}
+
+.authorization__label {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.authorization__detail {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+.authorization__refusal {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text);
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+.authorization__grant {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.authorization__grant code {
+  color: var(--text);
+}
+
+.authorization__gap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-left: 2px solid var(--border-strong);
+}
+
+.authorization__gap-label {
+  margin: 0;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.authorization__gap-text,
+.authorization__consequence {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+/* ---------- the review half of the step ---------- */
+
+.configurator__review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  margin-top: var(--space-6);
+}
+
+.configurator__block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.configurator__block-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+/* A 64-character digest: it must wrap rather than widen the page on a phone. */
+.configurator__hash {
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- provenance rows ---------- */
+
+.provenance__kind {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.02em;
+}
+
+/*
+ * The note is the Advanced half of the row: the sentence behind the source. It is muted
+ * because it is explanation, and it is capped at the measure so a long sentence stays
+ * readable inside a table cell.
+ */
+.provenance__note {
+  display: block;
+  max-width: var(--measure);
+  margin-top: var(--space-1);
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+/* ---------- observations ---------- */
+
+.observations {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.observations__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.observations__label {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+.observations__value {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/*
+ * A fact that could not be computed. Muted and italic rather than red: not having
+ * measured something is not an error, and colouring it like one would make an ordinary
+ * absence look like a failure of the page.
+ */
+.observations__missing {
+  color: var(--text-muted);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.observations__note {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  line-height: 1.5;
 }

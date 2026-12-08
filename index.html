@@ -7,6 +7,21 @@
       name="description"
       content="Ambang — LP range simulator for Solana pools. Know your threshold before you enter."
     />
+    <!--
+      The two faces the design system names. They are loaded from the font CDN rather
+      than installed as a package: a webfont is a stylesheet and two binaries, not a
+      dependency the build has to resolve, and the token stacks in `tokens.css` already
+      fall back to system-ui and a monospace if the network is unavailable.
+
+      `display=swap` matters more than it looks: this is a dashboard, and text that is
+      invisible for a second is a dashboard that appears broken.
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    />
     <title>Ambang — LP Range Lab</title>
   </head>
   <body>

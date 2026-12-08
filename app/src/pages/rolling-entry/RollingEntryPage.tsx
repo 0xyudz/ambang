@@ -31,6 +31,9 @@ import { parsePositionQuery, requestRef } from "../position/position-link.js";
 import { positionParams } from "../position/position-params.js";
 import { useSnapshotLookup } from "../position/useSnapshotLookup.js";
 import { APP_CONFIG } from "../../state/app-config.js";
+import { useRunGate } from "../../state/run-gate.js";
+import type { SimParams } from "../../../../core/types/sim-params.js";
+import type { Snapshot } from "../../../../core/types/snapshot.js";
 
 export function RollingEntryPage({ query }: { readonly query: string }) {
   const parsed = parsePositionQuery(query);
@@ -55,14 +58,60 @@ export function RollingEntryPage({ query }: { readonly query: string }) {
 
   return (
     <Shell>
-      <RollingCard
+      <Gated
         key={JSON.stringify(params)}
-        pool={load.snapshot.pool}
-        candles={load.snapshot.series.day}
+        snapshot={load.snapshot}
         params={params}
-        config={APP_CONFIG}
       />
     </Shell>
+  );
+}
+
+/**
+ * The part that needs the gate, split out so the hook is called unconditionally on a
+ * mounted component.
+ *
+ * `useRunGate` is a hook, and the page has four early returns above it. Mounting this
+ * component only once the snapshot is ready keeps the hook's contract while leaving the
+ * page's branching intact — the same shape the stability page uses.
+ *
+ * ## Why a refused gate is a paragraph and not an error about the link
+ *
+ * The reader arrived from a real navigation with a real pool. Nothing about the link is
+ * wrong; the pool is simply not one Ambang has classified. So the sentence names the
+ * reason and the rule, and it says what the screen would have been — a distribution over
+ * entry dates nobody authorised. It is not the result page's "this link does not name a
+ * pool" sentence, because that would blame the reader for a gap in the evidence.
+ */
+function Gated({ snapshot, params }: { readonly snapshot: Snapshot; readonly params: SimParams }) {
+  const state = useRunGate(snapshot, params);
+
+  if (state.status === "loading") {
+    return (
+      <p className="state" role="status">
+        Checking whether this pool is authorised to be simulated.
+      </p>
+    );
+  }
+
+  if (!state.gate.ok) {
+    return (
+      <p className="state state--error" role="alert">
+        This pool is not authorized to be simulated: {state.gate.reason} (rule{" "}
+        {state.gate.rule}). A distribution over unclassified entry dates would be a spread of
+        numbers nobody authorized.
+      </p>
+    );
+  }
+
+  return (
+    <RollingCard
+      pool={snapshot.pool}
+      candles={snapshot.series.day}
+      params={params}
+      config={APP_CONFIG}
+      gate={state.gate}
+    />
   );
 }
 
@@ -86,7 +135,7 @@ function Blocked({ message }: { readonly message: string }) {
         {message}
       </p>
       <p className="state">
-        <a href="#/pools">Pick a pool</a> and size the position again.
+        <a href="#/discover">Pick a pool</a> and size the position again.
       </p>
     </Shell>
   );
