@@ -494,6 +494,12 @@ reader checks the work rather than places to work:
 `#/result`, `#/stability` and `#/rolling` all carry the same seven parameters in the URL,
 so a result is linkable and the grid you open from it describes the same position.
 
+A `#/size?pool=...` link for a pool outside the committed catalogue sizes it from a live
+CoinGecko reading: the same bounds and observations, plus a **live estimate** below the
+form. The estimate runs the same engine and states its assumptions, but it issues no
+receipt — a live reading has no committed snapshot to hash and no registry entry to
+authorize, and the card says so before and after the click.
+
 A bare route — the nav's own href — opens the newest committed snapshot at the
 product's default position, and the screen prints which pool and date it chose. Only a
 link that *names* something unusable is refused, and the refusal names the query key.
