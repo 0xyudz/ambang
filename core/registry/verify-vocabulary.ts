@@ -55,7 +55,11 @@ export type Check = {
 };
 
 /**
- * What the caller independently expects a `program-deployment` artifact to be.
+ * What the caller independently expects a program's **deployment** to be.
+ *
+ * Used for two purposes, both of which compare the artifact against configuration rather than
+ * against itself: `program-identity` (for a `program-deployment` artifact) and
+ * `payload-authenticity` (for a `pool-selector` artifact, which reads only `programDataHash`).
  *
  * ## Why every field here is a caller input and not a reading of the artifact
  *
@@ -129,33 +133,6 @@ export type Expectations = {
   /** The digest the evidence record recorded, or `null` when no record names one. */
   readonly expectedDigest: string | null;
   /**
-   * `sha256` over the **payload text** that configuration pins for this account, or `null`.
-   *
-   * ## Why this is not `expectedDigest`
-   *
-   * `expectedDigest` is the digest of the whole artifact, and the capture tool writes it
-   * from that same artifact. It answers "is this file the file the record describes",
-   * which is consistency. A forger who rewrites the payload regenerates it in one line.
-   *
-   * This field is the other question: "are these the bytes this account is supposed to
-   * have", answered against a value that did not come from the artifact. It is the pool
-   * analogue of `ProgramExpectation.programDataHash`, and it uses the same convention
-   * (`sha256` over the base64 payload text) so the repository has one payload-digest rule.
-   *
-   * ## Why `null` blocks rather than passing
-   *
-   * No pool payload digest is pinned today, and Phase 10.9.4 measured the consequence:
-   * three copied public facts plus a regenerated digest passed every check (`1/1
-   * verified`, exit 0). `null` therefore reports `unknown`, which blocks. That is the
-   * honest reading of "no configured value could have detected this", and it is why the
-   * exact 10.9.3 attack now fails instead of passing.
-   *
-   * Supplying a value is an operator act with a real cost for pools: reserves and tick
-   * state change on every swap, so a pin is stale almost immediately. See
-   * `docs/PHASE_10_9_4_POOL_EVIDENCE_ADR.md` — this phase does **not** invent one.
-   */
-  readonly expectedPayloadHash: string | null;
-  /**
    * The evidence kind, which decides whether a layout shape is even asked about.
    *
    * A `program-deployment` account is a loader-owned blob. It has no Anchor
@@ -165,10 +142,37 @@ export type Expectations = {
    */
   readonly kind: string | null;
   /**
-   * The independently declared program identity, for a `program-deployment` artifact.
+   * The independently declared program identity for this artifact's owner.
    *
-   * `null` when the caller supplied none — which the `program-identity` check reports as
-   * `unknown` and therefore blocks. It is never defaulted from the artifact.
+   * ## Two checks read this field, for two different kinds
+   *
+   * `program-identity` reads it for a `program-deployment` artifact: the address to compare
+   * against is *derived* from `programId` and `loaderProgramId`, so the comparison is a
+   * binding to configuration rather than a restatement of the record.
+   *
+   * `payload-authenticity` reads it for a `pool-selector` artifact, and reads only
+   * `programDataHash`. That pin is the **anchor** for account-type authenticity: it is what
+   * makes "this payload is a well-formed instance of the declared type" a claim about a
+   * program whose bytes are fixed rather than a claim about eight copied bytes. The lookup is
+   * by the account's *declared owner*, so an artifact cannot select its own anchor by naming
+   * an owner of its choosing — claiming an owner means having to satisfy that owner's pin.
+   *
+   * ## Why the pool path anchors to a deployment and not to a payload digest
+   *
+   * Phase 10.9.4 measured why a pinned pool payload digest is the wrong contract: `Whirlpool`,
+   * `PoolState` and `LbPair` are hot mutable, so reserves, `feeGrowth`, `liquidity` and tick
+   * state move on every swap. A payload pin would be stale within seconds and would refuse
+   * every honest re-capture. A program's deployed bytes are stable between upgrades, so a pin
+   * there is meaningful — which is the same reason R35 uses one.
+   *
+   * ## What the anchor does and does not establish
+   *
+   * It establishes the account **type** on a pinned program. It does not establish that the
+   * bytes are the account's state now (S2), and it does not establish who served them (H1).
+   * Both sentences are in every report's `notEstablished`.
+   *
+   * `null` when the caller supplied none — which both checks report as `unknown` and therefore
+   * block. It is never defaulted from the artifact.
    */
   readonly program: ProgramExpectation | null;
 };

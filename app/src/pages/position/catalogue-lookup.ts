@@ -68,6 +68,31 @@ export function lookupForRef(ref: SnapshotRef | null): CatalogueLookup {
 }
 
 /**
+ * The file a sub-screen means: the exact pair a position names, else that pool's newest file.
+ *
+ * ## Why this is not `lookupForRef`
+ *
+ * `lookupForRef(null)` answers `newest` — the newest file in the *whole catalogue*, which is the
+ * right answer for `#/result` with no query (there is no pool to narrow to) and the wrong one for
+ * `#/intelligence-fees?pool=X`. That link names a pool and no date, which means "this pool, on
+ * its newest snapshot" — the rule `newestForPool` applies everywhere else. Falling through to
+ * `newest` would read whichever pool happened to be snapshotted most recently, and every figure
+ * on the screen would then be about a different pool from the one in the crumb.
+ *
+ * The three cases are therefore: a position (exact pair), a pool (that pool's newest), and
+ * neither (the catalogue's newest).
+ */
+export function lookupForScreen(
+  pool: string | null,
+  ref: SnapshotRef | null,
+): CatalogueLookup {
+  if (ref !== null) return { kind: "exact", pool: ref.pool, date: ref.date };
+  if (pool !== null) return { kind: "newest-for-pool", pool };
+
+  return { kind: "newest" };
+}
+
+/**
  * A stable string for one lookup, so a hook can depend on the value rather than on
  * object identity.
  *

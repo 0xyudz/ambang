@@ -24,7 +24,8 @@
  *
  * `reason` is produced by `capability.ts`, so the parenthetical is *usually* there — but
  * `data-unavailable` carries a reason from the loader, which has no rule at all and is
- * passed `rule: null`. This component renders that case as the bare sentence rather than
+ * passed `rule: null`, and so does `authorization-unavailable`, whose reason is the failure's
+ * own sentence. This component renders those cases as the bare sentence rather than
  * guessing, and `stripRule` only removes a suffix that actually matches the id it was
  * given, so an unrelated trailing parenthetical is left alone.
  */
@@ -55,8 +56,24 @@ export function RuleLine({
  * Only a suffix that names *this* rule is removed. A reason that ends in some other
  * parenthetical is left intact, because the alternative — a generic `replace(/\(rule.*\)/)`
  * — would silently eat a sentence the classifier wrote.
+ *
+ * ## Why the closing period is conditional
+ *
+ * This used to append `.` unconditionally, which was right while every `reason` was a machine
+ * slug (`registry-malformed`) that carried no terminal punctuation. Since `refusalProse` was
+ * introduced, the reason is a complete sentence that already ends in a period, and appending
+ * another produced `… this build can read..` on the Intelligence headline — measured in a real
+ * browser, not inferred.
+ *
+ * The period is therefore added only when the remainder does not already end in terminal
+ * punctuation. A slug still gains its period, a prose sentence keeps its own, and a reason ending
+ * in `?` or `!` is left alone rather than being given a full stop it did not ask for.
  */
 export function stripRule(reason: string, rule: string): string {
   const suffix = ` (rule ${rule}).`;
-  return reason.endsWith(suffix) ? `${reason.slice(0, -suffix.length)}.` : reason;
+  if (!reason.endsWith(suffix)) return reason;
+
+  const remainder = reason.slice(0, -suffix.length);
+
+  return /[.!?]$/.test(remainder) ? remainder : `${remainder}.`;
 }

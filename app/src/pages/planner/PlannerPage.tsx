@@ -1,58 +1,83 @@
-import { FocusPoolBanner } from "../context/FocusPoolBanner.js";
-import { StepList } from "../context/StepList.js";
-import { plannerSteps } from "./planner-steps.js";
-import { useFocusPool } from "../context/useFocusPool.js";
-import { intelligenceHref } from "../intelligence/intelligence-links.js";
-
 /**
- * Planner: the two-step path from a pool to a receipt.
+ * Planner: the workspace that turns one pool into one configured position.
  *
  * ## Why this page exists rather than the nav linking straight to the configurator
  *
- * The configurator is a form. A reader who clicks `Planner` wants to know what Planner
- * is for before they are handed four inputs, and — on this repository — that the pool
- * they will be offered cannot be simulated at all. The landing page states both, and
- * then offers the one door that does work.
+ * The configurator is a form. A reader who clicks `Planner` wants to know what Planner is for
+ * before they are handed four inputs, and — on this repository — that the pool they will be
+ * offered cannot be simulated at all. The landing page states both, and then offers the one door
+ * that does work.
  *
- * ## Why the pool is printed
+ * ## Why the composition follows the design sheet
  *
- * The sizing screen falls back to the newest snapshot when the link names none, so the
- * landing page resolves the same file and names it. A reader who clicks through then
- * sees the pool they were shown, not whichever one happened to load.
+ * The sheet's workspace is five regions, and each answers a different question in the order a
+ * reader asks it: which pool (select bar), may it be run and how old is the file (status), what is
+ * in it (overview), what position would I open with (configuration), and what can I do next
+ * (results / risk / actions). Laid out as a column of prose instead — which is what this page was —
+ * every one of those questions still had an answer, and none of them had a place.
+ *
+ * ## Why nothing on the page is a result
+ *
+ * The sheet's bottom-left panel states expected yield, impermanent loss and fee income. Those are
+ * engine outputs and no run has happened here. The panel keeps its slot and says so, and the one
+ * door it offers is the `result` step from `plannerSteps`, gated by the same rule.
+ *
+ * ## Why the form is entered from the bar and nowhere else
+ *
+ * The select bar's `Start planning` is the page's one link to `#/size?pool=…`. Before this, the
+ * configuration panel and the results panel carried their own copies of the same href, so the page
+ * offered one destination three times. The bar keeps it because that is the row naming the pool.
  */
+import { FocusPoolStatus } from "../context/FocusPoolStatus.js";
+import { PlannerActions } from "./PlannerActions.js";
+import { PlannerConfigPreview } from "./PlannerConfigPreview.js";
+import { PlannerOverview } from "./PlannerOverview.js";
+import { PlannerResults } from "./PlannerResults.js";
+import { PlannerRisk } from "./PlannerRisk.js";
+import { PlannerScope } from "./PlannerScope.js";
+import { PlannerSelectBar } from "./PlannerSelectBar.js";
+import { ScreenHead } from "../../components/ScreenHead.js";
+import { plannerSteps } from "./planner-steps.js";
+import { useFocusPool } from "../context/useFocusPool.js";
+
 export function PlannerPage() {
   const focus = useFocusPool(null);
-  const capability = focus.status === "ready" ? focus.capability : null;
-  const pool = focus.status === "ready" ? focus.entry.pool : null;
+  const ready = focus.status === "ready" ? focus : null;
+  const pool = ready === null ? null : ready.entry.pool;
 
   return (
-    <section className="section-page">
-      <header className="ui-page-head">
-        <p className="ui-eyebrow">Planner</p>
-        <h1 className="ui-page-head__title">From a pool to a receipt</h1>
-        <p className="ui-page-head__lede">
-          Size a position on one committed snapshot and read what the engine says about it.
-          Nothing on these screens calls the API: the parameters travel in the link, and the
-          result is a receipt anyone can re-check.
-        </p>
-      </header>
+    <section className="section-page planner">
+      <ScreenHead
+        trail={[]}
+        title="Position planning workspace"
+        lede="Plan a position with the evidence this build actually holds: the pool's recorded series, the range it would open with, and what Ambang can and cannot say about it."
+      />
 
-      <FocusPoolBanner focus={focus} />
-      <StepList steps={plannerSteps(pool)} capability={capability} />
+      <div className="planner__top">
+        <PlannerSelectBar focus={focus} />
+        <FocusPoolStatus focus={focus} />
+      </div>
 
-      {/*
-       * The way across to Intelligence.
-       *
-       * Planner answers "what would this position return". Intelligence answers "how much of
-       * that was the window", which is the next question a reader has and a different one from
-       * the two steps above. It is a link and not a third step because the step table is the
-       * path from a pool to a receipt, and Intelligence produces no receipt.
-       */}
-      <p className="section-page__aside">
-        <a className="ui-button ui-button--quiet" href={intelligenceHref(pool)}>
-          Research this pool in Intelligence
-        </a>
-      </p>
+      {ready === null ? null : (
+        <>
+          <div className="planner__main">
+            <PlannerOverview snapshot={ready.snapshot} />
+            <PlannerConfigPreview snapshot={ready.snapshot} />
+          </div>
+
+          <div className="planner__bottom">
+            <PlannerResults steps={plannerSteps(pool)} capability={ready.capability} />
+            <PlannerRisk
+              snapshot={ready.snapshot}
+              pool={ready.entry.pool}
+              capability={ready.capability}
+            />
+            <PlannerActions pool={ready.entry.pool} />
+          </div>
+        </>
+      )}
+
+      <PlannerScope />
     </section>
   );
 }

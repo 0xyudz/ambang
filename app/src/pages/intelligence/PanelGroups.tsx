@@ -21,6 +21,11 @@
  * means a panel cannot be listed in one group and drawn in another, and a panel added to the table
  * cannot be silently forgotten here. The union on the group is what lets each branch receive only
  * the props its family needs, with no cast.
+ *
+ * ## Why the readings are a prop and not a hook call
+ *
+ * Both views read the same four panels, and the page owns that read. A hook call here would mount a
+ * second read for the Advanced view alone and let the two views drift.
  */
 import { PANEL_GROUPS } from "./panel-groups.js";
 import { RecordedPanel } from "./RecordedPanels.js";
@@ -29,15 +34,11 @@ import type { Capability } from "../../state/capability.js";
 import type { PanelGroup } from "./panel-groups.js";
 import type { PanelDetail } from "../../components/panel-detail.js";
 import type { RecordedInput } from "./RecordedPanels.js";
-import type { Recordings } from "./panel-access.js";
-import type { Snapshot } from "../../../../core/types/snapshot.js";
+import type { RecordedReadings } from "./useRecordedReadings.js";
 import type { ViewMode } from "../../components/ViewToggle.js";
 
 export type PanelGroupsProps = {
-  readonly pool: string;
-  readonly date: string;
-  readonly snapshot: Snapshot;
-  readonly recordings: Recordings;
+  readonly readings: RecordedReadings;
   readonly capability: Capability;
   readonly detail: PanelDetail;
   readonly mode: ViewMode;
@@ -60,10 +61,7 @@ function GroupBody({ group, props }: { readonly group: PanelGroup; readonly prop
   if (group.kind === "simulated") return <RunPanels capability={props.capability} mode={props.mode} />;
 
   const input: RecordedInput = {
-    pool: props.pool,
-    date: props.date,
-    snapshot: props.snapshot,
-    recordings: props.recordings,
+    readings: props.readings,
     detail: props.detail,
     mode: props.mode,
   };

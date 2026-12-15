@@ -3,9 +3,10 @@
  *
  * A Vercel Node.js function. Everything it does is delegate: the environment is
  * read here and nowhere else, and the decision about what to answer is made in
- * `application/market-api/`, which `tsc` typechecks and `vitest` drives. This file
- * is not in the repository's `tsconfig` include list, so any logic written here
- * would be the one part of the product with no type check and no test.
+ * `application/market-api/`, which `tsc` typechecks and `vitest` drives. `api/` is
+ * in `tsconfig.json`, and `check-arch.mjs`'s `api delegation` check refuses any
+ * value import that does not resolve into `application/`, so a future edit cannot
+ * quietly put logic in this file.
  *
  * The key is passed straight to the bridge, which passes it straight to the
  * client's auth header. It is never logged, never placed in the response, and

@@ -1,6 +1,8 @@
 import type { Clamp } from "../../../../core/types/config.js";
 import type { FieldState } from "./useSimulationParams.js";
 import type { LookbackOption } from "./bounds-preview.js";
+import { COMMITTED_WORDS } from "./sizing-subject.js";
+import type { SeriesWords } from "./sizing-subject.js";
 
 /**
  * Lookback, as presets plus a custom field.
@@ -24,22 +26,39 @@ export function LookbackInput({
   options,
   availableDays,
   bounds,
+  words = COMMITTED_WORDS,
 }: {
   readonly field: FieldState;
   readonly onChange: (raw: string) => void;
   readonly options: readonly LookbackOption[];
   readonly availableDays: number;
   readonly bounds: Clamp;
+  /**
+   * The vocabulary of the series being sized.
+   *
+   * Optional and defaulted to the committed words, because the committed path is the one every
+   * caller named before a live series could be sized, and its sentences must not move. A live
+   * response carries hourly candles, and "This snapshot holds 15 days of history" would be a
+   * factor-of-24 overstatement of what the reader has.
+   */
+  readonly words?: SeriesWords;
 }) {
   return (
     <div className="field">
       <span className="field__label" id="lookback-label">
-        Lookback window
+        Lookback window <span className="field__flag">Required</span>
       </span>
-      <PresetRow field={field} onChange={onChange} options={options} bounds={bounds} />
-      <p className="field__note">
+      <PresetRow
+        field={field}
+        onChange={onChange}
+        options={options}
+        bounds={bounds}
+        words={words}
+      />
+      <p className={field.error === null ? "field__note" : "field__note field__note--error"}>
         {field.error ??
-          `This snapshot holds ${availableDays} days of history. A longer window cannot be simulated.`}
+          `This ${words.series} holds ${availableDays} ${availableDays === 1 ? words.unit : words.units} ` +
+            "of history. A longer window cannot be simulated."}
       </p>
     </div>
   );
@@ -50,16 +69,18 @@ function PresetRow({
   onChange,
   options,
   bounds,
+  words,
 }: {
   readonly field: FieldState;
   readonly onChange: (raw: string) => void;
   readonly options: readonly LookbackOption[];
   readonly bounds: Clamp;
+  readonly words: SeriesWords;
 }) {
   return (
     <div className="lookback" role="group" aria-labelledby="lookback-label">
       {options.map((option) => (
-        <PresetButton key={option.days} option={option} field={field} onChange={onChange} />
+        <PresetButton key={option.days} option={option} field={field} onChange={onChange} words={words} />
       ))}
       <input
         className="field__input num lookback__custom"
@@ -68,7 +89,7 @@ function PresetRow({
         max={bounds.max}
         step={1}
         inputMode="numeric"
-        aria-label="Custom lookback in days"
+        aria-label={`Custom lookback in ${words.units}`}
         aria-invalid={field.error !== null}
         value={field.raw}
         onChange={(event) => onChange(event.target.value)}
@@ -81,10 +102,12 @@ function PresetButton({
   option,
   field,
   onChange,
+  words,
 }: {
   readonly option: LookbackOption;
   readonly field: FieldState;
   readonly onChange: (raw: string) => void;
+  readonly words: SeriesWords;
 }) {
   return (
     <button
@@ -92,10 +115,11 @@ function PresetButton({
       className="lookback__preset"
       aria-pressed={field.raw === String(option.days)}
       disabled={!option.available}
-      title={option.reason ?? `${option.days} days`}
+      title={option.reason ?? `${option.days} ${words.units}`}
       onClick={() => onChange(String(option.days))}
     >
-      {option.days}d
+      {option.days}
+      {words.short}
     </button>
   );
 }

@@ -33,8 +33,22 @@
  *
  * An entrance animation delays the number, and the number is the point. There is no
  * transition on any mark and no mount state.
+ *
+ * ## Why there is no `<figcaption>` and the drawing is wrapped in `ChartPlot`
+ *
+ * This is the one interactive chart: the `<svg>` is itself focusable because arrow keys move
+ * along the period axis. Its summary is its `aria-label`, and the sentences that read it live
+ * in `StabilityCard` *after* the figure — the pointer readout, the profile summary and the shape
+ * sentence. So the figure holds only the drawing, and there is nothing inside it that has to
+ * stay still while the plot scrolls on a narrow screen.
+ *
+ * `ChartPlot` still wraps it, for two reasons: the scroll region is what makes the minimum
+ * width usable on a phone at all, and the `overflow-x` has to sit on an element that does not
+ * also hold text the reader needs. Two tab stops result — the region scrolls, the drawing
+ * selects — and they do different things, so collapsing them would lose one of the two.
  */
 import { CHART_HEIGHT, CHART_WIDTH } from "../../components/charts/chart-geometry.js";
+import { ChartPlot } from "../../components/charts/ChartPlot.js";
 import { PeriodAxis, PlotFrame, ValueAxis } from "./ProfileAxes.js";
 import { ProfileMarks } from "./ProfileMarks.js";
 import { slotAtPosition } from "./profile-geometry.js";
@@ -58,21 +72,23 @@ export function PeriodProfileChart({
 }: ProfileChartProps) {
   return (
     <figure className="chart chart--profile">
-      <svg
-        className="chart__svg profile"
-        viewBox={`0 0 ${String(CHART_WIDTH)} ${String(CHART_HEIGHT)}`}
-        role="img"
-        tabIndex={0}
-        aria-label={ariaLabel(profile)}
-        onKeyDown={onKeyDown}
-        onMouseMove={(event) => onSelect(pointerSlot(event, profile.points.length))}
-        onMouseLeave={() => onSelect(null)}
-      >
-        <ValueAxis />
-        <PeriodAxis points={profile.points} />
-        <PlotFrame />
-        <ProfileMarks points={profile.points} target={target} selected={selected} />
-      </svg>
+      <ChartPlot label={ariaLabel(profile)}>
+        <svg
+          className="chart__svg profile"
+          viewBox={`0 0 ${String(CHART_WIDTH)} ${String(CHART_HEIGHT)}`}
+          role="img"
+          tabIndex={0}
+          aria-label={ariaLabel(profile)}
+          onKeyDown={onKeyDown}
+          onMouseMove={(event) => onSelect(pointerSlot(event, profile.points.length))}
+          onMouseLeave={() => onSelect(null)}
+        >
+          <ValueAxis />
+          <PeriodAxis points={profile.points} />
+          <PlotFrame />
+          <ProfileMarks points={profile.points} target={target} selected={selected} />
+        </svg>
+      </ChartPlot>
     </figure>
   );
 }

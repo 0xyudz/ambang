@@ -2,7 +2,9 @@ import type { ReactNode } from "react";
 
 import { formatUsd } from "../../../../core/format/usd.js";
 import { formatPctPoints } from "../../../../core/format/pct.js";
+import { COMMITTED_WORDS } from "./sizing-subject.js";
 import type { BoundsPreviewResult } from "./bounds-preview.js";
+import type { SeriesWords } from "./sizing-subject.js";
 
 /**
  * The absolute bounds, before the user commits to them.
@@ -16,13 +18,24 @@ import type { BoundsPreviewResult } from "./bounds-preview.js";
  * as two numbers that disagree with the slider. They are displayed, not asserted
  * away: a silent mismatch is the bug worth seeing.
  */
-export function BoundsPreview({ preview }: { readonly preview: BoundsPreviewResult }) {
+export function BoundsPreview({
+  preview,
+  words = COMMITTED_WORDS,
+}: {
+  readonly preview: BoundsPreviewResult;
+  /** The vocabulary of the series: the spot note names where the last close came from. */
+  readonly words?: SeriesWords;
+}) {
   if (!preview.ok) return <Unavailable reason={preview.reason} />;
 
   return (
     <div className="bounds-preview">
       <dl className="bounds-preview__grid">
-        <Row label="Spot" value={formatUsd(preview.spot)} note="last close in the snapshot" />
+        <Row
+          label="Spot"
+          value={formatUsd(preview.spot)}
+          note={`last close in the ${words.series}`}
+        />
         <Row
           label="Lower threshold"
           value={formatUsd(preview.bounds.lower)}

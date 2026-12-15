@@ -42,8 +42,20 @@
  * receipt, because "this receipt was never committed" outranks "this hash differs":
  * a reader who saw only the second would look for an arithmetic problem that is not
  * the reason the receipt was refused.
+ *
+ * `configVerdict` is P2-f. It is reported **after** integrity findings, so a reader
+ * sees the receipt's own integrity before learning whether it was issued under the
+ * verifier's current policy.
  */
-export function compareReceipt({ receipt, config, actualSnapshotHash, snapshotOk, rebuilt, pin }) {
+export function compareReceipt({
+  receipt,
+  config,
+  actualSnapshotHash,
+  snapshotOk,
+  rebuilt,
+  pin,
+  configVerdict,
+}) {
   const findings = [];
 
   if (pin !== undefined && pin.kind === "unpinned") {
@@ -79,7 +91,30 @@ export function compareReceipt({ receipt, config, actualSnapshotHash, snapshotOk
     );
   }
 
+  findings.push(...configFindings(configVerdict));
+
   return findings;
+}
+
+/**
+ * P2-f: config mismatch, as a finding note rather than an integrity failure.
+ *
+ * A receipt issued under a different config still recomputes correctly; this is a
+ * policy compliance check, not an integrity one. The two are reported separately so a
+ * reader knows which part of the system to investigate. `match` and `not-recorded` are
+ * not findings; `mismatch` and `unsupported` are.
+ */
+function configFindings(configVerdict) {
+  if (configVerdict.kind === "match" || configVerdict.kind === "not-recorded") return [];
+
+  if (configVerdict.kind === "mismatch") {
+    return [
+      `receipt configDigest differs: recorded ${configVerdict.recorded}, ` +
+        `current ${configVerdict.current}. The receipt was issued under a different configuration.`,
+    ];
+  }
+
+  return [`configuration verification unsupported: ${configVerdict.reason}.`];
 }
 
 /**
@@ -161,7 +196,17 @@ function compareLandingTime(receipt, blockTime) {
  * it still says nothing about whether the pool was classified — because it was written
  * before classification existed.
  */
-export function renderReport({ receipt, config, actualSnapshotHash, rebuilt, shape, findings, online, pin }) {
+export function renderReport({
+  receipt,
+  config,
+  actualSnapshotHash,
+  rebuilt,
+  shape,
+  findings,
+  online,
+  pin,
+  configVerdict,
+}) {
   const computed = rebuilt.kind === "malformed" ? "(unreadable receipt shape)" : rebuilt.resultHash;
 
   return [
@@ -172,6 +217,7 @@ export function renderReport({ receipt, config, actualSnapshotHash, rebuilt, sha
     `receipt          ${receipt.resultId} (${receipt.pool}/${receipt.date})`,
     `shape         ${shape}`,
     ...pinLines(pin),
+    ...configLines(configVerdict),
     `engine        ${receipt.engineVersion} (verifier ${config.version})`,
     `snapshotHash  stored   ${receipt.snapshotHash}`,
     `              computed ${actualSnapshotHash}`,
@@ -207,6 +253,20 @@ function pinLines(pin) {
   if (pin.kind === "pinned") return ["pin           pinned"];
 
   return [`pin           ${pin.reason}`];
+}
+
+/** P2-f: config verdict lines, when there is something to report. */
+function configLines(configVerdict) {
+  if (configVerdict.kind === "not-recorded" || configVerdict.kind === "match") return [];
+
+  if (configVerdict.kind === "mismatch") {
+    return [
+      `config        recorded  ${configVerdict.recorded}`,
+      `              current   ${configVerdict.current}`,
+    ];
+  }
+
+  return [`config        ${configVerdict.reason}`];
 }
 
 /**

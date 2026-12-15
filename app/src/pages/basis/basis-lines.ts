@@ -41,6 +41,18 @@ export type BasisRow = {
   readonly price: string;
   /** This wrapper's price against the cheapest counted one, or `—`. */
   readonly spread: string;
+  /**
+   * The same figure `spread` formats, as a number, for a bar whose length is the spread.
+   *
+   * ## Why the number travels beside the string
+   *
+   * The Intelligence dashboard draws the wrapper set as distribution bars, and a bar needs a
+   * length. Recomputing `priceUsd / cheapest.priceUsd - 1` in the view would be a second copy of
+   * the arithmetic that produced the headline — the failure this module's header exists to
+   * prevent — so the one calculation produces both forms. `null` means exactly what the `—` in
+   * `spread` means: the wrapper is not in the comparison, so it has no spread to draw.
+   */
+  readonly spreadPct: number | null;
   readonly volume: string;
   /** The wrapper this pool holds, so the row can be marked. */
   readonly isThisPool: boolean;
@@ -126,12 +138,15 @@ function linesFor(reading: WrapperBasis): BasisPanel["lines"] {
 }
 
 function row(quote: WrapperQuote, reading: WrapperBasis): BasisRow {
+  const spreadPct = spreadOf(quote, reading);
+
   return {
     key: quote.coinId,
     symbol: quote.symbol,
     issuer: quote.issuerName ?? quote.issuerId ?? "unlisted issuer",
     price: quote.priceUsd === null ? "\u2014" : formatUsdPrice(quote.priceUsd),
-    spread: spreadOf(quote, reading),
+    spread: spreadPct === null ? "\u2014" : formatPctPoints(spreadPct, 2),
+    spreadPct,
     volume: quote.volumeUsd === null ? "\u2014" : formatUsdCompact(quote.volumeUsd),
     isThisPool: quote.isThisPool,
     counted: quote.counted,
@@ -139,17 +154,17 @@ function row(quote: WrapperQuote, reading: WrapperBasis): BasisRow {
 }
 
 /**
- * One row's spread against the cheapest counted wrapper.
+ * One row's spread against the cheapest counted wrapper, in percentage points, or `null`.
  *
- * `—` rather than `0.0%` when the row was excluded: an excluded wrapper is not "equal to
- * the cheapest", it is not in the comparison at all, and printing `0.0%` for it would put
- * a number in the table that the arithmetic never produced.
+ * `null` rather than `0` when the row was excluded: an excluded wrapper is not "equal to the
+ * cheapest", it is not in the comparison at all, and a zero would put a number in the table that
+ * the arithmetic never produced. The caller prints `—` for the same reason.
  */
-function spreadOf(quote: WrapperQuote, reading: WrapperBasis): string {
+function spreadOf(quote: WrapperQuote, reading: WrapperBasis): number | null {
   const base = reading.cheapest?.priceUsd ?? null;
-  if (!quote.counted || quote.priceUsd === null || base === null || !(base > 0)) return "\u2014";
+  if (!quote.counted || quote.priceUsd === null || base === null || !(base > 0)) return null;
 
-  return formatPctPoints((quote.priceUsd / base - 1) * 100, 2);
+  return (quote.priceUsd / base - 1) * 100;
 }
 
 function pending(): BasisPanel {

@@ -25,7 +25,9 @@ export function CostToggle({
           checked={checked}
           onChange={(event) => onChange(event.target.checked)}
         />
-        <span>Include costs</span>
+        <span>
+          Include costs <span className="field__flag">Optional</span>
+        </span>
       </label>
       <p className="field__note">
         Entry and exit cost, slippage, and rebalancing. Turn it off to see the fee before costs are

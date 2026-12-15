@@ -1,0 +1,78 @@
+{
+  "_comment": "Independently declared expectations, keyed by account address. These are the claims a capture is checked AGAINST. They were measured in Phase 10.3 (docs/PHASE_10_3_REGISTRY_PROVENANCE_ASSESSMENT.md section 3.1) and are deliberately NOT derived from any capture: a verifier that reads its expectations out of the artifact it is checking proves only that the artifact agrees with itself.",
+  "_provenance": "owner/space/discriminator measured via Solana mainnet-beta getAccountInfo in Phase 10.3. Discriminators cross-checked against sha256('account:<StructName>')[0..8]: PoolState f7ede3f5d7c3de46, Whirlpool 3f95d10ce1806309, LbPair 210b3162b565b10d.",
+  "_not_established": "This file does not establish venue identity, does not establish that these accounts are still open, and does not authorize Planner execution.",
+  "_programs_comment": "Program-deployment expectations, keyed by PROGRAM ID rather than by account address. A program-deployment record carries no program id and its request.address is the derived ProgramData PDA, so a record cannot name the program it belongs to. Keying by program id is what makes this section independent: the verifier derives PDA([programId], loaderProgramId) from these two values and compares the artifact's request.address to the result. An artifact can write any address it likes; only the one its declared program id and loader produce is accepted.",
+  "_programs_provenance": "loaderProgramId read from the owner field of the Phase 10.3 captures. programDataAddress derived offline from the program id via PublicKey.findProgramAddressSync([programId], loaderProgramId), the same derivation R42 uses; recorded here so the verifier has TWO independent routes to it (the derivation it runs, and this pin). programDataHash is sha256 over the programdata payload TEXT exactly as R35 hashes it, measured from the committed capture-gen2 artifacts; it is the value that makes a substituted artifact fail, because claiming another program's address means having to produce that program's bytes.",
+  "_programs_not_established": "An entry here says which account a program's deployment should be observed at. It does not say the deployed bytes are current, and it is not an upgrade detector. Program-currency is S2 and requires a live read (docs/PHASE_10_9_2_LIVE_DEPLOYMENT_ADR.md).",
+  "accounts": {
+    "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE": {
+      "label": "Orca SOL/USDC",
+      "owner": "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc",
+      "space": 653,
+      "discriminator": "3f95d10ce1806309",
+      "expectedKind": "pool-selector"
+    },
+    "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv": {
+      "label": "Raydium CLMM SOL/USDC",
+      "owner": "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK",
+      "space": 1544,
+      "discriminator": "f7ede3f5d7c3de46",
+      "expectedKind": "pool-selector"
+    },
+    "4sC7TFsmHodm4sfFFBcKXKbL1K2V5pav52zAiokufnQy": {
+      "label": "PancakeSwap v3 USDT/USDC",
+      "owner": "HpNfyc2Saw7RKkQd8nEL4khUcuPhQ7WwY1B2qjx8jxFq",
+      "space": 1544,
+      "discriminator": "f7ede3f5d7c3de46",
+      "expectedKind": "pool-selector"
+    },
+    "13MEx6gjRadJNUdmToaGSzgeWHLH7FzScUQS9Mc5nYF5": {
+      "label": "MU/USDC (Meteora DLMM)",
+      "owner": "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo",
+      "space": 904,
+      "discriminator": "210b3162b565b10d",
+      "expectedKind": "pool-selector"
+    },
+    "FjuBy7jjf9DXj9d3R7cHpvcnoFW2iQxf7F7P3vqx4Jza": {
+      "label": "SPCX/USDC (Raydium CLMM)",
+      "owner": "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK",
+      "space": 1544,
+      "discriminator": "f7ede3f5d7c3de46",
+      "expectedKind": "pool-selector"
+    },
+    "DPAU7wDyMXDgNAfzQYMfyNqmTjzcoRsSPA2LeGH71hgi": {
+      "label": "SKHY/USDC (Meteora DLMM)",
+      "owner": "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo",
+      "space": 904,
+      "discriminator": "210b3162b565b10d",
+      "expectedKind": "pool-selector"
+    }
+  },
+  "programs": {
+    "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK": {
+      "label": "Raydium CLMM",
+      "loaderProgramId": "BPFLoaderUpgradeab1e11111111111111111111111",
+      "programDataAddress": "HzD2cCXXT3UQNjMMY6kDv9w6gZ9qquSdfoGXrLL3LXx",
+      "programDataHash": "sha256:313c18bc7cd5c89bd8aabf00cd2fa5d7ebac4c1c55b987b40097c8adbdcc93cb"
+    },
+    "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc": {
+      "label": "Orca Whirlpool",
+      "loaderProgramId": "BPFLoaderUpgradeab1e11111111111111111111111",
+      "programDataAddress": "CtXfPzz36dH5Ws4UYKZvrQ1Xqzn42ecDW6y8NKuiN8nD",
+      "programDataHash": "sha256:4d5bfa8e71caf550602cf098b17e30f8ddb8dc58dca563c4f638da501c2b3b40"
+    },
+    "HpNfyc2Saw7RKkQd8nEL4khUcuPhQ7WwY1B2qjx8jxFq": {
+      "label": "PancakeSwap v3",
+      "loaderProgramId": "BPFLoaderUpgradeab1e11111111111111111111111",
+      "programDataAddress": "66S4Bs8HVyaPdQ5JGfKixEZMf5CczcfnLGgGYEKnvi3Z",
+      "programDataHash": "sha256:3f8670b61309a591db7ec9754b820e6a4db8cf82079037895cb38e07533e5c7e"
+    },
+    "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo": {
+      "label": "Meteora DLMM",
+      "loaderProgramId": "BPFLoaderUpgradeab1e11111111111111111111111",
+      "programDataAddress": "HZcJwcJ2njPDxZtpPoKnF8v2w9QAx2rS7TdJPSRkbEhu",
+      "programDataHash": "sha256:a97de9b0f79f54e87d6fde0ba078728dbc94fd5bb329afa2f4e9da6ee4307be2"
+    }
+  }
+}

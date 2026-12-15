@@ -14,7 +14,7 @@
  *
  * The function is symmetric in `k` and `1/k`: a 2x move and a 0.5x move lose
  * exactly the same amount. That is a property of the formula, not an accident,
- * and `tests/unit/il/constant-product.test.ts` asserts it as one.
+ * and `tests/unit/engine/il/constant-product.test.ts` asserts it as one.
  *
  * Prices are quote-per-base in any consistent unit. Only the ratio matters, so
  * the caller may pass either raw USD prices or normalised ones.

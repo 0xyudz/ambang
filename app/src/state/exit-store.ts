@@ -20,10 +20,10 @@
  */
 import type { ExitScan } from "../../../core/types/exit-dependency.js";
 import { isExitScan } from "./exit-shape.js";
+import { createJsonCache, fetchJsonOrAbsent } from "./json-cache.js";
 
-const scanCache = new Map<string, Promise<ExitScan | null>>();
+const scanCache = createJsonCache<ExitScan | null>();
 
-/** `data/exit/{tokenMint}.json`. */
 export function exitScanUrl(tokenMint: string): string {
   return `/data/exit/${tokenMint}.json`;
 }
@@ -35,26 +35,16 @@ export function exitScanUrl(tokenMint: string): string {
  * evicted so a transient network failure can be retried.
  */
 export function loadExitScan(tokenMint: string): Promise<ExitScan | null> {
-  const cached = scanCache.get(tokenMint);
-  if (cached !== undefined) return cached;
-
-  const promise = fetchScan(tokenMint).catch((error: unknown) => {
-    scanCache.delete(tokenMint);
-    throw error;
-  });
-  scanCache.set(tokenMint, promise);
-  return promise;
+  return scanCache.load(tokenMint, () => fetchScan(tokenMint));
 }
 
-async function fetchScan(tokenMint: string): Promise<ExitScan | null> {
-  const url = exitScanUrl(tokenMint);
-  const response = await fetch(url, { headers: { accept: "application/json" } });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`Could not load ${url} (HTTP ${response.status}).`);
-
-  const parsed: unknown = await response.json();
-  if (!isExitScan(parsed)) throw new Error(`${url} is not a complete Ambang exit scan.`);
-  return parsed;
+function fetchScan(tokenMint: string): Promise<ExitScan | null> {
+  return fetchJsonOrAbsent<ExitScan | null>(
+    exitScanUrl(tokenMint),
+    null,
+    isExitScan,
+    "exit scan",
+  );
 }
 
 /** Clears the cache. Tests use this; nothing in the app does. */

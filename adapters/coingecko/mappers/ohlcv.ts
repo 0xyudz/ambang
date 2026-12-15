@@ -11,7 +11,21 @@
  *      assuming the order would make the series direction-dependent.
  *   3. **Deduplicate.** Paging with `before_timestamp` can repeat a boundary
  *      candle. Two rows for one timestamp would double-count that day's volume.
+ *
+ * ## Why the arithmetic is imported rather than restated
+ *
+ * The same question — "is this row a candle?" — is asked again when a committed
+ * snapshot is read, because a file on disk can be edited and its hash recomputed.
+ * Two copies of the answer would drift, and the drift would show up as a row the
+ * builder accepts and the reader refuses, or worse, the reverse. So
+ * `describeCandleArithmetic` is the single definition and this module supplies only
+ * the *policy* on top of it: repair the order and the duplicates, because paging
+ * explains both.
+ *
+ * That sharing also closed a gap here: the mapper checked price coherence and never
+ * checked volume, so a negative volume passed the build path into a snapshot.
  */
+import { describeCandleArithmetic } from "../../../core/validation/candles.js";
 import type { Candle } from "../../../core/types/candle.js";
 import type { RawOhlcvRow } from "../endpoints/ohlcv.js";
 
@@ -50,30 +64,15 @@ function describeRowProblem(row: RawOhlcvRow, index: number): string | null {
     return `row ${index} value ${nonFinite} is not a finite number (${JSON.stringify(row[nonFinite])})`;
   }
 
-  return describePriceProblem(row as unknown as Candle, index);
+  const arithmetic = describeCandleArithmetic(row as unknown as Candle);
+
+  return arithmetic === null ? null : `row ${index} ${arithmetic}`;
 }
 
 function findNonFinitePosition(row: readonly number[]): number | null {
   for (let position = 0; position < 6; position += 1) {
     const value = row[position];
     if (typeof value !== "number" || !Number.isFinite(value)) return position;
-  }
-  return null;
-}
-
-/**
- * Split from the shape checks so neither function exceeds the complexity cap.
- * A candle whose prices are inconsistent is corrupt, not merely unusual: it would
- * make the range calculation and the volume calculation disagree.
- */
-function describePriceProblem(candle: Candle, index: number): string | null {
-  const [, open, high, low, close] = candle;
-  if (high < low) return `row ${index} has high ${high} below low ${low}`;
-  if (high < Math.max(open, close)) {
-    return `row ${index} has high ${high} below open/close (${open}/${close})`;
-  }
-  if (low > Math.min(open, close)) {
-    return `row ${index} has low ${low} above open/close (${open}/${close})`;
   }
   return null;
 }

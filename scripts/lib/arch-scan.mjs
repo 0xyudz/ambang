@@ -96,3 +96,63 @@ export function extractImportSpecifiers(source) {
   for (const match of source.matchAll(BARE_IMPORT_RE)) specifiers.add(match[1]);
   return [...specifiers];
 }
+
+/**
+ * `import`/`export ... from` statements, with the binding clause kept.
+ *
+ * Group 1 is the clause between the keyword and `from`, group 2 the specifier.
+ */
+const STATEMENT_RE = /(?:^|\n)\s*(?:import|export)\s+([^;]*?)\bfrom\s*["']([^"']+)["']/g;
+
+/**
+ * Module specifiers a file imports **for a value**, not only for a type.
+ *
+ * `extractImportSpecifiers` deliberately does not make this distinction, because
+ * layer purity is about where code lives and a type import still names a layer.
+ * The simulation-boundary rule is different: a type is erased before anything
+ * runs, so `import type { Receipt }` cannot mint a receipt and must be allowed,
+ * while `import { buildIssuanceReceipt }` must not.
+ *
+ * Three shapes count as type-only:
+ *
+ *   - `import type { X } from "m"`          — the whole statement
+ *   - `import { type X } from "m"`          — every binding marked
+ *   - `import { type X, type Y } from "m"`  — same, more than one
+ *
+ * A mixed clause (`import { type X, buildY }`) is a value import, because it does
+ * pull the module in at run time. A bare `import "m"` is a value import: it runs
+ * the module for its side effects.
+ */
+export function extractValueImportSpecifiers(source) {
+  const specifiers = new Set();
+
+  for (const match of source.matchAll(STATEMENT_RE)) {
+    const clause = match[1].trim();
+    if (!isTypeOnlyClause(clause)) specifiers.add(match[2]);
+  }
+
+  for (const match of source.matchAll(BARE_IMPORT_RE)) specifiers.add(match[1]);
+
+  return [...specifiers];
+}
+
+/** Whether every binding in an import clause is a type. */
+function isTypeOnlyClause(clause) {
+  if (/^type\b/.test(clause)) return true;
+
+  const braced = clause.match(/\{([\s\S]*)\}/);
+  if (braced === null) return false;
+
+  const bindings = braced[1]
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== "");
+
+  if (bindings.length === 0) return false;
+
+  // Anything outside the braces — a default or namespace binding — is a value.
+  const outside = clause.replace(/\{[\s\S]*\}/, "").replace(/,/g, "").trim();
+  if (outside !== "") return false;
+
+  return bindings.every((entry) => /^type\s/.test(entry));
+}

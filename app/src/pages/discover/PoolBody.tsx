@@ -10,17 +10,15 @@
  * catalogue" is only claimed once the catalogue has actually loaded - the same page
  * cannot say "no such pool" and "still reading".
  *
- * ## Why the coverage panels sit above the day list
+ * ## Why the loaded state is another module again
  *
- * The capability says what Ambang *may* do; the two scans say what has actually been
- * measured about this pool. Those belong together, and both belong above a list of dates.
- * A reader who came to find out whether the exit is concentrated should not have to
- * scroll past a snapshot inventory to reach the answer.
+ * The four states here are one line each; the loaded state is the whole design sheet. Mixing
+ * them puts a six-section composition inside a branch, where the state machine stops being
+ * readable as a state machine. `PoolDetailLoaded` owns the arrangement; this file owns the
+ * choice.
  */
 import { Loading } from "../../components/Loading.js";
-import { PoolCoverage } from "./PoolCoverage.js";
-import { PoolDays } from "./PoolDays.js";
-import { PoolRecord } from "./PoolRecord.js";
+import { PoolDetailLoaded } from "./PoolDetailLoaded.js";
 import type { DiscoverRow } from "./discover-rows.js";
 import type { PanelDetail } from "../../components/panel-detail.js";
 import type { useDiscover } from "./useDiscover.js";
@@ -51,13 +49,7 @@ export function PoolBody({
   }
   if (row === null) return <NotCatalogued pool={pool} />;
 
-  return (
-    <>
-      <PoolRecord row={row} showRule={detail === "evidence"} />
-      <PoolCoverage pool={pool} detail={detail} />
-      <PoolDays history={history} />
-    </>
-  );
+  return <PoolDetailLoaded row={row} pool={pool} history={history} detail={detail} />;
 }
 
 /**

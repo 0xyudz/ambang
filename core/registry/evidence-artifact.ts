@@ -38,6 +38,7 @@
  */
 import { decodeBase64, hexPrefix } from "./account-bytes.js";
 import { isRecord } from "./guards.js";
+import type { CanonicalSourceIdentity } from "./source-identity.js";
 
 /** The number of leading bytes an Anchor discriminator occupies. Matches R23. */
 const DISCRIMINATOR_BYTES = 8;
@@ -91,6 +92,29 @@ export type ArtifactMeta = {
   readonly commitment: string;
   /** A strict instant. R18 requires it to agree with the evidence record. */
   readonly observedAt: string;
+  /**
+   * Where the bytes came from, as the capture recorded it.
+   *
+   * ## Why this is on the artifact and not only on the record
+   *
+   * The record is not served to the classifier: `data/evidence/` holds artifacts, and
+   * `data/capture-gen2/*.record.json` is read only by promotion. R47 asks about provenance at
+   * run time, so the answer has to be in the bytes the classifier reads — otherwise the rule
+   * can only fail closed, which is what it did before this field existed.
+   *
+   * ## Why putting it here is safe, and what it does not become
+   *
+   * The artifact's digest covers every field, and R15 compares that digest to the one the
+   * registry records. So a provider name cannot be edited after promotion without breaking
+   * R15. That makes the field *tamper-evident against later edits*; it does not make it
+   * *authentic*. The value is still a declaration the capture tool wrote. R47 is an
+   * approved-endpoint policy, not a proof of who served the bytes — see `source-identity.ts`
+   * for the line between the two, and `rules-provider.ts` for how the refusal is worded.
+   *
+   * `undefined` omits the field entirely, which is what keeps this a compatible addition for
+   * callers that build an artifact without one (legacy fixtures, verifier tests).
+   */
+  readonly sourceIdentity?: CanonicalSourceIdentity;
 };
 
 /**
@@ -153,8 +177,13 @@ export function buildArtifact(
     kind: meta.kind,
     network: meta.network,
     observedAt: meta.observedAt,
+    // Omitted entirely when the caller supplied none, rather than written as `null`. An
+    // absent field is what makes "this artifact predates the source-identity contract"
+    // distinguishable from "this artifact declares it has no source", and R47 reports the
+    // two differently.
+    ...(meta.sourceIdentity === undefined ? {} : { sourceIdentity: meta.sourceIdentity }),
     request: { address: observation.address, commitment: meta.commitment },
-    response: { result: { value: accountValueOf(observation) } },
+    response: { result: { context: { slot: observation.slot }, value: accountValueOf(observation) } },
   };
 }
 

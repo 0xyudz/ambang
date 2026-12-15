@@ -33,6 +33,8 @@
  */
 import { useState } from "react";
 
+import { KpiRow } from "../../components/Kpi.js";
+import { stabilityKpis } from "./stability-kpis.js";
 import { PeriodProfileChart } from "./PeriodProfileChart.js";
 import { WidthSelector } from "./WidthSelector.js";
 import { isProfileKey, stepSlot } from "./profile-keys.js";
@@ -69,6 +71,8 @@ export function StabilityCard({
 
   return (
     <section className="stability">
+      <KpiRow items={stabilityKpis(grid)} />
+
       <Verdict grid={grid} widthPct={widthPct} selected={width} />
 
       <WidthSelector

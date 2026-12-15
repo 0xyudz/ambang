@@ -63,7 +63,20 @@ function FormulaBlock({ item }: { readonly item: FormulaText }) {
   return (
     <li className="method__formula">
       <h3 className="method__formula-label">{item.label}</h3>
-      <pre className="method__expression">
+      {/*
+       * D2: at 360px this expression is wider than its container and scrolls. A
+       * scrollable region with no focusable child cannot be scrolled by keyboard, so it
+       * carries the same three attributes `ScrollableTable` documents: `tabindex="0"` to
+       * be reachable, `role="region"` to be announced as a region, and a label so a
+       * reader hearing "region" knows which formula they landed in. The label names the
+       * formula rather than saying "scrollable region", which is not a name.
+       */}
+      <pre
+        className="method__expression"
+        role="region"
+        aria-label={`${item.label} formula`}
+        tabIndex={0}
+      >
         <code>{item.expression}</code>
       </pre>
       <p className="method__note">{item.note}</p>

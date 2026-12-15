@@ -19,6 +19,14 @@
  * A snapshot whose venue has no configured fee tier is dropped rather than run on an
  * invented fee. Showing the skip means the reader can see that the lab covers 2 of 3
  * files and why, instead of assuming it covered everything.
+ *
+ * ## Why the run bar is a card and the button is the product's primary
+ *
+ * The bar is the one thing a reader acts on, so it is framed: the button sits on the white
+ * card with the coverage line beside it, and the button uses the shared `.ui-button--primary`
+ * rather than a private `.lab__button` that had its own radius, padding and hover. Before that
+ * change the lab's only control was the one control in the product that did not look like the
+ * product's controls.
  */
 import { CheckRow } from "./CheckRow.js";
 import { buttonLabel, summaryText } from "./lab-copy.js";
@@ -37,14 +45,16 @@ export type LabViewProps = {
 export function LabView({ report, running, targetCount, skipped, onRun }: LabViewProps) {
   return (
     <>
-      <div className="lab__bar">
-        <button className="lab__button" type="button" onClick={onRun} disabled={running}>
+      <div className="ui-card lab__bar">
+        <button className="ui-button ui-button--primary" type="button" onClick={onRun} disabled={running}>
           {buttonLabel(report, running)}
         </button>
-        <p className="lab__summary num">{summaryText(report, targetCount)}</p>
+        <p className="lab__summary num" role="status">
+          {summaryText(report, targetCount)}
+        </p>
       </div>
       {report === null ? <Before /> : <Results report={report} />}
-      {skipped.length === 0 ? null : <p className="lab__skipped">{skipped.join(" ")}</p>}
+      {skipped.length === 0 ? null : <Skipped reasons={skipped} />}
     </>
   );
 }
@@ -59,7 +69,7 @@ export function LabView({ report, running, targetCount, skipped, onRun }: LabVie
  */
 function Before() {
   return (
-    <div className="lab__before">
+    <div className="ui-card lab__before">
       <p>
         Pressing the button runs six checks against the snapshots committed in{" "}
         <code>data/snapshots/</code>, using the same engine module that{" "}
@@ -78,10 +88,34 @@ function Before() {
 /** The six rows, in the order the runner produced them. */
 function Results({ report }: { readonly report: LabReport }) {
   return (
-    <ol className="lab__results">
-      {report.results.map((result) => (
-        <CheckRow key={result.id} result={result} />
-      ))}
-    </ol>
+    <section className="lab__section">
+      <h2 className="ui-section-head__title">The six checks</h2>
+      <ol className="lab__results">
+        {report.results.map((result) => (
+          <CheckRow key={result.id} result={result} />
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/**
+ * The snapshots the lab could not use.
+ *
+ * A heading rather than a bare paragraph: a sentence that begins "USDT / USDC (4sC7TFsm…) on
+ * 2026-12-02 has no known fee tier." under a results list reads as one more check result. The
+ * heading says what the block is — files this run did not cover — and the list gives each one
+ * its own line so two skipped dates are visibly two.
+ */
+function Skipped({ reasons }: { readonly reasons: readonly string[] }) {
+  return (
+    <section className="lab__section">
+      <h2 className="ui-section-head__title">Snapshots this run did not cover</h2>
+      <ul className="lab__skipped">
+        {reasons.map((reason) => (
+          <li key={reason}>{reason}</li>
+        ))}
+      </ul>
+    </section>
   );
 }

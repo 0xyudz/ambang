@@ -1,43 +1,76 @@
+/**
+ * The shell: a left rail, a top bar, the page, and the closing band.
+ *
+ * ## Why the layout is two columns and not a stacked header
+ *
+ * The mockups frame every screen the same way: a fixed rail on the left carrying the four
+ * working areas, and a top bar carrying the wordmark, the tagline and the account control.
+ * The page then scrolls inside the remaining width. That is a real change from the
+ * previous shell, where the nav sat in the same row as the wordmark and the content was
+ * centred in the full viewport — the rail costs 240px of width and gives back a permanent
+ * map of the product plus a stable content column that does not re-centre as the nav
+ * wraps.
+ *
+ * ## Why the rail is `position: sticky` and the top bar is not
+ *
+ * The rail is tall and mostly empty below its links; making it sticky means it stays
+ * usable while a long table scrolls, and `align-self: start` is what allows that inside a
+ * flex row. The top bar scrolls away deliberately: it carries nothing a reader needs once
+ * they are inside the content, and pinning it would cost 65px of vertical space on every
+ * phone.
+ *
+ * ## Why the account control is a disabled chip and not a wallet button
+ *
+ * The mockup shows `0x4e…9f2a` with a chevron. This build has no wallet connection, no
+ * account, and no address to show — printing a made-up address would be the clearest
+ * possible fabricated value on the screen. So the chip is drawn in the same place with
+ * the same shape and says what is true: `No wallet connected`. It is `aria-disabled`
+ * because there is nothing to open.
+ *
+ * ## Why the footer stays
+ *
+ * The mockups end at the content. This build has a verifier command and an attribution
+ * that a judge needs, so the closing band stays — it is the one place the product can
+ * state where its data comes from and how to check a receipt.
+ */
 import type { ReactNode } from "react";
 
 import { Attribution } from "./Attribution.js";
-import { MainNav } from "./MainNav.js";
+import { Icon } from "./Icon.js";
+import { SideNav } from "./SideNav.js";
 import { VERIFY_COMMAND } from "../verify-command.js";
 
 /**
- * The shell: wordmark, tagline, the four-area nav, attribution and the verifier command.
+ * The wordmark is the only place the product's name is set.
  *
- * ## Why the header, main and footer are three components
- *
- * The shell used to be one render, and it grew until it was the longest function in the
- * app. Splitting it by the three regions the page actually has keeps each one readable
- * and, more importantly, lets the nav's active-area rule live in a file named after the
- * nav rather than inside a long shell render.
- *
- * ## Why the nav is four areas and not every screen
- *
- * A row of nine links asks a reader to know what `Stability` is before they can decide
- * whether to click it. Four areas ask only which of four jobs they are doing, and each
- * area's landing page offers its own screens with a sentence each. The wordmark goes to
- * Discover because that is the one screen that needs no arguments.
- *
- * ## Why the reference screens live in the footer
- *
- * Methodology and the judge lab are how a reader checks the work, not places to work.
- * Putting them in the same row as `Planner` would suggest they are a fifth thing to do,
- * and would make the nav a list of everything rather than a list of four jobs.
- *
- * ## Why the wordmark keeps its Indonesian spelling
- *
- * `Ambang` is the product's name — the Indonesian word for *threshold*. Every other
- * string on the surface is English; a proper noun is not a translated word.
+ * It links to Discover because that is the one screen that needs no arguments — the same
+ * rule the previous header used.
  */
+function TopBar() {
+  return (
+    <header className="top-bar">
+      <div className="top-bar__inner">
+        <div className="top-bar__brand">
+          <a className="wordmark" href="#/discover">
+            Ambang
+          </a>
+          <p className="tagline">Know your threshold before you enter.</p>
+        </div>
+        <span className="account-chip" aria-disabled="true">
+          <span className="account-chip__dot" aria-hidden="true" />
+          No wallet connected
+        </span>
+      </div>
+    </header>
+  );
+}
+
 export function Layout({
   children,
   currentRoute,
 }: {
   readonly children: ReactNode;
-  /** The screen being rendered, so the header can mark its area. */
+  /** The screen being rendered, so the rail can mark its area. */
   readonly currentRoute: string;
 }) {
   return (
@@ -45,28 +78,17 @@ export function Layout({
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <SiteHeader currentRoute={currentRoute} />
-      <main className="site-main" id="main">
-        {children}
-      </main>
-      <SiteFooter />
-    </div>
-  );
-}
-
-function SiteHeader({ currentRoute }: { readonly currentRoute: string }) {
-  return (
-    <header className="site-header">
-      <div className="site-header__inner">
-        <div className="site-header__brand">
-          <a className="wordmark" href="#/discover">
-            Ambang
-          </a>
-          <p className="tagline">Know your threshold before you enter.</p>
+      <div className="app-shell__body">
+        <SideNav currentRoute={currentRoute} />
+        <div className="app-shell__column">
+          <TopBar />
+          <main className="site-main" id="main">
+            {children}
+          </main>
+          <SiteFooter />
         </div>
-        <MainNav currentRoute={currentRoute} />
       </div>
-    </header>
+    </div>
   );
 }
 
@@ -94,3 +116,6 @@ function SiteFooter() {
     </footer>
   );
 }
+
+/** Re-exported so a page that wants the same search affordance can reuse the glyph. */
+export { Icon };

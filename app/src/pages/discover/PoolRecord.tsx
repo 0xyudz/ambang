@@ -25,9 +25,9 @@
 import { CapabilityStatus } from "../../components/CapabilityStatus.js";
 import { PoolLogos } from "../../components/PoolLogos.js";
 import { RuleLine } from "../../components/RuleLine.js";
-import { CAPABILITY_DETAIL } from "../../state/capability.js";
+import { capabilityDetail } from "../../state/capability.js";
 import { FigureItem, VOLUME_HINT } from "./figure-item.js";
-import { ageFigure, feeFigure, tvlFigure, volumeFigure } from "./figures.js";
+import { ageFigure, feeParts, tvlFigure, volumeFigure } from "./figures.js";
 import { dexLabel, mechanismWord } from "./card-links.js";
 import type { DiscoverRow } from "./discover-rows.js";
 
@@ -40,6 +40,7 @@ export function PoolRecord({
   readonly showRule: boolean;
 }) {
   const { entry, snapshot, capability } = row;
+  const fee = feeParts(snapshot);
 
   return (
     <article className={`ui-card pool-card pool-card--${capability.state}`}>
@@ -54,13 +55,13 @@ export function PoolRecord({
         <CapabilityStatus state={capability.state} />
       </header>
 
-      <p className="pool-card__detail">{CAPABILITY_DETAIL[capability.state]}</p>
+      <p className="pool-card__detail">{capabilityDetail(capability)}</p>
       {showRule ? <RuleLine capability={capability} className="pool-card__rule" /> : null}
 
       <div className="ts-comp pool-card__figures">
         <FigureItem label="TVL" figure={tvlFigure(snapshot)} />
         <FigureItem label="24h volume" figure={volumeFigure(snapshot)} hint={VOLUME_HINT} />
-        <FigureItem label="Fee tier" figure={feeFigure(snapshot)} />
+        <FigureItem label="Fee tier" figure={fee.figure} note={fee.note} wide />
         <FigureItem label="History" figure={`${entry.candles} days`} />
         <FigureItem label="Pool age" figure={ageFigure(snapshot)} />
       </div>

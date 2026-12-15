@@ -27,6 +27,13 @@
  * suggests the case is handled somewhere it is not. The distinction that matters is between the
  * two reasons a refusal can have, and that is what the union carries.
  *
+ * ## Why `unavailable` is a third member and not a refusal
+ *
+ * A refusal says the pool was declined, which names a rule and the evidence that would close
+ * the gap. An outage says nothing about the pool at all: the question never reached the
+ * authority. Rendering it as `refused` would print a rule id for a check that never ran and
+ * send the reader to record evidence that cannot help, so it is its own case with no `missing`.
+ *
  * ## Why `authorized` still shows no figure
  *
  * An authorized pool may be simulated, but this screen still has no run. The four panels compare
@@ -47,10 +54,18 @@ export type Recordings = {
 export type RunAccess =
   /** A classification refused the pool. `missing` names the evidence that would close the gap. */
   | { readonly state: "refused"; readonly reason: string; readonly missing: string | null }
+  /**
+   * The decision could not be obtained. Not a refusal: nothing declined the pool, so there is
+   * no rule and no evidence gap to name — only a service to retry.
+   */
+  | { readonly state: "unavailable"; readonly reason: string }
   /** The pool may be simulated, and the panels render beside the run rather than here. */
   | { readonly state: "authorized"; readonly reason: string };
 
 export function runAccess(capability: Capability): RunAccess {
+  if (capability.state === "authorization-unavailable") {
+    return { state: "unavailable", reason: capability.reason };
+  }
   if (capability.state !== "simulation-available") {
     return { state: "refused", reason: capability.reason, missing: evidenceGap(capability) };
   }

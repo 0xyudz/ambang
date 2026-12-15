@@ -19,10 +19,10 @@
  */
 import type { WrapperBasisScan } from "../../../core/types/wrapper-basis.js";
 import { isWrapperBasisScan } from "./basis-shape.js";
+import { createJsonCache, fetchJsonOrAbsent } from "./json-cache.js";
 
-const scanCache = new Map<string, Promise<WrapperBasisScan | null>>();
+const scanCache = createJsonCache<WrapperBasisScan | null>();
 
-/** `data/basis/{rwaId}.json`. */
 export function basisScanUrl(rwaId: string): string {
   return `/data/basis/${rwaId}.json`;
 }
@@ -34,26 +34,16 @@ export function basisScanUrl(rwaId: string): string {
  * evicted so a transient network failure can be retried.
  */
 export function loadBasisScan(rwaId: string): Promise<WrapperBasisScan | null> {
-  const cached = scanCache.get(rwaId);
-  if (cached !== undefined) return cached;
-
-  const promise = fetchScan(rwaId).catch((error: unknown) => {
-    scanCache.delete(rwaId);
-    throw error;
-  });
-  scanCache.set(rwaId, promise);
-  return promise;
+  return scanCache.load(rwaId, () => fetchScan(rwaId));
 }
 
-async function fetchScan(rwaId: string): Promise<WrapperBasisScan | null> {
-  const url = basisScanUrl(rwaId);
-  const response = await fetch(url, { headers: { accept: "application/json" } });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`Could not load ${url} (HTTP ${response.status}).`);
-
-  const parsed: unknown = await response.json();
-  if (!isWrapperBasisScan(parsed)) throw new Error(`${url} is not a complete Ambang basis scan.`);
-  return parsed;
+function fetchScan(rwaId: string): Promise<WrapperBasisScan | null> {
+  return fetchJsonOrAbsent<WrapperBasisScan | null>(
+    basisScanUrl(rwaId),
+    null,
+    isWrapperBasisScan,
+    "basis scan",
+  );
 }
 
 /** Clears the cache. Tests use this; nothing in the app does. */

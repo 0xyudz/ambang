@@ -43,11 +43,21 @@ import type { Authorization, RunGate } from "../../types/authorization.js";
  */
 export class RunRefused extends Error {
   readonly rule: string;
+  /**
+   * The classifier's own reason, kept as a field as well as folded into the message.
+   *
+   * `runSimulation` converts this into `SimulationRefused`, which the boundary maps to a
+   * refusal body, and that body carries the rule *and* the reason as separate values. Recovering
+   * the reason by slicing it out of `${reason} (rule ${rule}).` would work until the sentence
+   * changed, so the two facts the error was constructed from are both kept.
+   */
+  readonly reason: string;
 
   constructor(rule: string, reason: string) {
     super(`${reason} (rule ${rule}).`);
     this.name = "RunRefused";
     this.rule = rule;
+    this.reason = reason;
   }
 }
 

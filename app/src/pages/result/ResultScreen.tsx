@@ -1,6 +1,8 @@
 import { ResultBody } from "./ResultBody.js";
 import { ResultHeader } from "./ResultHeader.js";
-import { plannerHref } from "../discover/card-links.js";
+import { ResultUnavailable } from "./ResultNotice.js";
+import { plannerHref, poolHref } from "../discover/card-links.js";
+import { Loading as LoadingLine } from "../../components/Loading.js";
 import { positionParams } from "../position/position-params.js";
 import type { ReactNode } from "react";
 import type { SnapshotLoad } from "../position/useSnapshotLookup.js";
@@ -106,36 +108,50 @@ function NoFeeTier({ snapshot, date }: { readonly snapshot: Snapshot; readonly d
       snapshot={snapshot}
       date={date}
       body={
-        <div className="result__notice">
-          <p className="state state--error" role="alert">
-            This pool has no known fee tier, so there is no position to run. Size the position
-            first and type one in.
-          </p>
-          <p className="state">
-            <a href={plannerHref(snapshot.pool.address)}>Size the position</a> and enter the tier
-            this pool charges.
-          </p>
-        </div>
+        <ResultUnavailable
+          title="This pool has no known fee tier"
+          message={
+            "The snapshot records no fee tier for this venue and this build has no typical tier " +
+            "for it, so there is no honest fee to charge the position."
+          }
+          note={
+            "Nothing was simulated and no receipt was minted. A run with an invented fee would " +
+            "answer a different question from the one the pool actually asks."
+          }
+          ways={[
+            { href: plannerHref(snapshot.pool.address), label: "Size the position" },
+            { href: poolHref(snapshot.pool.address), label: "Open the pool page" },
+          ]}
+        />
       }
     />
   );
 }
 
 function Loading() {
-  return <p className="state">Computing…</p>;
+  return <LoadingLine>Reading the snapshot for this link.</LoadingLine>;
 }
 
-/** Every dead end says what is wrong and where to fix it, never a zero. */
+/**
+ * A dead end that is about the link or the file, not about the pool.
+ *
+ * The sentence is the caller's because each one names a different fact — an unusable query key,
+ * an absent snapshot — and the note states the shared consequence: nothing ran.
+ */
 function Blocked({ message }: { readonly message: string }) {
   return (
-    <div className="result__notice">
-      <p className="state state--error" role="alert">
-        {message}
-      </p>
-      <p className="state">
-        <a href="#/discover">Pick a pool</a> and size the position again.
-      </p>
-    </div>
+    <ResultUnavailable
+      title="The snapshot could not be read"
+      message={message}
+      note={
+        "Nothing was simulated and no receipt was minted. A run is issued against a snapshot " +
+        "whose hash it records, so there is nothing to run until that file can be read."
+      }
+      ways={[
+        { href: "#/discover", label: "Pick a pool" },
+        { href: "#/planner", label: "Size a position" },
+      ]}
+    />
   );
 }
 

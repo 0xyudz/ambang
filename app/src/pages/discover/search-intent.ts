@@ -7,10 +7,20 @@
  * - Token/project names (Jupiter, Raydium)
  * - Trading pairs (SOL/USDC, USDT/USDC)
  * - Venue names (Orca, Raydium, Meteora)
- * - Pool addresses (hex strings)
+ * - Pool addresses (base58 strings)
  *
  * Network queries have special handling: searching for "Solana" should
  * return pools on the Solana network, not substring-match the DEX name.
+ *
+ * ## Why an address is 32-44 characters and not "40 or more"
+ *
+ * A Solana address is base58, and base58 has no fixed length: it encodes 32
+ * bytes, which is 43 or 44 characters for most values and 32 at the short end.
+ * The rule this file used to carry (`40+ alphanumeric`) classified almost every
+ * real address as generic text, so the address branch never ran and the search
+ * the placeholder advertises could not work. Length is checked at both ends and
+ * the alphabet is checked too: a string containing `0`, `O`, `I` or `l` is not
+ * base58 and must not be treated as an address.
  */
 
 export type SearchIntent =
@@ -29,67 +39,108 @@ const NETWORKS = {
 /** Known token tickers that are unlikely to be substrings. */
 const TICKERS = new Set(["SOL", "USDC", "USDT", "JUP", "RAY", "COPE", "GMT", "COPE"]);
 
-/** Known venue names. */
-const VENUES = {
-  orca: ["orca"],
-  raydium: ["raydium", "ray"],
-  meteora: ["meteora"],
-  "pancakeswap-v3": ["pancakeswap"],
-};
+/**
+ * The base58 alphabet: 0, O, I and l are excluded because they are ambiguous.
+ *
+ * Venue names are not a classification here. They used to have a branch that
+ * matched them and then returned `generic` anyway, which is why the table could
+ * be deleted without changing any behaviour: a venue query is a substring query,
+ * and `generic` already reads `row.dex`.
+ */
+const BASE58 = /^[1-9A-HJ-NP-Za-km-z]+$/u;
+
+/** The shortest and longest a base58-encoded 32-byte Solana address can be. */
+export const MIN_ADDRESS_LENGTH = 32;
+export const MAX_ADDRESS_LENGTH = 44;
+
+/**
+ * Whether a query is shaped like a Solana address.
+ *
+ * Both ends of the range are inclusive: 32 is a real (if rare) encoding of 32
+ * bytes and 44 is the common one. A 31-character string is a truncated paste,
+ * and treating it as an address would send it to a matcher that reads only the
+ * address field, where it could never match anything but a prefix.
+ */
+export function looksLikeAddress(text: string): boolean {
+  return (
+    text.length >= MIN_ADDRESS_LENGTH &&
+    text.length <= MAX_ADDRESS_LENGTH &&
+    BASE58.test(text)
+  );
+}
 
 /**
  * Classifies a search query to understand user intent.
  *
  * Returns the most specific classification first. For example,
- * "SOL/USDC" is classified as a pair, not as generic text.
+ * "SOL/USDC" is classified as a pair, not as generic text. The order matters and
+ * is asserted by test: a pair is checked before an address (a slash cannot appear
+ * in base58), and an address before a ticker (a 44-character base58 string may
+ * contain "SOL" as a substring and must still be read as an address).
  */
 export function classifySearchIntent(query: string): SearchIntent {
   const trimmed = query.trim();
-  if (trimmed === "") {
-    return { type: "generic", text: "" };
-  }
+  if (trimmed === "") return { type: "generic", text: "" };
 
-  const upper = trimmed.toUpperCase();
-  const lower = trimmed.toLowerCase();
-
-  // Check for pair: "SOL/USDC" or "sol/usdc"
-  if (trimmed.includes("/")) {
-    const parts = trimmed.split("/");
-    if (parts.length === 2) {
-      const sym1 = (parts[0] ?? "").toUpperCase().trim(); const sym2 = (parts[1] ?? "").toUpperCase().trim();
-      if (sym1.length >= 2 && sym1.length <= 10 && sym2.length >= 2 && sym2.length <= 10) {
-        return { type: "pair", symbols: [sym1, sym2] };
-      }
-    }
-  }
-
-  // Check for pool address (40+ hex characters, case-insensitive)
-  if (/^[a-zA-Z0-9]{40,}$/.test(trimmed)) {
-    return { type: "address", address: trimmed };
-  }
-
-  // Check for network name
-  for (const [network, keywords] of Object.entries(NETWORKS)) {
-    if (keywords.some((kw) => lower === kw)) {
-      return { type: "network", network: network as "solana" | "ethereum" | "other" };
-    }
-  }
-
-  // Check for exact ticker match (case-insensitive)
-  if (TICKERS.has(upper) && trimmed.length <= 10) {
-    return { type: "ticker", ticker: upper };
-  }
-
-  // Check for venue name
-  for (const [, keywords] of Object.entries(VENUES)) {
-    if (keywords.some((kw) => lower.includes(kw))) {
-      return { type: "generic", text: trimmed }; // Still treat as generic but venue name
-    }
-  }
-
-  // Default: generic substring search
-  return { type: "generic", text: trimmed };
+  return (
+    asPair(trimmed) ??
+    asAddress(trimmed) ??
+    asNetwork(trimmed) ??
+    asTicker(trimmed) ??
+    { type: "generic", text: trimmed }
+  );
 }
+
+/** "SOL/USDC" or "sol/usdc", when both sides look like a ticker. */
+function asPair(trimmed: string): SearchIntent | null {
+  if (!trimmed.includes("/")) return null;
+
+  const parts = trimmed.split("/");
+  if (parts.length !== 2) return null;
+
+  const sym1 = (parts[0] ?? "").toUpperCase().trim();
+  const sym2 = (parts[1] ?? "").toUpperCase().trim();
+  const ok = (symbol: string) => symbol.length >= 2 && symbol.length <= 10;
+
+  return ok(sym1) && ok(sym2) ? { type: "pair", symbols: [sym1, sym2] } : null;
+}
+
+/** A base58-shaped string of 32-44 characters. */
+function asAddress(trimmed: string): SearchIntent | null {
+  return looksLikeAddress(trimmed) ? { type: "address", address: trimmed } : null;
+}
+
+/** A known network name, matched whole rather than by substring. */
+function asNetwork(trimmed: string): SearchIntent | null {
+  const lower = trimmed.toLowerCase();
+  const match = Object.entries(NETWORKS).find(([, keywords]) =>
+    keywords.some((keyword) => lower === keyword),
+  );
+  if (match === undefined) return null;
+
+  return { type: "network", network: match[0] as "solana" | "ethereum" | "other" };
+}
+
+/** A known ticker, matched whole and case-insensitively. */
+function asTicker(trimmed: string): SearchIntent | null {
+  const upper = trimmed.toUpperCase();
+  return TICKERS.has(upper) && trimmed.length <= 10 ? { type: "ticker", ticker: upper } : null;
+}
+
+/**
+ * The fields a query is allowed to read.
+ *
+ * `pool` is required rather than optional on purpose: the address branch can
+ * only work if the caller hands over the address, and an optional field is how
+ * this defect survived in the first place.
+ */
+export type SearchableRow = {
+  readonly name: string;
+  readonly dex: string | null;
+  readonly symbols: readonly string[];
+  /** The pool address, from `DiscoverRow.entry.pool`. */
+  readonly pool: string;
+};
 
 /**
  * Filters results based on intent.
@@ -97,58 +148,89 @@ export function classifySearchIntent(query: string): SearchIntent {
  * Network queries must match the network.
  * Ticker queries must match the token symbol.
  * Pair queries must match both symbols.
+ * Address queries must match the pool address and nothing else.
  */
-export function matchesIntent(
-  row: { name: string; dex: string | null; symbols: string[] },
-  intent: SearchIntent,
-): boolean {
-  if (intent.type === "generic") {
-    // Substring match
-    const lower = intent.text.toLowerCase();
-    const haystack = [row.name, row.dex ?? "", ...row.symbols];
-    return haystack.some((value) => value.toLowerCase().includes(lower));
+export function matchesIntent(row: SearchableRow, intent: SearchIntent): boolean {
+  switch (intent.type) {
+    case "generic":
+      return matchesGeneric(row, intent.text);
+    case "network":
+      // Every committed pool in this build is on Solana. A placeholder for
+      // multi-chain support, and the reason a network query is not a failure.
+      return intent.network === "solana";
+    case "ticker":
+      return matchesTicker(row, intent.ticker);
+    case "pair":
+      return matchesPair(row, intent.symbols);
+    case "address":
+      return matchesAddress(row.pool, intent.address);
+  }
+}
+
+/**
+ * The four fields a generic query reads.
+ *
+ * These are the same four `discover-filters.ts` reads, deliberately: the two
+ * search paths used to disagree about what "search" meant, and the address-aware
+ * one was only reachable when the unified search was idle. Reading the address
+ * here is also what makes a 12-character prefix work, because a prefix is too
+ * short to be classified as an address and is therefore generic.
+ */
+function matchesGeneric(row: SearchableRow, text: string): boolean {
+  const needle = text.toLowerCase();
+  const haystack = [row.name, row.dex ?? "", ...row.symbols, row.pool];
+
+  return haystack.some((value) => value.toLowerCase().includes(needle));
+}
+
+/** Any recorded symbol that equals or contains the ticker. */
+function matchesTicker(row: SearchableRow, ticker: string): boolean {
+  return row.symbols.some((symbol) => symbol.toUpperCase().includes(ticker));
+}
+
+/** Both symbols present, in either order, read from the symbols or the name. */
+function matchesPair(row: SearchableRow, symbols: readonly [string, string]): boolean {
+  const upper1 = symbols[0].toUpperCase();
+  const upper2 = symbols[1].toUpperCase();
+  const recorded = row.symbols.map((symbol) => symbol.toUpperCase());
+
+  if (recorded.some((s) => s.includes(upper1)) && recorded.some((s) => s.includes(upper2))) {
+    return true;
   }
 
-  if (intent.type === "network") {
-    // For now, all committed pools are on Solana
-    // This is a placeholder for future multi-chain support
-    return intent.network === "solana";
-  }
+  const nameUpper = row.name.toUpperCase();
+  return pairPatterns(upper1, upper2).some((pattern) => nameUpper.includes(pattern));
+}
 
-  if (intent.type === "ticker") {
-    // Match any symbol that equals or contains the ticker
-    return row.symbols.some((sym) => sym.toUpperCase().includes(intent.ticker));
-  }
+/**
+ * The six spellings of a pair in a display name.
+ *
+ * `data/index.json` writes `SOL / USDC`; the search field's placeholder writes
+ * `SOL/USDC`. Both are accepted in either order, because a reader who knows the
+ * pair does not reliably know which side the catalogue put first.
+ */
+function pairPatterns(left: string, right: string): readonly string[] {
+  return [
+    `${left}/${right}`,
+    `${left} / ${right}`,
+    `${left}  /  ${right}`,
+    `${right}/${left}`,
+    `${right} / ${left}`,
+    `${right}  /  ${left}`,
+  ];
+}
 
-  if (intent.type === "pair") {
-    // Both symbols must be present in the row
-    const upper1 = intent.symbols[0].toUpperCase();
-    const upper2 = intent.symbols[1].toUpperCase();
-    const matches = row.symbols.map((s) => s.toUpperCase());
-    
-    // Check symbol array first
-    if (matches.some((s) => s.includes(upper1)) && matches.some((s) => s.includes(upper2))) {
-      return true;
-    }
-    
-    // Then check name (with and without spaces around the slash)
-    const nameUpper = row.name.toUpperCase();
-    const patterns = [
-      `${upper1}/${upper2}`,      // SOL/USDC
-      `${upper1} / ${upper2}`,    // SOL / USDC
-      `${upper1}  /  ${upper2}`,  // SOL  /  USDC (extra spaces)
-      `${upper2}/${upper1}`,      // USDC/SOL
-      `${upper2} / ${upper1}`,    // USDC / SOL
-      `${upper2}  /  ${upper1}`,  // USDC  /  SOL
-    ];
-    
-    return patterns.some((pattern) => nameUpper.includes(pattern));
-  }
-
-  if (intent.type === "address") {
-    // Match pool address
-    return row.name.includes(intent.address) || row.symbols.includes(intent.address);
-  }
-
-  return false;
+/**
+ * Whether a pool address answers an address query.
+ *
+ * Prefix, not substring: a reader pasting the first twelve characters of an
+ * address from a screenshot is doing something reasonable, but the match has to
+ * start where the address starts, or a fragment would match any pool that
+ * happened to contain it.
+ *
+ * Case-sensitive, because base58 is. Folding case would let two distinct
+ * addresses collide, which is the one thing an address lookup must not do.
+ */
+function matchesAddress(pool: string, address: string): boolean {
+  return address !== "" && pool.startsWith(address);
 }

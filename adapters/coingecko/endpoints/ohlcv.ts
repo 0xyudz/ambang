@@ -1,17 +1,23 @@
 /**
  * OHLCV, including the paging loop the product actually needs.
  *
- * https://docs.coingecko.com/reference/pool-ohlcv
+ * https://docs.coingecko.com/reference/pool-ohlcv-contract-address
  *
- * Verified live, and two of these are not obvious from the reference page:
+ * Verified live, and these are the properties a caller has to respect:
  *
- *   1. `start_timestamp` is accepted and **ignored**. Paging backwards with
- *      `before_timestamp` is the only way to walk history.
- *   2. A `limit=1000` day request returns roughly six months, not 1000 rows.
- *      The cap is the API's, not the parameter's, so a loop must terminate on an
- *      empty page rather than on a row count.
+ *   1. `start_timestamp` is **not a parameter** — the reference page does not list it and
+ *      the API ignores it. Paging backwards with `before_timestamp` is the only way to walk
+ *      history, so a loop built around `start_timestamp` silently returns page one forever.
+ *   2. A `limit=1000` day request returns roughly six months, not 1000 rows. The cap is the
+ *      API's, not the parameter's, so a loop must terminate on an empty page rather than on a
+ *      row count. The reference page now states this ("Each call retrieves a max 6-month
+ *      range"); when this comment was first written it did not, and the finding came from
+ *      counting rows.
  *   3. Rows come back **newest first**. The mapper sorts; this layer does not
  *      reorder, so a paging bug stays visible.
+ *
+ * The cited slug was `pool-ohlcv` until Phase 10.9.8, which is a 404 — the page had been
+ * renamed `pool-ohlcv-contract-address` upstream.
  */
 import type { ApiClient, ApiResult } from "../client.js";
 
@@ -75,7 +81,21 @@ export type OhlcvRangeResult = {
   readonly pages: number;
   /** True when the loop stopped because it reached the target, not because it ran dry. */
   readonly reachedTarget: boolean;
+  /**
+   * Why the loop stopped. `reachedTarget` alone cannot distinguish a genuinely
+   * exhausted pool from a page ceiling, and the caller needs that difference:
+   * refusing every `reachedTarget: false` would make every young pool unbuildable,
+   * while accepting every one freezes a truncated history as if it were complete.
+   *
+   * - `target-reached` — the oldest row is at or before `oldestWantedTs`.
+   * - `exhausted` — the API returned an empty page; there is no earlier history.
+   * - `no-progress` — the cursor did not move, so continuing would repeat a page.
+   * - `page-ceiling` — `maxPages` was reached before the target; history may exist.
+   */
+  readonly stopReason: OhlcvStopReason;
 };
+
+export type OhlcvStopReason = "target-reached" | "exhausted" | "no-progress" | "page-ceiling";
 
 /** Mutable accumulator, kept out of the loop body to keep the function small. */
 type RangeState = {
@@ -85,21 +105,40 @@ type RangeState = {
   oldest: number;
 };
 
+/** How far back to walk, and the safety valve. Shared by both series. */
+export type PageBackOptions = {
+  /** Stop once the oldest fetched candle is at or before this Unix second. */
+  readonly oldestWantedTs: number;
+  /** Safety valve so a pathological pool cannot page forever. */
+  readonly maxPages?: number;
+};
+
+/** Reads one page ending at or before `before`. Throws on a failed request. */
+export type OhlcvPageReader = (before: number) => Promise<readonly RawOhlcvRow[]>;
+
 /**
  * Pages backwards until the oldest row is at or before `oldestWantedTs`, or a
  * page comes back empty.
  *
- * `before_timestamp` is set to `oldestTs - 1`, not `oldestTs`. The API returns
- * data **up to and including** the candle containing the timestamp, so asking for
+ * ## Why this is separated from the pool endpoint
+ *
+ * The token OHLCV endpoint has the same contract — same `before_timestamp` off-by-one, same
+ * "max 6-month range per call", same newest-first rows — and the reference page states the
+ * off-by-one explicitly for it. Two copies of this loop would be two chances to reintroduce the
+ * bug it exists to prevent, and the token copy is the one that would be written second and
+ * tested less. So the loop takes a page reader and the endpoints differ only in that argument.
+ *
+ * `before_timestamp` is set to `oldestTs - 1`, not `oldestTs`. The API returns data
+ * **up to and including** the candle containing the timestamp, so asking for
  * `oldestTs` again would repeat that candle forever and the loop would never
  * advance. This off-by-one is the difference between a working backfill and an
  * infinite loop.
  *
  * An empty page terminates the loop. A pool with no history must not spin.
  */
-export async function fetchOhlcvRange(
-  client: ApiClient,
-  options: OhlcvRangeOptions,
+export async function pageBackwards(
+  readPage: OhlcvPageReader,
+  options: PageBackOptions,
 ): Promise<OhlcvRangeResult> {
   const maxPages = options.maxPages ?? 20;
   const state: RangeState = {
@@ -110,29 +149,47 @@ export async function fetchOhlcvRange(
   };
 
   while (state.pages < maxPages) {
-    const page = await fetchPage(client, options, state.before);
+    const page = await readPage(state.before);
     state.pages += 1;
 
-    if (page.length === 0) return finish(state, false);
+    if (page.length === 0) return finish(state, "exhausted");
 
     state.rows.push(...page);
     const pageOldest = oldestTimestamp(page);
     if (pageOldest >= state.oldest) {
       // No progress: the cursor did not move. Stop rather than re-request the
       // same page, which would otherwise loop until maxPages.
-      return finish(state, false);
+      return finish(state, "no-progress");
     }
 
     state.oldest = pageOldest;
-    if (state.oldest <= options.oldestWantedTs) return finish(state, true);
+    if (state.oldest <= options.oldestWantedTs) return finish(state, "target-reached");
     state.before = state.oldest - 1;
   }
 
-  return finish(state, false);
+  return finish(state, "page-ceiling");
 }
 
-function finish(state: RangeState, reachedTarget: boolean): OhlcvRangeResult {
-  return { rows: state.rows, pages: state.pages, reachedTarget };
+/**
+ * Pages one pool's candles backwards.
+ *
+ * A thin binding of `pageBackwards` to the pool endpoint. It exists so every existing caller keeps
+ * the signature it had, and so the endpoint this reads stays named in one place.
+ */
+export async function fetchOhlcvRange(
+  client: ApiClient,
+  options: OhlcvRangeOptions,
+): Promise<OhlcvRangeResult> {
+  return pageBackwards((before) => fetchPage(client, options, before), options);
+}
+
+function finish(state: RangeState, stopReason: OhlcvStopReason): OhlcvRangeResult {
+  return {
+    rows: state.rows,
+    pages: state.pages,
+    reachedTarget: stopReason === "target-reached",
+    stopReason,
+  };
 }
 
 async function fetchPage(

@@ -84,11 +84,21 @@ function gapLines(outcome: ResolutionGapOutcome): readonly ResolutionLine[] {
     ];
   }
 
-  const { gap, shortened } = outcome;
+  const { gap, shortened, limitations } = outcome;
+
   return [
     { key: "gap-window", text: windowGapLine(gap, shortened), kind: "finding" },
     { key: "gap-exits", text: exitGapLine(gap), kind: "finding" },
     { key: "gap-net", text: netGapLine(gap), kind: "finding" },
     { key: "gap-time", text: timeInRangeGapLine(gap), kind: "finding" },
+    // Last, and marked as a limitation rather than a finding: it qualifies the four
+    // numbers above it. A hole in the hourly window means the hourly arm saw fewer
+    // observations than a contiguous series would have, so the gap measured is a floor on
+    // what a finer series would show — never a reason to withhold the measurement.
+    ...limitations.map((text, index) => ({
+      key: `gap-limitation-${String(index)}`,
+      text,
+      kind: "unavailable" as const,
+    })),
   ];
 }

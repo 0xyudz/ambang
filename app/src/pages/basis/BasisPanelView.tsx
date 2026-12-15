@@ -35,6 +35,7 @@
  */
 import type { BasisPanel } from "./basis-lines.js";
 import type { PanelDetail } from "../../components/panel-detail.js";
+import { ScrollableTable } from "../../components/ScrollableTable.js";
 
 const LINE_CLASS: Readonly<Record<string, string>> = {
   finding: "basis-panel__line",
@@ -82,39 +83,41 @@ export function BasisPanelView({
  */
 function BasisTable({ panel }: { readonly panel: BasisPanel }) {
   return (
-    <table className="ui-table basis-panel__table">
-      <caption className="basis-panel__caption">{panel.rowsCaption}</caption>
-      <thead>
-        <tr>
-          <th scope="col">Wrapper</th>
-          <th scope="col">Issuer</th>
-          <th scope="col" className="ui-table__num">
-            Price
-          </th>
-          <th scope="col" className="ui-table__num">
-            vs cheapest
-          </th>
-          <th scope="col" className="ui-table__num">
-            24h volume
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {panel.rows.map((row) => (
-          <tr key={row.key} className={rowClass(row)}>
-            <th scope="row" className="basis-panel__wrapper">
-              {row.symbol}
-              {row.isThisPool ? <span className="basis-panel__tag">this pool</span> : null}
-              {row.counted ? null : <span className="basis-panel__tag basis-panel__tag--out">not counted</span>}
+    <ScrollableTable label={`Wrapper basis: ${panel.rowsCaption}`}>
+      <table className="ui-table basis-panel__table">
+        <caption className="basis-panel__caption">{panel.rowsCaption}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Wrapper</th>
+            <th scope="col">Issuer</th>
+            <th scope="col" className="ui-table__num">
+              Price
             </th>
-            <td>{row.issuer}</td>
-            <td className="ui-table__num">{row.price}</td>
-            <td className="ui-table__num">{row.spread}</td>
-            <td className="ui-table__num">{row.volume}</td>
+            <th scope="col" className="ui-table__num">
+              vs cheapest
+            </th>
+            <th scope="col" className="ui-table__num">
+              24h volume
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {panel.rows.map((row) => (
+            <tr key={row.key} className={rowClass(row)}>
+              <th scope="row" className="basis-panel__wrapper">
+                {row.symbol}
+                {row.isThisPool ? <span className="basis-panel__tag">this pool</span> : null}
+                {row.counted ? null : <span className="basis-panel__tag basis-panel__tag--out">not counted</span>}
+              </th>
+              <td>{row.issuer}</td>
+              <td className="ui-table__num">{row.price}</td>
+              <td className="ui-table__num">{row.spread}</td>
+              <td className="ui-table__num">{row.volume}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </ScrollableTable>
   );
 }
 

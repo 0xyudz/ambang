@@ -9,9 +9,19 @@
  * the map exists and only have to ask whether the key is in it.
  *
  * `maxEvidenceAgeDays` is in that list for a specific reason. It is a **map of
- * limits**, and R36 refuses every pool when a limit is unset. If it were allowed
- * to be absent, "absent" and "present with no entry" would take different paths
- * and only one of them would be tested.
+ * limits**, and if it were allowed to be absent, "absent" and "present with no
+ * entry" would take different paths and only one of them would be tested.
+ *
+ * ## Why `maxEvidenceAgeDays` is still required after R36 stopped reading it
+ *
+ * Phase 10.9.8 moved the freshness decision to `freshnessPolicy`, a validated document.
+ * This map is now vestigial: R36 does not consult it, and the committed registry still
+ * ships `{}`. It stays in `SECTIONS` because dropping the requirement would be a
+ * **weakening** of R01 — a registry that omits the section would start passing a rule it
+ * used to fail — and because the field is still present in every committed document, so
+ * requiring it changes nothing observable. Removing it is a separate decision for whoever
+ * deletes the field from the registry schema, and it should be made once, deliberately,
+ * in a phase that also migrates the committed files.
  *
  * ## Why R07 is not a nicety
  *
@@ -85,7 +95,7 @@ const SECTIONS = [
  * than an exception: the hash is what binds the authorization to a registry
  * revision, so a registry with no hash has nothing to bind.
  */
-export function checkRegistryShape(registry: unknown, hasher: unknown): Stage<RegistrySections> {
+export function checkRegistryShape(registry: unknown, hasher: unknown, deriveProgramAddress: unknown): Stage<RegistrySections> {
   if (!isRecord(registry)) return stopped(refusalOf("R01"));
   if (!isNonEmptyString(registry.network)) return stopped(refusalOf("R01", "network"));
 
@@ -106,6 +116,17 @@ export function checkRegistryShape(registry: unknown, hasher: unknown): Stage<Re
     layouts: registry.layouts as RegistryEntry,
     programs: registry.programs as RegistryEntry,
     maxEvidenceAgeDays: registry.maxEvidenceAgeDays as RegistryEntry,
+    // The two deployment policies travel with the hashed document. They are read as
+    // `unknown` and validated by their own rules (R46/R47), so an absent or malformed
+    // value refuses there rather than being silently coerced here.
+    minCommitmentLevel: registry.minCommitmentLevel,
+    approvedProviders: registry.approvedProviders,
+    // R36: the freshness policy, validated by `freshnessPolicyOf` inside the rule. It is read
+    // as `unknown` here for the same reason as the three policies above: this stage proves the
+    // registry is a document, not that every field in it is well formed. A malformed policy is
+    // R36's refusal, with a detail naming the field, rather than R01.
+    freshnessPolicy: registry.freshnessPolicy,
+    deriveProgramAddress,
   });
 }
 
@@ -204,9 +225,10 @@ export function checkRegistryAndEntry(input: ClassifyInput): Stage<EntryKeysCont
     snapshotType: input.snapshotType,
     artifacts: input.artifacts,
     hasher: input.hasher,
+    deriveProgramAddress: input.deriveProgramAddress,
   };
 
-  return chain(checkRegistryShape(input.registry, input.hasher), (registry) =>
+  return chain(checkRegistryShape(input.registry, input.hasher, input.deriveProgramAddress), (registry) =>
     chain(checkAsOf({ ...base, registry }), (clock) =>
       chain(checkEntryExists(clock), (entry) =>
         chain(checkEntryFields(entry), (fields) => checkEntryKeys(fields)),

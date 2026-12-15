@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "description": "LP range simulator for Solana pools, with results you can verify yourself.",
+  "engines": {
+    "node": ">=22.18"
+  },
   "bin": {
     "ambang": "bin/ambang.mjs"
   },
@@ -25,10 +28,15 @@
     "market": "node --import ./scripts/lib/ts-resolve.mjs scripts/market.mjs",
     "stamp": "node --import ./scripts/lib/ts-resolve.mjs scripts/stamp.mjs",
     "facts": "node scripts/facts.mjs",
+    "capture:evidence": "node --import ./scripts/lib/ts-resolve.mjs scripts/capture-evidence.mjs",
+    "verify:evidence": "node --import ./scripts/lib/ts-resolve.mjs scripts/verify-evidence.mjs",
+    "registry:promote": "node --import ./scripts/lib/ts-resolve.mjs scripts/registry-promote.mjs",
+    "registry:keygen": "node --import ./scripts/lib/ts-resolve.mjs scripts/registry-keygen.mjs",
     "screenshots": "node scripts/capture-screenshots.mjs",
     "check:arch": "node scripts/check-arch.mjs",
     "check:guards": "node scripts/check-guards.mjs",
     "check:pins": "node scripts/check-pins.mjs",
+    "check:classes": "node scripts/check-classes.mjs",
     "verify": "node scripts/verify.mjs"
   },
   "devDependencies": {
@@ -43,6 +51,7 @@
     "vitest": "^2.1.8"
   },
   "dependencies": {
+    "@noble/curves": "^1.9.7",
     "@solana/spl-memo": "^0.3.1",
     "@solana/web3.js": "^1.99.0",
     "bs58": "^6.0.0",

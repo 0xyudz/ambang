@@ -42,6 +42,8 @@ import {
   httpErrorKind,
   readRetryAfterMs,
 } from "./http-failure.js";
+import { readProviderError } from "./provider-error.js";
+import type { ProviderError } from "./provider-error.js";
 import { startDeadline } from "./timeout.js";
 
 export type ApiResult<T> =
@@ -58,6 +60,16 @@ export type ApiResult<T> =
        * are worth distinguishing.
        */
       readonly errorKind?: ApiErrorKind;
+      /**
+       * CoinGecko's own `error_code` and `error_message`, when the body carried them.
+       *
+       * This is the only field that separates a plan limit from a bad key: both are
+       * a `401`, and the documented codes (`10005` vs `10010`/`10011`) are the whole
+       * difference. `null` when the body named no code — a proxy page, an empty body,
+       * or a transport failure — which is a different finding from a code this
+       * repository does not recognise.
+       */
+      readonly providerError?: ProviderError | null;
       /** The server's own back-off hint, when it sent one. `null` when it did not. */
       readonly retryAfterMs?: number | null;
     };
@@ -202,6 +214,10 @@ function failure<T>(attempted: Attempt, kind: ApiErrorKind): ApiResult<T> {
     status: attempted.status,
     error: describeFailure(attempted.status, attempted.text, kind),
     errorKind: kind,
+    // Only an HTTP failure has a provider body worth parsing. A timeout or a dropped
+    // connection produced no body, and reading one would be reading a diagnostic
+    // string as if it were JSON.
+    providerError: kind === "http" || kind === "not-json" ? readProviderError(attempted.text) : null,
     retryAfterMs: attempted.retryAfterMs,
   };
 }

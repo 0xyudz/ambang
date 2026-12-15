@@ -1,143 +1,144 @@
 /**
  * Historical Market Analysis — research workspace.
  *
- * A user opens this from Research for a chosen pool, picks one of the ranges the
- * bridge can genuinely satisfy, and reads real OHLCV, volume, trade activity,
- * and coverage. Nothing here is fabricated and no range implies more than the
- * API returned.
+ * A user opens this from Research for a chosen pool, picks one of the ranges the bridge can
+ * genuinely satisfy, and reads real OHLCV, volume, trade activity, and coverage. Nothing here
+ * is fabricated and no range implies more than the API returned.
+ *
+ * ## Why the range control re-fetches instead of re-slicing
+ *
+ * The range is applied inside `useHistoricalMarketData`, which stores the range the data on
+ * screen was cut with. The alternative — slicing a cached response in the component — would put
+ * the rule "which candles belong to this range" in two places (the hook and the page), and the
+ * second copy is the one that goes stale.
+ *
+ * Because the state carries its own `range`, the coverage panel prints the range the figures
+ * beside it were cut with, so a reader never has to infer from the select's position which slice
+ * they are looking at.
+ *
+ * ## Why this file is a shell
+ *
+ * It owns one decision — which state to render — and the parts are components: the range
+ * control, the ready panels, and the two pre-data messages. Each can be read and rendered on
+ * its own, and the page stays inside the architecture size limit.
  */
-
 import { useEffect, useState } from "react";
+import { Blocked } from "../../components/Blocked.js";
 import { Loading } from "../../components/Loading.js";
 import { useDiscover } from "../discover/useDiscover.js";
-import { useHistoricalMarketData, SUPPORTED_RANGES } from "./useHistoricalMarketData.js";
-import { HistoricalOhlcvPanel } from "./HistoricalOhlcvPanel.js";
-import { HistoricalVolumePanel } from "./HistoricalVolumePanel.js";
-import { HistoricalTradesPanel } from "./HistoricalTradesPanel.js";
-import { HistoricalCoveragePanel } from "./HistoricalCoveragePanel.js";
+import { poolHref } from "../discover/card-links.js";
+import { DEFAULT_RANGE, useHistoricalMarketData } from "./useHistoricalMarketData.js";
+import { historicalSourceOf, readsDetailRecord } from "./historical-source.js";
+import { LiveHistoricalPage } from "./LiveHistoricalPage.js";
+import { NoPool } from "./HistoricalMessages.js";
+import { RangeSelector } from "./RangeSelector.js";
+import { ReadyPanels } from "./ReadyPanels.js";
+import { ResearchBack, ResearchModuleShell } from "./ResearchShell.js";
 import type { TimeRange } from "./useHistoricalMarketData.js";
 
 export function HistoricalMarketAnalysisPage({
   poolAddress,
-  onBack,
 }: {
-  readonly poolAddress: string;
-  readonly onBack: () => void;
+  readonly poolAddress: string | null;
 }) {
   const { rows } = useDiscover();
-  const [selectedRange, setSelectedRange] = useState<TimeRange>(SUPPORTED_RANGES[1]!);
+  const [selectedRange, setSelectedRange] = useState<TimeRange>(DEFAULT_RANGE);
 
-  const pool = rows.find((row) => row.entry.pool === poolAddress);
+  // One decision, one value. The branch below and the effect below both read this, so they cannot
+  // disagree about whether this address is in the committed catalogue — which is exactly how the
+  // wasted `/api/market/pool` read survived: `rows.find` returns `undefined`, and a gate written as
+  // `pool !== null` stayed open for it. See `historical-source.ts`.
+  const source = historicalSourceOf(poolAddress, rows);
   const historical = useHistoricalMarketData(poolAddress);
   const { fetch } = historical;
 
-  useEffect(() => {
-    fetch(selectedRange);
-  }, [fetch, selectedRange]);
+  // ## Why only the committed branch fetches
+  //
+  // A live-only pool is answered by `/api/market/history` inside `LiveHistoricalPage`. Running this
+  // effect for it issued a `/api/market/pool` read whose result was discarded by the branch below —
+  // a metered upstream call per page view that no reader ever saw. Measured in a browser before the
+  // fix: 2× `/history` (StrictMode) plus 2× `/pool`; after: 2× `/history` only.
+  const shouldFetch = readsDetailRecord(source);
 
-  if (!pool) {
+  useEffect(() => {
+    if (!shouldFetch) return;
+    fetch(selectedRange);
+  }, [fetch, selectedRange, shouldFetch]);
+
+  if (source.kind === "none") return <NoPool />;
+  // A pool outside the committed catalogue is not refused: it has candles, and the
+  // registry decides execution, not research. See `LiveHistoricalPage`.
+  if (source.kind === "live") {
+    return <LiveHistoricalPage poolAddress={source.poolAddress} />;
+  }
+
+  const { row } = source;
+
+  return (
+    <ResearchModuleShell
+      module="Historical Market Analysis"
+      title="Historical Market Analysis"
+      trail={[
+        { label: "Research", href: "#/research" },
+        { label: row.entry.name, href: poolHref(row.entry.pool) },
+      ]}
+      lede={
+        "Explore the recorded price, volume and trade activity behind this pool, and the coverage " +
+        "of the window it was read from. Derived figures say so; a missing hour is a gap, never a zero."
+      }
+      controls={<RangeSelector selected={selectedRange} onSelect={setSelectedRange} />}
+    >
+      <HistoricalState historical={historical} pool={row.entry.pool} />
+      <ResearchBack />
+    </ResearchModuleShell>
+  );
+}
+
+/**
+ * The load state, as four named branches.
+ *
+ * Three states rather than a chain of `&&`s: idle (nothing has happened yet), loading, error,
+ * and ready. Idle renders nothing, which is correct — the effect above starts the fetch on the
+ * first paint, so an idle frame is a single render and not a state the reader sees.
+ *
+ * ## Why the failure is a `Blocked` card and not a red paragraph
+ *
+ * The whole page is the read: if `/api/market/pool` refuses, there is no window, no candle, no
+ * figure and no chart, and a one-line alert left the reader on a page that looked like a screen
+ * with nothing on it. `Blocked` carries the four things this state owes them — what failed, the
+ * reason as the bridge worded it, what was *not* measured, and the two ways forward — and it
+ * carries them in the same card shape the rest of the page uses.
+ */
+function HistoricalState({
+  historical,
+  pool,
+}: {
+  readonly historical: ReturnType<typeof useHistoricalMarketData>;
+  readonly pool: string;
+}) {
+  const { state } = historical;
+
+  if (state.status === "loading") return <Loading>Loading observed market data…</Loading>;
+
+  if (state.status === "error") {
     return (
-      <section className="section-page">
-        <header className="ui-page-head">
-          <p className="ui-eyebrow">Historical Market Analysis</p>
-          <h1 className="ui-page-head__title">Pool Not Found</h1>
-          <p className="ui-page-head__lede">
-            This pool is not in the committed catalogue, so there is no identity to
-            analyse.
-          </p>
-        </header>
-        <p>
-          <button className="ui-button ui-button--quiet" type="button" onClick={onBack}>
-            ← Back to Research
-          </button>
-        </p>
-      </section>
+      <Blocked
+        title="The observed window could not be read"
+        message={state.error}
+        note={
+          "No candle, trade or coverage figure on this screen was computed. This is a problem " +
+          "reading the market bridge, not a finding about the pool."
+        }
+        ways={[
+          { href: poolHref(pool), label: "Open the pool" },
+          { href: "#/research", label: "Back to Research" },
+        ]}
+      />
     );
   }
 
-  return (
-    <section className="section-page research-workspace">
-      <header className="ui-page-head">
-        <p className="ui-eyebrow">Historical Market Analysis</p>
-        <h1 className="ui-page-head__title">{pool.entry.name}</h1>
-        <p className="ui-page-head__lede">
-          Observed price, volume, and trade activity for this pool. Derived figures
-          are labelled as derived; anything the source did not return is shown as a
-          gap, not as zero.
-        </p>
-      </header>
+  if (state.status === "ready") return <ReadyPanels state={state} pool={pool} />;
 
-      <div className="research-time-selector">
-        <label className="ui-field">
-          <span>Time range</span>
-          <select
-            className="ui-select"
-            value={selectedRange.hours}
-            onChange={(event) => {
-              const next = SUPPORTED_RANGES.find((range) => range.hours === Number(event.target.value));
-              if (next) setSelectedRange(next);
-            }}
-          >
-            {SUPPORTED_RANGES.map((range) => (
-              <option key={range.hours} value={range.hours}>
-                {range.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <p className="ui-hint ui-hint--muted">
-          The bridge returns roughly the last 48 hours of hourly candles and the last
-          few hours of trades. Ranges are slices of that window.
-        </p>
-      </div>
-
-      {historical.state.status === "loading" ? (
-        <Loading>Loading observed market data…</Loading>
-      ) : null}
-
-      {historical.state.status === "error" ? (
-        <p className="ui-empty ui-empty--error" role="alert">
-          Could not load market data: {historical.state.error}
-        </p>
-      ) : null}
-
-      {historical.state.status === "ready" ? (
-        <div className="research-analysis-grid">
-          <HistoricalCoveragePanel
-            range={historical.state.range}
-            oldestTs={historical.state.oldestTs}
-            newestTs={historical.state.newestTs}
-            ohlcvReason={historical.state.ohlcvReason}
-            tradesReason={historical.state.tradesReason}
-            freshnessAgeMs={historical.state.freshnessAgeMs}
-            freshnessStatus={historical.state.freshnessStatus}
-            completenessStatus={historical.state.completenessStatus}
-            completenessReason={historical.state.completenessReason}
-            origin={historical.state.origin}
-          />
-
-          <HistoricalOhlcvPanel
-            ohlcv={historical.state.ohlcv}
-            reason={historical.state.ohlcvReason}
-          />
-
-          <HistoricalVolumePanel
-            ohlcv={historical.state.ohlcv}
-            reason={historical.state.ohlcvReason}
-          />
-
-          <HistoricalTradesPanel
-            trades={historical.state.trades}
-            reason={historical.state.tradesReason}
-          />
-        </div>
-      ) : null}
-
-      <div className="research-actions">
-        <button className="ui-button ui-button--quiet" type="button" onClick={onBack}>
-          ← Back to Research
-        </button>
-      </div>
-    </section>
-  );
+  return null;
 }
+

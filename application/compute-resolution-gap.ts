@@ -39,6 +39,7 @@ import { requireRun } from "../core/engine/gate/require-run.js";
 import { alignWindow } from "../core/engine/resolution/align-window.js";
 import { resolutionGap } from "../core/engine/resolution/resolution-gap.js";
 import { resolutionWindow } from "../core/engine/resolution/window-limit.js";
+import { seriesLimitations } from "../core/validation/series-coverage.js";
 import type { AmbangConfig } from "../core/types/config.js";
 import type { Candle } from "../core/types/candle.js";
 import type { RunGate } from "../core/types/authorization.js";
@@ -71,6 +72,14 @@ export type ResolutionGapOutcome =
       readonly gap: ResolutionGap;
       /** True when the compared window is shorter than the card's. */
       readonly shortened: boolean;
+      /**
+       * What the hourly rows this comparison actually read did not cover.
+       *
+       * A hole is a limitation of the finding, not a reason to withhold it: the hourly arm
+       * measured the hours that were recorded, and a reader is told which stretch is thinner
+       * than the daily arm. Empty when the window's hourly rows are contiguous.
+       */
+      readonly limitations: readonly string[];
     }
   | { readonly kind: "unavailable"; readonly reason: ResolutionUnavailable };
 
@@ -105,7 +114,16 @@ export function computeResolutionGap(request: ResolutionGapRequest): ResolutionG
   });
 
   if (compared.kind === "unavailable") return compared;
-  return { kind: "gap", gap: compared.gap, shortened: window.shortened };
+
+  // What the hourly rows this comparison read did not cover. Measured over the aligned
+  // window rather than the whole recorded series, because the comparison is about that
+  // window: a hole outside it says nothing about this finding.
+  return {
+    kind: "gap",
+    gap: compared.gap,
+    shortened: window.shortened,
+    limitations: seriesLimitations(aligned.window.hourly, "hour"),
+  };
 }
 
 /**

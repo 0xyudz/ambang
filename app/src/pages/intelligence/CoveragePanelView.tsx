@@ -20,23 +20,40 @@
  * being a claim about the pool. The disclosure refuses that reading in the same place the
  * count appears.
  */
-import { COVERAGE_HEADING } from "./coverage-lines.js";
 import type { CoveragePanel } from "./coverage-lines.js";
 import type { PanelDetail } from "../../components/panel-detail.js";
+import { ScrollableTable } from "../../components/ScrollableTable.js";
 
 export function CoveragePanelView({
   panel,
   detail = "evidence",
+  labelledBy,
 }: {
   readonly panel: CoveragePanel;
   /** `verdict` renders the finding and the disclosure without the row table. */
   readonly detail?: PanelDetail;
+  /**
+   * The id of a heading the caller already renders, when it has one.
+   *
+   * ## Why this is a prop and not a second heading
+   *
+   * The panel's own `<h2>` is the question it answers, which is right on the Intelligence
+   * dashboard where each panel is a sibling of the others and needs to name itself. On the
+   * Data Coverage sub-screen the panel sits inside a card whose title already names the block,
+   * so rendering both printed two headings one above the other — "Recordings for this pool"
+   * followed by "What has actually been recorded about this pool?" — as if they were two
+   * sections. The caller passes its title's id here, the panel drops its duplicate, and the
+   * region keeps an accessible name either way.
+   */
+  readonly labelledBy?: string;
 }) {
   return (
-    <section className="coverage" aria-labelledby="coverage-heading">
-      <h2 className="coverage__heading" id="coverage-heading">
-        {COVERAGE_HEADING}
-      </h2>
+    <section className="coverage" aria-labelledby={labelledBy ?? "coverage-heading"}>
+      {labelledBy === undefined ? (
+        <h2 className="coverage__heading" id="coverage-heading">
+          {panel.heading}
+        </h2>
+      ) : null}
       <p className="coverage__finding">{panel.finding}</p>
 
       {detail === "evidence" ? <CoverageTable panel={panel} /> : null}
@@ -48,28 +65,42 @@ export function CoveragePanelView({
 
 function CoverageTable({ panel }: { readonly panel: CoveragePanel }) {
   return (
-    <table className="ui-table coverage__table">
-      <caption className="coverage__caption">
-        {panel.recordedCount} of {panel.totalCount} recordings exist for this pool
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">Recording</th>
-          <th scope="col">State</th>
-          <th scope="col">What it means</th>
-        </tr>
-      </thead>
-      <tbody>
-        {panel.rows.map((row) => (
-          <tr key={row.key} className={row.present ? "coverage__row" : "coverage__row coverage__row--absent"}>
-            <th scope="row" className="coverage__label">
-              {row.label}
-            </th>
-            <td className="coverage__state">{row.value}</td>
-            <td className="coverage__note">{row.note}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <>
+      {/*
+        The caption is a sibling of the scroll region, not a `<caption>` inside the table. A
+        `<caption>` is laid out at the table's width, which at 390px is 462 units inside a 322-unit
+        scroll region — so the one sentence that says what the rows are was clipped mid-word and
+        slid out of view as soon as the reader swiped the columns. The table keeps its accessible
+        name through `aria-label` below, which is not affected by the width.
+      */}
+      <p className="coverage__caption">{panel.caption}</p>
+      <ScrollableTable
+        label={`${panel.caption}: ${String(panel.recordedCount)} of ${String(panel.totalCount)} recorded`}
+      >
+        <table className="ui-table coverage__table" aria-label={panel.caption}>
+          <thead>
+            <tr>
+              <th scope="col">Recording</th>
+              <th scope="col">State</th>
+              <th scope="col">What it means</th>
+            </tr>
+          </thead>
+          <tbody>
+            {panel.rows.map((row) => (
+              <tr
+                key={row.key}
+                className={row.present ? "coverage__row" : "coverage__row coverage__row--absent"}
+              >
+                <th scope="row" className="coverage__label">
+                  {row.label}
+                </th>
+                <td className="coverage__state">{row.value}</td>
+                <td className="coverage__note">{row.note}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </ScrollableTable>
+    </>
   );
 }

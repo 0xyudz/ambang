@@ -23,23 +23,29 @@
  * it not do, how big is it, whose data is it, and where does it break.
  */
 import { Limitations } from "./Limitations.js";
+import { ScreenHead } from "../../components/ScreenHead.js";
 import { MethodAssumptions } from "./MethodAssumptions.js";
 import { MethodAttribution } from "./MethodAttribution.js";
 import { MethodComputes } from "./MethodComputes.js";
 import { MethodCounts } from "./MethodCounts.js";
 import { MethodRefusals } from "./MethodRefusals.js";
+import { MethodContents } from "./MethodContents.js";
 
 export function MethodologyPage() {
   return (
     <article className="method">
-      <header className="method__header">
-        <h1>Methodology</h1>
-        <p className="method__lede">
-          Every number Ambang shows comes out of one pure function over a committed
-          snapshot. This page states what that function computes, what it assumes, and
-          what it cannot do — so the numbers can be checked rather than believed.
-        </p>
-      </header>
+      {/*
+       * Methodology is a reference screen, not one of the four areas: it is how a reader
+       * checks the work rather than a place to work, so it has no area to mark and no trail
+       * to climb.
+       */}
+      <ScreenHead
+        trail={[]}
+        title="Methodology"
+        lede="Every number Ambang shows comes out of one pure function over a committed snapshot. This page states what that function computes, what it assumes, and what it cannot do — so the numbers can be checked rather than believed."
+      />
+
+      <MethodContents />
 
       <MethodComputes />
       <MethodAssumptions />

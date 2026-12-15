@@ -1,34 +1,38 @@
 /**
  * The head of the Intelligence page: which pool, which day, and the three separate facts.
  *
+ * ## Why the title is "Intelligence" and the pool is the crumb
+ *
+ * The design's head is `Home › Intelligence`, a 900-weight "Intelligence", and one sentence under
+ * it. The pool is not in the title there because the page was drawn as a market-wide dashboard. This
+ * page reads one pool's files, so the pool has to be stated — and the crumb is where it goes, so the
+ * title can stay the area's name and the lede can stay one sentence. Putting the pool in the title
+ * would give the screen a different name on every visit, which is the opposite of a navigable area.
+ *
  * ## Why the three facts are a list of rows rather than one sentence
  *
- * Data availability, research capability and simulation authorization are three different
- * claims, and a paragraph that merged them would let a reader carry one into the other. As three
- * labelled rows each says what kind of fact it is, and the reader can see that "Research only"
- * sits beside "3 of 4 recorded panels" without either becoming a verdict on the pool.
+ * Data availability, research capability and simulation authorization are three different claims,
+ * and a paragraph that merged them would let a reader carry one into the other. As three labelled
+ * rows each says what kind of fact it is, and the reader can see that "Research only" sits beside
+ * "3 of 4 recorded panels" without either becoming a verdict on the pool.
  *
  * ## Why the state words are not colour-coded
  *
  * `Simulation available` is the only state that earns the lime chip, and it lives in
- * `CapabilityStatus`. These three rows describe the page's inputs, not a set of actions, so they
- * stay plain text: a second coloured chip here would compete with the one that matters and imply
- * the other two are also permissions.
+ * `CapabilityStatus`. These three rows describe the page's inputs, not a set of actions, so they stay
+ * plain text: a second coloured chip here would compete with the one that matters.
  *
- * ## Why the way back to Planner is in the head
+ * ## Why the planner door is in the controls slot
  *
- * A reader who arrived from Planner to read a pool's panels will want the form again. The door is
- * the same `plannerHref` the pool page and the Discover card use, so it opens the configurator on
- * this pool rather than on the newest one.
- *
- * ## Why this page offers no way to configure a position itself
- *
- * Intelligence must not duplicate the position configuration workflow. It states what is known
- * about the pool and hands the reader to Planner, which is the one screen that owns the form.
+ * The design puts a control cluster at the right edge of its head. This page has no range control —
+ * the chart's window is the chart's own, and a second one in the head would be two controls for one
+ * slice — so the slot carries the one action the page offers: the way to configure a position in the
+ * venue being described. It is a real `<a>` to a real route, which is what the slot is for.
  */
 import { plannerHref } from "../discover/card-links.js";
 import { CapabilityStatus } from "../../components/CapabilityStatus.js";
 import { RuleLine } from "../../components/RuleLine.js";
+import { ScreenHead } from "../../components/ScreenHead.js";
 import type { Capability } from "../../state/capability.js";
 import type { SubjectLine } from "./subject-lines.js";
 
@@ -42,40 +46,31 @@ export type HeadInput = {
 
 export function IntelligenceHead(input: HeadInput) {
   return (
-    <header className="ui-page-head intelligence-head">
-      <HeadTitle name={input.name} pool={input.pool} />
-      <p className="ui-page-head__lede">
-        What is known about this pool beyond its price series: the venue it sits in, the record
-        behind it, and the four comparisons Ambang makes beside a run. Each panel states what it
-        measures, what it does not prove, and what data supports it.
-      </p>
+    <div className="intelligence-head">
+      <ScreenHead
+        trail={[{ label: input.name, href: `#/pool/${encodeURIComponent(input.pool)}` }]}
+        title="Intelligence"
+        lede={
+          "Deep market insights for this pool, read from its committed files: the venue it sits in, " +
+          "the record behind it, and the four comparisons Ambang makes beside a run."
+        }
+        subject={
+          <div className="intelligence-head__status">
+            <CapabilityStatus state={input.capability.state} />
+            <p className="intelligence-head__date num">{input.date}</p>
+          </div>
+        }
+        controls={
+          <a className="ui-button ui-button--primary" href={plannerHref(input.pool)}>
+            Configure a position
+          </a>
+        }
+      />
 
-      <div className="intelligence-head__status">
-        <CapabilityStatus state={input.capability.state} />
-        <p className="intelligence-head__date num">{input.date}</p>
-      </div>
       <RuleLine capability={input.capability} className="intelligence-head__rule" />
 
       <SubjectStrip lines={input.lines} />
-
-      <p className="intelligence-head__actions">
-        <a className="ui-button ui-button--secondary" href={plannerHref(input.pool)}>
-          Configure a position in Planner
-        </a>
-      </p>
-    </header>
-  );
-}
-
-/** The crumb, the title, and the name the crumb came from. */
-function HeadTitle({ name, pool }: { readonly name: string; readonly pool: string }) {
-  return (
-    <>
-      <p className="intelligence-head__crumb">
-        <a href={`#/pool/${encodeURIComponent(pool)}`}>{name}</a> / Intelligence
-      </p>
-      <h1 className="ui-page-head__title">Pool intelligence</h1>
-    </>
+    </div>
   );
 }
 

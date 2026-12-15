@@ -75,6 +75,15 @@ export async function fetchOhlcvWithCompletion(
  * Fetches trades for the last 24 hours.
  * We cannot distinguish "all trades fetched" from "hit page limit" in the returned array,
  * so we assume maxPages=10 means we're incomplete if we got that many pages.
+ *
+ * ## Why the window and the page walk are separate functions
+ *
+ * The loop and the date arithmetic were inline, and together they put this one function over
+ * the repository's size, statement and complexity limits. Splitting them is not cosmetic: the
+ * window is a pure calculation about a timestamp, and the walk is the only part that performs
+ * I/O, so each can be read without the other in view. The behaviour is unchanged — the same
+ * ten-page ceiling, the same `next_cursor` termination, the same incomplete verdict when the
+ * ceiling is what stopped the walk.
  */
 export async function fetchTradesWithCompletion(
   client: ApiClient,
@@ -82,41 +91,11 @@ export async function fetchTradesWithCompletion(
   pool: string,
   retrievedAt: string,
 ): Promise<TradesResult> {
-  const maxPages = 10;
   try {
-    const retrieved = new Date(retrievedAt);
-    const yesterday = new Date(retrieved.getTime() - 24 * 3600 * 1000);
-    const from = yesterday.toISOString().split("T")[0] ?? "1970-01-01";
-    const to = retrieved.toISOString().split("T")[0] ?? "1970-01-01";
-
-    let pagesFetched = 0;
-    const trades: unknown[] = [];
-    let cursor: string | null = null;
-
-    for (let page = 0; page < maxPages; page += 1) {
-      const response = await getTradesRange(client, network, pool, {
-        from,
-        to,
-        perPage: 100,
-        cursor,
-        includeAnomalous: true,
-      });
-
-      if (!response.ok) {
-        throw new Error(`Trades fetch failed: ${response.error}`);
-      }
-
-      const rows = response.data.data ?? [];
-      pagesFetched += 1;
-      trades.push(...rows);
-
-      cursor = response.data.meta?.next_cursor ?? null;
-      if (rows.length === 0 || cursor === null) break;
-    }
-
-    const hitPageLimit = pagesFetched >= maxPages && cursor !== null;
-    const mapped = mapTrades(trades);
-    const completionStatus = hitPageLimit
+    const window = tradeWindowOf(retrievedAt);
+    const walk = await walkTradePages(client, { network, pool, ...window });
+    const mapped = mapTrades(walk.trades);
+    const completionStatus = walk.hitPageLimit
       ? { complete: false, reason: `Trades may be incomplete (page limit reached)` }
       : { complete: true, reason: null };
 
@@ -124,7 +103,7 @@ export async function fetchTradesWithCompletion(
       trades:
         mapped.length > 0 ? present(mapped) : absent("No trades in the last 24 hours"),
       ...completionStatus,
-      pages: pagesFetched,
+      pages: walk.pagesFetched,
     };
   } catch (error) {
     return {
@@ -134,4 +113,80 @@ export async function fetchTradesWithCompletion(
       pages: 0,
     };
   }
+}
+
+/** The 24-hour window ending at `retrievedAt`, as the `YYYY-MM-DD` bounds the endpoint takes. */
+function tradeWindowOf(retrievedAt: string): { readonly from: string; readonly to: string } {
+  const retrieved = new Date(retrievedAt);
+  const yesterday = new Date(retrieved.getTime() - 24 * 3600 * 1000);
+
+  return {
+    from: yesterday.toISOString().split("T")[0] ?? "1970-01-01",
+    to: retrieved.toISOString().split("T")[0] ?? "1970-01-01",
+  };
+}
+
+/** One tape query's arguments: the pool, the window, and the network. */
+type TradeWalkQuery = {
+  readonly network: MarketNetwork;
+  readonly pool: string;
+  readonly from: string;
+  readonly to: string;
+};
+
+/** What the walk found: the rows, how many pages were read, and whether the ceiling stopped it. */
+type TradeWalk = {
+  readonly trades: readonly unknown[];
+  readonly pagesFetched: number;
+  readonly hitPageLimit: boolean;
+};
+
+/**
+ * Walks up to ten pages of the tape, stopping at the last page or the ceiling.
+ *
+ * `hitPageLimit` is the honest verdict: it is true only when the walk stopped *because* it ran
+ * out of pages while the provider was still offering more. An empty page or a null cursor means
+ * the tape genuinely ended, and reporting that as incomplete would understate a complete read.
+ */
+async function walkTradePages(client: ApiClient, query: TradeWalkQuery): Promise<TradeWalk> {
+  const maxPages = 10;
+  const trades: unknown[] = [];
+  let cursor: string | null = null;
+  let pagesFetched = 0;
+
+  for (let page = 0; page < maxPages; page += 1) {
+    const step = await readTradePage(client, query, cursor);
+    pagesFetched += 1;
+    trades.push(...step.rows);
+    cursor = step.nextCursor;
+    if (step.done) break;
+  }
+
+  return { trades, pagesFetched, hitPageLimit: pagesFetched >= maxPages && cursor !== null };
+}
+
+/** One page of the tape: its rows, the cursor for the next page, and whether it was the last. */
+async function readTradePage(
+  client: ApiClient,
+  query: TradeWalkQuery,
+  cursor: string | null,
+): Promise<{ readonly rows: readonly unknown[]; readonly nextCursor: string | null; readonly done: boolean }> {
+  const response = await getTradesRange(client, query.network, query.pool, {
+    from: query.from,
+    to: query.to,
+    perPage: 100,
+    cursor,
+    includeAnomalous: true,
+  });
+
+  if (!response.ok) {
+    throw new Error(`Trades fetch failed: ${response.error}`);
+  }
+
+  const rows = response.data.data ?? [];
+  const nextCursor = response.data.meta?.next_cursor ?? null;
+
+  // An empty page is as final as a null cursor: a malformed response carrying neither data nor
+  // a cursor would otherwise re-request the same page until the ceiling.
+  return { rows, nextCursor, done: rows.length === 0 || nextCursor === null };
 }

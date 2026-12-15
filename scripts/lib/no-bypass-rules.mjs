@@ -50,11 +50,22 @@ export const UNGATED_ALLOWLIST = [
   },
 ];
 
-/** The only modules allowed to mint a receipt, named rather than discovered. */
-export const ISSUANCE_SITES = [
-  "application/run-simulation.ts",
-  "app/src/pages/judge-lab/check-hash.ts",
-];
+/**
+ * The only modules allowed to mint a receipt, named rather than discovered.
+ *
+ * ## Why this list shrank from two entries to one
+ *
+ * The Judge Lab's `check-hash.ts` used to be the **second issuer**: it called
+ * `buildIssuanceReceipt` in the browser after a `requireRun`, which made it gated
+ * but still browser-side. WS-1 moved issuance behind the trusted boundary, so that
+ * row now asks `/api/simulation/run` for a receipt instead of minting one.
+ *
+ * The list is therefore exactly one entry, and that is the point: receipt minting
+ * happens in one place, on the server, inside the process that computed the
+ * authorization. `scripts/check-arch.mjs` independently forbids `app/` from
+ * importing the builder at all, so this list and that fence now agree.
+ */
+export const ISSUANCE_SITES = ["application/run-simulation.ts"];
 
 /**
  * Analyses a whole production tree.

@@ -69,6 +69,24 @@ export type GateEvidence = {
   readonly registry: unknown;
   /** Artifact path -> file text, or a marker for an unreadable entry. */
   readonly artifacts: unknown;
+  /**
+   * The registry exactly as committed, before any deployment policy was merged into it.
+   *
+   * ## Why this is separate from `registry`
+   *
+   * R49 verifies a signature over the **committed document**. The operator signs bytes in
+   * `data/registry/registry.json`; they cannot sign a document that only exists after a
+   * deployment merges its own policy values into it, because the merged form depends on which
+   * policies that deployment happens to supply.
+   *
+   * So when a caller merges policies it must say what it merged *into*, and the trust check
+   * uses that. A deployment that merges and omits this field makes the digest disagree with
+   * the manifest, which R49 refuses — fail-closed, and the refusal names the anchor.
+   *
+   * Absent means "nothing was merged", in which case `registry` is the committed document and
+   * is what a signature must cover. Test fixtures leave it unset for exactly that reason.
+   */
+  readonly committedRegistry?: unknown;
 };
 
 export type GateInput = {
@@ -82,6 +100,14 @@ export type GateInput = {
   /** The trusted instant from the application boundary. */
   readonly asOf: unknown;
   readonly hasher: Hasher;
+  /**
+   * The PDA deriver R42 needs, or omitted to fail closed at R44.
+   *
+   * Optional in the type because a caller that has not been wired for derivation is a
+   * state this function must survive. Omitting it does not skip the check — it refuses
+   * with R44, which is the difference between "unverified" and "verified".
+   */
+  readonly deriveProgramAddress?: unknown;
 };
 
 /**
@@ -99,6 +125,7 @@ export function gateRun(input: GateInput): RunGate {
     asOf: input.asOf,
     artifacts: input.evidence.artifacts,
     hasher: input.hasher,
+    deriveProgramAddress: input.deriveProgramAddress,
   });
 
   const verdict = authorizeRun({

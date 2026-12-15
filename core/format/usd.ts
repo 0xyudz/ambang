@@ -160,6 +160,54 @@ function compactParts(magnitude: number): { readonly mantissa: number; readonly 
 }
 
 /**
+ * A dollar amount below one dollar, at the precision the amount itself needs.
+ *
+ * ## Why `formatUsdCompact` cannot be used below a dollar
+ *
+ * The compact form rounds to whole dollars under $1,000 — correct for a value axis, and wrong for
+ * a figure that is the reading itself. Measured live: the Starknet / SOL pool on PumpSwap reports
+ * `liquidityUsd` of `0.0005649615081`, which the compact form printed as `$0`. A positive reserve
+ * rendered as zero is the one substitution this product forbids, and it happened on the page
+ * whose top card is that figure.
+ *
+ * `formatUsd` would print `$0.00` for the same value: the cents are real, and the reading is
+ * smaller than the smallest unit it prints. So below a cent the decimals follow the *significant
+ * digits* of the amount — three of them — and trailing zeros are dropped. Between a cent and a
+ * dollar the exact cents form is already a faithful reading, so it is used.
+ *
+ * ## Why significant digits rather than a fixed decimal count
+ *
+ * A fixed count has to be capped, and the cap is where a positive figure silently becomes `$0`
+ * again: the first draft capped at twelve decimals, so `1e-15` printed as `$0`. Significant
+ * digits are scale-free, so no magnitude is rounded away. Zero is handled before this branch
+ * because it is the one value that may legitimately print as zero.
+ */
+export function formatUsdFine(value: number): string {
+  assertFinite(value, "formatUsdFine");
+  const safe = normalizeZero(value);
+  const sign = safe < 0 ? "-" : "";
+  const magnitude = Math.abs(safe);
+
+  if (magnitude === 0) return `${sign}$0.00`;
+  if (magnitude >= 0.01) return `${sign}$${formatNumber(magnitude, 2)}`;
+
+  return `${sign}$${formatSignificant(magnitude, 3)}`;
+}
+
+/**
+ * At most `digits` significant digits, no padding, no exponent: `0.0005649…` -> `"0.000565"`.
+ *
+ * `Intl`'s significant-digit mode never emits exponential notation in `decimal` style, so the
+ * result is the plain figure every other formatter on this surface prints.
+ */
+function formatSignificant(value: number, digits: number): string {
+  return new Intl.NumberFormat(DISPLAY_LOCALE, {
+    minimumFractionDigits: 0,
+    maximumSignificantDigits: digits,
+  }).format(normalizeZero(value));
+}
+
+/**
  * A price, with enough decimals to keep two different prices distinguishable.
  *
  * A price axis cannot round to whole dollars: `$0.80` and `$1.25` would both print

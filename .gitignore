@@ -7,3 +7,14 @@ coverage/
 .DS_Store
 .vite/
 .tmp/
+
+# Phase 10.4 capture output. These are working evidence artifacts, not a runtime
+# registry: `data/capture/` is read by no loader. They are excluded so a `git add`
+# cannot sweep ~20 MB of programdata (and any future large capture) into a commit
+# by accident. Promoting a capture to runtime evidence stays a deliberate act.
+data/capture/
+# Generation-2 captures: the first generation predates the measured-genesis field, so
+# it cannot prove its own cluster. Kept on disk, not committed, for the same reasons.
+data/capture-gen2/
+# Generation-3 captures: promotion inputs, not runtime evidence. Kept out of the deployed tree.
+data/capture-gen3/

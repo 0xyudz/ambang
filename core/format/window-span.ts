@@ -61,7 +61,20 @@ export function closeCountLabel(count: number, interval: SeriesInterval | null):
   const close = count === 1 ? "close" : "closes";
   if (interval === null) return `${formatCount(count)} ${close}`;
 
-  return `${formatCount(count)} ${CLOSE_ADJECTIVE[interval]} ${close}`;
+  return `${formatCount(count)} ${intervalAdjective(interval)} ${close}`;
+}
+
+/**
+ * The adjective form of an interval: `daily`, `hourly`, or `candle`.
+ *
+ * Exported because a sentence that qualifies a *candle* rather than counting closes needs the
+ * same word: "approximated from daily highs and lows" is the same claim `90 daily closes`
+ * makes. A caller that wrote `interval + "ly"` would produce `dayly` for the one interval that
+ * matters most, which is why the table exists rather than a suffix rule.
+ */
+export function intervalAdjective(interval: SeriesInterval | null): string {
+  if (interval === null) return "candle";
+  return CLOSE_ADJECTIVE[interval];
 }
 
 /**

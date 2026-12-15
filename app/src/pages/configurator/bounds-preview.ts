@@ -24,9 +24,11 @@
  * instead of hiding it.
  */
 import { computeBounds } from "../../../../core/engine/range/bounds.js";
+import { COMMITTED_WORDS } from "./sizing-subject.js";
 import type { Bounds } from "../../../../core/engine/range/bounds.js";
 import type { AmbangConfig, Clamp } from "../../../../core/types/config.js";
 import type { Candle } from "../../../../core/types/candle.js";
+import type { SeriesWords } from "./sizing-subject.js";
 
 /**
  * The widest half-width the engine can actually build a range from.
@@ -64,6 +66,19 @@ export type BoundsPreviewResult =
       readonly upperOffsetPct: number;
       /** Entry price against spot, in percentage points. Negative means the price fell. */
       readonly spotVsEntryPct: number;
+      /**
+       * The lowest low and highest high inside the window.
+       *
+       * ## Why the envelope travels with the preview
+       *
+       * The screen draws the range as a bar with the two bounds and the spot on it, and a bar
+       * needs an axis. The window's own envelope is the only axis that means anything here: it is
+       * where price actually went, so a reader can see at a glance whether the bounds sit inside
+       * the trading range or outside it. Computing it separately in the view would slice the
+       * window a second time and could disagree with the window these bounds were centred on.
+       */
+      readonly windowLow: number;
+      readonly windowHigh: number;
     }
   | { readonly ok: false; readonly reason: string };
 
@@ -98,29 +113,23 @@ export function previewBounds(
   candles: readonly Candle[],
   widthPct: number,
   lookbackDays: number,
+  words: SeriesWords = COMMITTED_WORDS,
 ): BoundsPreviewResult {
-  if (candles.length === 0) {
-    return { ok: false, reason: "The snapshot has no candles, so there is no price to centre on." };
-  }
-  if (!isUsableWindow(candles, lookbackDays)) {
-    return {
-      ok: false,
-      reason:
-        `A ${lookbackDays}-day lookback needs ${lookbackDays} candles and this snapshot has ` +
-        `${candles.length}. Choose a shorter lookback.`,
-    };
-  }
+  const refusal = windowRefusal(candles, lookbackDays, words);
+  if (refusal !== null) return { ok: false, reason: refusal };
 
   const window = candles.slice(candles.length - lookbackDays);
   const entryPrice = window[0]![4];
   const spot = candles[candles.length - 1]![4];
 
   if (!(entryPrice > 0) || !(spot > 0)) {
-    return { ok: false, reason: "A close price in this snapshot is zero or negative." };
+    return { ok: false, reason: `A close price in this ${words.series} is zero or negative.` };
   }
 
   const bounds = safeBounds(entryPrice, widthPct);
   if (bounds === null) return { ok: false, reason: unusableWidthReason(widthPct) };
+
+  const { low, high } = envelopeOf(window);
 
   return {
     ok: true,
@@ -130,7 +139,53 @@ export function previewBounds(
     lowerOffsetPct: (bounds.lower / entryPrice - 1) * 100,
     upperOffsetPct: (bounds.upper / entryPrice - 1) * 100,
     spotVsEntryPct: (spot / entryPrice - 1) * 100,
+    windowLow: low,
+    windowHigh: high,
   };
+}
+
+/**
+ * Why this window cannot be read at all, or `null` when it can.
+ *
+ * Extracted so the two refusals are one expression in `previewBounds` rather than two returns
+ * between which the rest of the function has to be indented — and so the sentence about the
+ * lookback is built in one place, from the same words every other refusal uses.
+ */
+function windowRefusal(
+  candles: readonly Candle[],
+  lookbackDays: number,
+  words: SeriesWords,
+): string | null {
+  if (candles.length === 0) {
+    return `The ${words.series} has no candles, so there is no price to centre on.`;
+  }
+  if (isUsableWindow(candles, lookbackDays)) return null;
+
+  return (
+    `A ${lookbackDays}-${words.unit} lookback needs ${lookbackDays} candles and this ` +
+    `${words.series} has ${candles.length}. Choose a shorter lookback.`
+  );
+}
+
+/**
+ * The window's own extremes, in one pass.
+ *
+ * A spread into `Math.min`/`Math.max` would be shorter and would throw `RangeError` on a series
+ * long enough to exceed the engine's argument limit — a crash on the biggest snapshot rather than
+ * the smallest, which is the direction that reaches production. `historical-observations.ts` has
+ * the same helper for the same reason; the two are deliberately separate because one describes the
+ * window as a fact and this one describes it as the axis of a drawing.
+ */
+function envelopeOf(window: readonly Candle[]): { readonly low: number; readonly high: number } {
+  let low = Number.POSITIVE_INFINITY;
+  let high = Number.NEGATIVE_INFINITY;
+
+  for (const [, , candleHigh, candleLow] of window) {
+    if (candleLow < low) low = candleLow;
+    if (candleHigh > high) high = candleHigh;
+  }
+
+  return { low, high };
 }
 
 function unusableWidthReason(widthPct: number): string {
@@ -165,13 +220,27 @@ export type LookbackOption = {
 
 export const LOOKBACK_PRESETS = [30, 90, 180, 365] as const;
 
-export function lookbackOptions(availableDays: number): readonly LookbackOption[] {
+/**
+ * The four presets, with the reason each unavailable one gives.
+ *
+ * ## Why the words are a parameter
+ *
+ * The reason used to read "This snapshot holds 215 days." — true for every series this screen could
+ * read when it was written, and false the moment a live response carrying hourly candles reached
+ * it. A preset of 30 against fifteen hourly closes is unavailable, and calling that "15 days" would
+ * overstate the history by 24x. The caller passes the vocabulary its own series implies, and the
+ * committed path keeps the sentence it has always printed.
+ */
+export function lookbackOptions(
+  availableDays: number,
+  words: SeriesWords = COMMITTED_WORDS,
+): readonly LookbackOption[] {
   return LOOKBACK_PRESETS.map((days) => {
     if (days <= availableDays) return { days, available: true, reason: null };
     return {
       days,
       available: false,
-      reason: `This snapshot holds ${availableDays} days.`,
+      reason: `This ${words.series} holds ${availableDays} ${availableDays === 1 ? words.unit : words.units}.`,
     };
   });
 }

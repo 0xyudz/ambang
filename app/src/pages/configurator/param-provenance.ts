@@ -26,6 +26,8 @@
  */
 import { FEE_SOURCE_SHORT } from "../../../../core/format/fee-source.js";
 import { formatPct } from "../../../../core/format/pct.js";
+import { COMMITTED_WORDS } from "./sizing-subject.js";
+import type { SeriesWords } from "./sizing-subject.js";
 import type { SimulationParamsState } from "./useSimulationParams.js";
 
 /** The ways a number on this screen can come to exist. */
@@ -48,6 +50,25 @@ export const KIND_LABEL: Readonly<Record<ProvenanceKind, string>> = {
   estimate: "Venue-typical estimate",
   assumption: "Model assumption",
 };
+
+/**
+ * The heading for a recorded value on a live reading, where there is no snapshot to be recorded in.
+ *
+ * `KIND_LABEL.recorded` says "Recorded in the snapshot", which is exactly true of a committed
+ * file and false of a CoinGecko response this browser read a moment ago. The two paths print the
+ * same table, so the words are chosen by the subject's own source rather than by the table.
+ */
+export const LIVE_KIND_LABEL: Readonly<Record<ProvenanceKind, string>> = {
+  input: "From your input",
+  recorded: "Recorded in the API response",
+  estimate: "Venue-typical estimate",
+  assumption: "Model assumption",
+};
+
+/** The heading for one kind, in the words of the source the row came from. */
+export function kindLabel(kind: ProvenanceKind, words: SeriesWords): string {
+  return words.source === "live" ? LIVE_KIND_LABEL[kind] : KIND_LABEL[kind];
+}
 
 /** A dash is not used: an empty field has a reason, and the reason is a word. */
 function valueOr(raw: string, unit: string): string {
@@ -78,16 +99,36 @@ function widthRow(form: SimulationParamsState): ProvenanceRow {
   };
 }
 
-function lookbackRow(form: SimulationParamsState): ProvenanceRow {
+function lookbackRow(form: SimulationParamsState, words: SeriesWords): ProvenanceRow {
   return {
     id: "lookbackDays",
     label: "Lookback",
-    value: valueOr(form.fields.lookbackDays.raw, " days"),
+    value: valueOr(form.fields.lookbackDays.raw, ` ${words.units}`),
     kind: "input",
-    note:
-      "How many daily closes the replay uses, counted back from the newest recorded day. The " +
-      "field opens at 90 days or the snapshot's full depth, whichever is shorter.",
+    note: lookbackNote(words),
   };
+}
+
+/**
+ * What the lookback field counts, in the unit the series is actually recorded in.
+ *
+ * The committed sentence names daily closes and the snapshot's depth, and both are true of a
+ * committed file. A live response carries hourly candles, so the same sentence would tell a reader
+ * that fifteen hourly closes were fifteen days — the factor-of-24 error this screen's vocabulary
+ * exists to prevent, restated in the provenance table.
+ */
+function lookbackNote(words: SeriesWords): string {
+  if (words.source === "live") {
+    return (
+      `How many ${words.adjective} closes the replay uses, counted back from the newest close the ` +
+      "response carried. A window longer than the series cannot be replayed."
+    );
+  }
+
+  return (
+    "How many daily closes the replay uses, counted back from the newest recorded day. The " +
+    "field opens at 90 days or the snapshot's full depth, whichever is shorter."
+  );
 }
 
 /**
@@ -147,6 +188,9 @@ function unrecordedFee(form: SimulationParamsState): ProvenanceRow {
 }
 
 /** The four configured rows, in the order the form shows them. */
-export function paramProvenance(form: SimulationParamsState): readonly ProvenanceRow[] {
-  return [sizeRow(form), widthRow(form), lookbackRow(form), feeRow(form)];
+export function paramProvenance(
+  form: SimulationParamsState,
+  words: SeriesWords = COMMITTED_WORDS,
+): readonly ProvenanceRow[] {
+  return [sizeRow(form), widthRow(form), lookbackRow(form, words), feeRow(form)];
 }

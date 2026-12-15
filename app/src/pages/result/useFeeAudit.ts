@@ -28,9 +28,9 @@ import { useEffect, useRef, useState } from "react";
 import { auditFee } from "../../../../application/audit-fee.js";
 import { loadTape } from "../../state/tape-store.js";
 import { newestCandleDay } from "./audit-day.js";
+import type { Bounds } from "../../../../core/engine/range/bounds.js";
 import type { FeeAuditOutcome } from "../../../../core/types/fee-audit.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
-import type { SimulateOutput } from "../../../../core/types/simulate-io.js";
 import type { Snapshot } from "../../../../core/types/snapshot.js";
 
 export type FeeAuditState =
@@ -38,9 +38,23 @@ export type FeeAuditState =
   | { readonly status: "ready"; readonly outcome: FeeAuditOutcome }
   | { readonly status: "error"; readonly message: string };
 
+/**
+ * What the audit needs: the file, the band, and the parameters that sized the position.
+ *
+ * ## Why the band and not the whole run
+ *
+ * This used to take `output: SimulateOutput` and read `output.bounds` out of it. The audit
+ * never touched another field, so the type said the hook needed a completed simulation to
+ * answer a question about one band — and the Fee Quality screen, which has a snapshot and a
+ * configuration but deliberately runs no simulation, could not call it without inventing a
+ * run. `auditFee` itself has always taken `bounds`; this now matches the use case it wraps.
+ *
+ * `previewBounds` computes the band from the same `computeBounds` on the same window, so a
+ * caller that has no run still hands over the exact bounds the engine would have used.
+ */
 export type FeeAuditRequest = {
   readonly snapshot: Snapshot;
-  readonly output: SimulateOutput;
+  readonly bounds: Bounds;
   readonly params: SimParams;
 };
 
@@ -54,7 +68,7 @@ export function useFeeAudit(request: FeeAuditRequest | null): FeeAuditState {
           pool: request.snapshot.pool.address,
           day: newestCandleDay(request.snapshot),
           params: request.params,
-          bounds: request.output.bounds,
+          bounds: request.bounds,
         });
 
   const latest = useRef(request);
@@ -86,7 +100,7 @@ async function execute(request: FeeAuditRequest): Promise<FeeAuditState> {
 
     const outcome = auditFee({
       tape,
-      bounds: request.output.bounds,
+      bounds: request.bounds,
       params: request.params,
       tvlUsd: Number(request.snapshot.pool.reserveInUsd),
     });

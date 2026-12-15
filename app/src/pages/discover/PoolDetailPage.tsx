@@ -35,11 +35,14 @@
 import { useState } from "react";
 
 import { ViewToggle, VIEW_HINT } from "../../components/ViewToggle.js";
+import { ScreenHead } from "../../components/ScreenHead.js";
+import { CopyableAddress } from "./CopyableAddress.js";
 import { plannerHref } from "./card-links.js";
 import { intelligenceHref } from "../intelligence/intelligence-links.js";
 import { LivePoolPage } from "./LivePoolPage.js";
 import { PoolBody } from "./PoolBody.js";
 import { exactRow, poolPageSource } from "./pool-source.js";
+import type { PoolPageSource } from "./pool-source.js";
 import { useDiscover } from "./useDiscover.js";
 import { usePoolHistory } from "./usePoolHistory.js";
 import type { ViewMode } from "../../components/ViewToggle.js";
@@ -66,7 +69,7 @@ export function PoolDetailPage({ pool }: { readonly pool: string }) {
 
   if (source === "live") return <LivePoolPage pool={pool} />;
 
-  return <CataloguePoolPage pool={pool} discover={discover} row={row} />;
+  return <CataloguePoolPage pool={pool} discover={discover} row={row} source={source} />;
 }
 
 /** The committed page, kept separate so its history read starts only for a real row. */
@@ -74,17 +77,25 @@ function CataloguePoolPage({
   pool,
   discover,
   row,
+  source,
 }: {
   readonly pool: string;
   readonly discover: DiscoverState;
   readonly row: DiscoverRow | null;
+  readonly source: PoolPageSource;
 }) {
   const history = usePoolHistory(pool);
   const [mode, setMode] = useState<ViewMode>("basic");
 
   return (
     <section className="pool-detail">
-      <PoolHeader pool={pool} name={row?.entry.name ?? null} mode={mode} onChange={setMode} />
+      <PoolHeader
+        pool={pool}
+        name={row?.entry.name ?? null}
+        source={source}
+        mode={mode}
+        onChange={setMode}
+      />
       <PoolBody
         discover={discover}
         row={row}
@@ -114,37 +125,111 @@ function CataloguePoolPage({
  *
  * Exporting this component gives the tests a pure subject: the page itself reads two
  * stores, so a static render of it could only prove that loading looks like loading.
+ *
+ * ## Why the title is not "Pool not in the catalogue" until the catalogue has loaded
+ *
+ * `name` is `null` in three different situations, and they are not the same claim:
+ *
+ *   - the catalogue is still loading, so nothing is known about this address yet;
+ *   - the catalogue failed to load, so nothing *can* be known;
+ *   - the catalogue loaded and does not name this pool, which is a fact about the pool.
+ *
+ * The title used to fall back to "Pool not in the catalogue" for all three, so a reader on a
+ * slow connection was told their pool was absent for as long as the read took — and on a
+ * failed read they were told it permanently. That is the one claim this page may not make
+ * before it has looked. `source` is the same value `PoolDetailPage` already uses to choose
+ * between the committed and live bodies, so the head and the body cannot disagree about
+ * which state they are in.
+ *
+ * The address is always printed, so the head still says *which* pool is being read in every
+ * state; only the assertion about the catalogue waits for the catalogue.
  */
 export function PoolHeader({
   pool,
   name,
+  source,
   mode,
   onChange,
 }: {
   readonly pool: string;
   readonly name: string | null;
+  /** What the page knows about the catalogue, so the title can wait for it. */
+  readonly source: PoolPageSource;
   readonly mode: ViewMode;
   readonly onChange: (next: ViewMode) => void;
 }) {
   return (
-    <header className="ui-page-head pool-detail__header">
-      <p className="pool-detail__crumb">
-        <a href="#/discover">Discover</a> / pool
-      </p>
-      <h1 className="ui-page-head__title">{name ?? "Pool not in the catalogue"}</h1>
-      <p className="pool-detail__address mono">{pool}</p>
-      <p className="pool-detail__actions">
-        <a className="ui-button ui-button--secondary" href={plannerHref(pool)}>
-          Size a position
-        </a>
-        <a className="ui-button ui-button--quiet" href={intelligenceHref(pool)}>
-          Research this pool
-        </a>
-      </p>
+    <>
+      <PoolHead pool={pool} name={name} source={source} />
       <div className="pool-detail__view">
         <ViewToggle mode={mode} onChange={onChange} label="How much detail to show" />
         <p className="ui-hint">{VIEW_HINT}</p>
       </div>
-    </header>
+    </>
   );
+}
+
+/**
+ * The page's head.
+ *
+ * ## Why the crumb is built rather than written
+ *
+ * It used to read `Discover / pool` — a literal, lowercase placeholder where every other
+ * screen in the product prints the name of the thing the reader is looking at, and a `/`
+ * where `ScreenHead` draws `›`. The last crumb element is the page's own title, so writing it
+ * separately invited the two to disagree: this header's title can be "Reading the catalogue"
+ * while its crumb said "pool".
+ */
+function PoolHead({
+  pool,
+  name,
+  source,
+}: {
+  readonly pool: string;
+  readonly name: string | null;
+  /** What the page knows about the catalogue, so the title can wait for it. */
+  readonly source: PoolPageSource;
+}) {
+  return (
+    <ScreenHead
+      trail={[{ label: "Discover", href: "#/discover" }]}
+      title={titleFor(name, source)}
+      subject={<CopyableAddress value={pool} what="pool address" />}
+      lede={POOL_LEDE}
+      controls={
+        <p className="pool-detail__actions">
+          <a className="ui-button ui-button--secondary" href={plannerHref(pool)}>
+            Size a position
+          </a>
+          <a className="ui-button ui-button--quiet" href={intelligenceHref(pool)}>
+            Research this pool
+          </a>
+        </p>
+      }
+    />
+  );
+}
+
+/**
+ * The page's one-sentence purpose.
+ *
+ * It states what the reader can do here rather than what the page contains, because the
+ * figures below already say what it contains.
+ */
+const POOL_LEDE =
+  "Everything recorded about this pool, what Ambang can do with it, and the ways in — the " +
+  "verdict first, and the evidence behind it one click away.";
+
+/**
+ * The head's title, which may not claim absence before the catalogue has answered.
+ *
+ * Split out so the three-way rule is one readable expression rather than a nested ternary
+ * inside JSX, and so a test can name each case. "Pool not in the catalogue" is a fact, and
+ * a fact needs a completed lookup behind it; the two pending states say what is actually
+ * true of the page instead.
+ */
+export function titleFor(name: string | null, source: PoolPageSource): string {
+  if (name !== null) return name;
+  if (source === "pending") return "Reading the catalogue";
+  return "Pool not in the catalogue";
 }

@@ -33,7 +33,7 @@
  *     one (G2 failed: 0 of 12 pools expose a fee field).
  *
  * So the ratio is a **model output**, not an observation, and the screen must say
- * so. `rebalanceTaxAssumption` in `core/format/rebalance-tax.ts` is the sentence.
+ * so. `rebalanceTaxAssumption` in `core/format/rebalance-tax-copy.ts` is the sentence.
  */
 import type { Summary } from "../../types/simulate-io.js";
 

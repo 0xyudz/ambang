@@ -18,7 +18,7 @@
  * `rule` is the stable discriminator — a test asserts an id, not a sentence — and
  * `reason` is the human string. Phase 3.11 M6 measured three shared ids and one
  * id that collided with a state name; `RULES` in `core/registry/rules.ts` is the
- * single table, and a test asserts 41 unique ids with no collision.
+ * single table, and a test asserts every id is unique with no collision.
  */
 import type { Hasher } from "../hash/digest.js";
 import type { Authorization } from "./authorization.js";
@@ -75,4 +75,14 @@ export type ClassifyInput = {
   readonly asOf: unknown;
   readonly artifacts: unknown;
   readonly hasher: Hasher;
+  /**
+   * Derives a program-derived address from a program id and its loader, or `null`.
+   *
+   * Injected for the same reason `hasher` is: a PDA needs ed25519 curve arithmetic,
+   * which lives in an SDK `core/` may not import. Optional in the type because a
+   * caller that omits it is a state the contract must survive — R44 refuses it rather
+   * than the classifier crashing or, worse, skipping the check. See
+   * `core/registry/program-binding.ts`.
+   */
+  readonly deriveProgramAddress?: unknown;
 };

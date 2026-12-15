@@ -1,7 +1,7 @@
 /**
  * Pools for one token, for the exit-dependency scan.
  *
- * https://docs.coingecko.com/reference/token-pools-list
+ * https://docs.coingecko.com/reference/top-pools-contract-address
  *
  * ## Why `include=base_token,quote_token` is not optional
  *

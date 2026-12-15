@@ -1,5 +1,5 @@
 /**
- * The head of the configure step: which pool, which venue, which snapshot, and the way back.
+ * The head of the configure step: which pool, which venue, which source, and the way back.
  *
  * ## Why the wire venue id is printed rather than a friendly label
  *
@@ -20,11 +20,20 @@
  * The loader resolves the day in UTC. `fetchedAt` is stored with a `Z` today, but an
  * offset such as `+07:00` would make the two disagree and the run link would then name a
  * day whose file does not exist. The date passed in is the one the link carries.
+ *
+ * ## Why the source chip is a parameter
+ *
+ * The committed path prints `snapshot 2026-12-02`; a live reading has no date and no file, and
+ * printing an empty `snapshot ` would read as a snapshot of nothing. The chip states which source
+ * the numbers came from, so a reader never has to infer it from the venue name.
  */
+import { CopyableAddress } from "../discover/CopyableAddress.js";
+import { ScreenHead } from "../../components/ScreenHead.js";
 import { ViewToggle } from "../../components/ViewToggle.js";
+import { ORIGIN_LABEL } from "../../../../core/market/origin.js";
 import { mechanismWord, poolHref } from "../discover/card-links.js";
 import type { ViewMode } from "../../components/ViewToggle.js";
-import type { Snapshot } from "../../../../core/types/snapshot.js";
+import type { SizingSubject } from "./sizing-subject.js";
 
 /** What the two views differ in, for this screen. */
 export const CONFIGURE_VIEW_HINT =
@@ -32,36 +41,70 @@ export const CONFIGURE_VIEW_HINT =
   "full sentence behind each source.";
 
 export function ConfigureHeader({
-  snapshot,
-  pool,
-  date,
+  subject,
   mode,
   onChange,
 }: {
-  readonly snapshot: Snapshot;
-  readonly pool: string;
-  readonly date: string;
+  readonly subject: SizingSubject;
   readonly mode: ViewMode;
   readonly onChange: (next: ViewMode) => void;
 }) {
-  const { dex, name, type } = snapshot.pool;
+  const name = subject.name ?? "This pool";
 
   return (
-    <header className="configurator__header ui-page-head">
-      <p className="configurator__crumb">
-        <a href="#/discover">Discover</a> / <a href={poolHref(pool)}>pool</a> / Planner
-      </p>
-      <h1 className="ui-page-head__title">Size the position</h1>
-      <p className="configurator__identity">
-        <span className="configurator__pool">{name}</span>
-        <span className="mono">{dex ?? "unknown venue"}</span>
-        <span>{mechanismWord(type)}</span>
-        <span className="num">snapshot {date}</span>
-      </p>
-      <div className="configurator__view">
-        <ViewToggle mode={mode} onChange={onChange} label="How much detail to show" />
-        <p className="ui-hint">{CONFIGURE_VIEW_HINT}</p>
-      </div>
-    </header>
+    <div className="configurator__header">
+      <ScreenHead
+        trail={[
+          { label: "Discover", href: "#/discover" },
+          // The pool's own name, not the word "Pool": a generic segment between two named
+          // ones reads as a section heading rather than as a link to one specific pool.
+          { label: name, href: poolHref(subject.pool) },
+          { label: "Planner", href: "#/planner" },
+        ]}
+        title="Size the position"
+        lede="Choose a range, a size and a window. Nothing is simulated until you run it, and the run is refused unless this pool is authorised."
+        controls={<ViewToggle mode={mode} onChange={onChange} label="How much detail to show" />}
+      />
+      <Identity subject={subject} />
+      <p className="ui-hint">{CONFIGURE_VIEW_HINT}</p>
+    </div>
   );
+}
+
+/**
+ * The subject of the form: the pair, the venue, the mechanism, the source — and the address.
+ *
+ * ## Why the address is here now
+ *
+ * The head named the pool by its *pair* ("SOL / USDC"), which is not unique: two pools on
+ * the same venue can quote the same pair at different fee tiers, and on this repository
+ * three of the six pools are SOL/USDC. The address is the identifier the snapshot, the
+ * registry and the receipt all use, so it belongs on the screen that is about to record a
+ * receipt against it — truncated for reading and copyable in full.
+ */
+function Identity({ subject }: { readonly subject: SizingSubject }) {
+  return (
+    <div className="configurator__identity-block">
+      <p className="configurator__identity">
+        <span className="configurator__pool">{subject.name ?? "Pool name not published"}</span>
+        <span className="mono">{subject.dex ?? "unknown venue"}</span>
+        <span>{mechanismWord(subject.type)}</span>
+        <span className="num">{sourceChip(subject)}</span>
+      </p>
+      <CopyableAddress value={subject.pool} what="pool address" />
+    </div>
+  );
+}
+
+/**
+ * Which source the numbers came from, in the one phrase the chip has room for.
+ *
+ * The committed path keeps `snapshot 2026-12-02` — the sentence a reader can match against
+ * `data/snapshots/<pool>/<date>.json`. A live reading names its origin instead: there is no file
+ * to name, and an invented date would be a claim the response does not support.
+ */
+function sourceChip(subject: SizingSubject): string {
+  if (subject.origin.kind === "committed") return `snapshot ${subject.origin.date}`;
+
+  return `live reading · ${ORIGIN_LABEL[subject.origin.dataOrigin].toLowerCase()}`;
 }

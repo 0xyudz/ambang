@@ -1,25 +1,35 @@
 /*
- * The application shell: skip link, header, wordmark, the four-area nav, main, footer.
+ * The application shell: skip link, left rail, top bar, main, footer.
  *
- * ## Why the header is a vault door and not a toolbar
+ * ## Why the shell is a rail plus a column
  *
- * The header is the frame the whole product sits in, so it gets the darkest surface in
- * the ramp and a single moss hairline underneath. It carries three things and no more:
- * the name, the sentence that says what the product is for, and the four places to go.
- * Anything else added here competes with the page's own title for the reader's first look.
+ * The mockups frame every screen identically: a fixed rail on the left carrying the four
+ * working areas, a top bar carrying the wordmark and the account control, and the page
+ * scrolling inside what is left. That costs 240px of width and returns a permanent map of
+ * the product, a content column that does not re-centre when the nav wraps, and a page
+ * title that stays above the fold on a phone once the rail turns horizontal.
  *
- * ## Why the active nav item is a wash and not a filled button
+ * ## Why the rail is `sticky` and the top bar is not
  *
- * The nav is a location, not a call to action. A filled lime pill in the header would be
- * the loudest thing on every screen and would compete with the one primary button a
- * screen is allowed. So the active area gets a lime *text* colour and a 10% lime wash -
- * unmistakable, and quieter than the content below it.
+ * The rail is taller than its links and mostly empty below them, so it can afford to stay
+ * put while a long table scrolls; `align-self: start` is what lets a sticky child work
+ * inside a flex row. The top bar scrolls away on purpose — it carries nothing a reader
+ * needs once they are inside the content, and pinning it would cost 65px of height on
+ * every phone for a wordmark already visible in the rail's column.
  *
- * ## Why the wordmark is the one piece of display type
+ * ## Why the active item is a wash and not a lime fill
  *
- * A product's name is allowed to be set larger and tighter than its interface text. The
- * rest of the surface keeps dashboard proportions; this is the single exception, and it
- * is 1.4rem rather than the 64px a marketing hero would use.
+ * The nav is a location, not a call to action. A saturated lime pill in the rail would be
+ * the loudest thing on every screen and would compete with the one primary button each
+ * screen is allowed. So the active area gets a pale green wash and forest ink —
+ * unmistakable, and quieter than the content beside it. `aria-current` carries the same
+ * claim in the accessibility tree; colour is the second cue, never the only one.
+ *
+ * ## Why the promo card is forest
+ *
+ * It is the one place in the shell allowed a dark field, because it is not part of the
+ * interface: it is the product's thesis, set apart from the navigation above it. Forest
+ * here also gives the rail a visual end, which a column of white links does not have.
  *
  * Component primitives live in `system.css`; tokens in `tokens.css`.
  */
@@ -42,38 +52,211 @@
   position: absolute;
   left: var(--space-4);
   top: -100px;
-  z-index: 10;
+  z-index: 20;
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-button);
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 600;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: var(--weight-bold);
   text-decoration: none;
 }
 
 .skip-link:focus-visible {
   top: var(--space-4);
+  outline-color: var(--primary);
+  outline-offset: 3px;
 }
 
-/* ---------- header ---------- */
+/* ---------- the two-column body ---------- */
 
-.site-header {
+.app-shell__body {
+  display: flex;
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
+}
+
+/*
+ * The content column owns the scroll. `min-width: 0` is load-bearing: without it a wide
+ * table inside a flex child refuses to shrink and pushes the whole document wider than the
+ * viewport, which is the overflow class of bug measured on the old shell.
+ */
+.app-shell__column {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---------- the left rail ---------- */
+
+.side-rail {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  flex-shrink: 0;
+  width: 240px;
+  height: 100vh;
+  padding: var(--space-5) var(--space-4);
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+  overflow-y: auto;
+}
+
+/*
+ * The rail's links and the disabled items share one rule.
+ *
+ * They are the same object with two availabilities, so a shared base means the disabled
+ * `Settings` and `Help` line up exactly with the working links above them instead of
+ * drifting a few pixels because two rules rounded their padding differently.
+ */
+.side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.side-nav__link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-button);
+  color: var(--text-muted);
+  font-size: var(--text-nav);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
+}
+
+.side-nav__link:hover,
+.side-nav__link:focus-visible {
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
+/*
+ * The active area: forest on a pale green wash. The nav must not be the loudest control on
+ * the page, and `aria-current` carries the same claim for a screen reader.
+ */
+.side-nav__link--active {
+  background: var(--accent-wash);
+  color: var(--primary);
+  font-weight: var(--weight-bold);
+}
+
+.side-nav__link--active:hover,
+.side-nav__link--active:focus-visible {
+  background: var(--accent-wash-strong);
+  color: var(--primary);
+}
+
+/*
+ * An item that exists in the design but has no screen behind it.
+ *
+ * `cursor: default` and the muted colour are the whole affordance — there is no `href` to
+ * remove and no `disabled` attribute that applies to a `<span>`, so `aria-disabled` in the
+ * markup plus this rule is the honest pair. The item is not dimmed to invisibility: a
+ * reader should be able to read what the product would offer.
+ */
+.side-nav--muted .side-nav__link,
+.side-nav__link[aria-disabled="true"] {
+  color: var(--text-faint);
+  cursor: default;
+}
+
+.side-nav--muted .side-nav__link:hover,
+.side-nav__link[aria-disabled="true"]:hover {
+  background: transparent;
+  color: var(--text-faint);
+}
+
+.icon {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+}
+
+.side-rail__rule {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+
+/* ---------- the rail's promo card ---------- */
+
+.promo-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: flex-start;
+  margin-top: auto;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--primary);
+  color: var(--on-dark);
+}
+
+.promo-card__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.promo-card__copy {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-title-sm);
+  line-height: var(--leading-snug);
+}
+
+/*
+ * The promo's call to action is inert, so it is drawn as a pale outline rather than as a
+ * lime fill: a filled button that does nothing is the most misleading object on a page.
+ */
+.promo-card__cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--on-dark-muted);
+  border-radius: var(--radius-button);
+  color: var(--on-dark);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  cursor: default;
+}
+
+/* ---------- the top bar ---------- */
+
+.top-bar {
   border-bottom: 1px solid var(--border);
-  background: var(--bg-deep);
+  background: var(--surface);
 }
 
-.site-header__inner {
+.top-bar__inner {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-4) var(--space-6);
+  gap: var(--space-3) var(--space-5);
   align-items: center;
   justify-content: space-between;
-  width: min(var(--wrap), 100% - var(--space-6));
-  margin: 0 auto;
-  padding: var(--space-4) 0;
+  padding: var(--space-4) var(--space-6);
 }
 
-.site-header__brand {
+.top-bar__brand {
   display: flex;
   align-items: baseline;
   gap: var(--space-3);
@@ -81,15 +264,18 @@
 }
 
 /*
- * The name, and the only lime text in the header. It is lime because it is the one
- * element that is true on every screen; the nav's active item is lime for the same
- * reason, one step quieter.
+ * The name. Forest on white: the wordmark is a brand mark, and bright green would be
+ * 1.47:1 against the canvas — present, and invisible.
  */
 .wordmark {
-  color: var(--accent);
-  font-size: 1.4rem;
-  font-weight: 700;
-  letter-spacing: -0.04em;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  color: var(--primary);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-display);
   text-decoration: none;
 }
 
@@ -100,56 +286,54 @@
   white-space: nowrap;
 }
 
-/* ---------- the four-area nav ---------- */
-
-.main-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
-.main-nav__link {
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-pill);
-  color: var(--text-muted);
-  font-size: var(--text-base);
-  font-weight: 500;
-  text-decoration: none;
-  white-space: nowrap;
-  transition:
-    background-color 120ms ease,
-    color 120ms ease;
-}
-
-.main-nav__link:hover,
-.main-nav__link:focus-visible {
-  background: var(--surface-raised);
-  color: var(--text);
-}
-
 /*
- * The active area. Lime text on a lime wash, never a lime fill: the nav must not be the
- * brightest control on the page. `aria-current` carries the same claim for a screen
- * reader - colour is the second cue, not the only one.
+ * The account chip.
+ *
+ * This build has no wallet, so the chip cannot show an address. It says what is true
+ * instead, and `aria-disabled` states that there is nothing to open — the alternative
+ * would be a fabricated `0x…` string, which is the single most misleading value a
+ * financial surface could print.
  */
-.main-nav__link--active {
-  background: var(--accent-wash);
-  color: var(--accent);
-  font-weight: 600;
+.account-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-button);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  cursor: default;
+}
+
+.account-chip__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--text-faint);
 }
 
 /* ---------- main and footer ---------- */
 
 .site-main {
-  width: min(var(--wrap), 100% - var(--space-6));
+  width: 100%;
+  max-width: var(--wrap);
   margin: 0 auto;
-  padding: var(--space-7) 0 var(--space-8);
+  padding: var(--space-6) var(--space-6) var(--space-8);
   flex: 1;
 }
 
+/*
+ * The footer is the one forest field in the shell — the Wise pattern for a closing band.
+ * Bright-green text on forest measures 9.45:1, so the muted step below it is a lightened
+ * green rather than a grey, which would read as disabled on a dark band.
+ */
 .site-footer {
-  border-top: 1px solid var(--border);
-  background: var(--bg-deep);
+  border-top: 1px solid var(--primary);
+  background: var(--primary);
 }
 
 .site-footer__inner {
@@ -158,47 +342,67 @@
   gap: var(--space-3) var(--space-5);
   align-items: center;
   justify-content: space-between;
-  width: min(var(--wrap), 100% - var(--space-6));
-  margin: 0 auto;
-  padding: var(--space-5) 0;
-  color: var(--text-faint);
+  padding: var(--space-6);
+  color: var(--on-dark-muted);
   font-size: var(--text-xs);
 }
 
 .site-footer__group {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-4);
+  gap: var(--space-1) var(--space-4);
   align-items: center;
 }
 
+/*
+ * Footer links carry a 40px target, not an 18px one.
+ *
+ * Measured before Phase 10.8.3: `Data by Coingecko API`, `Methodology` and `Judge Lab` were
+ * 18px tall — the height of their own 12px line. They are three of the sixteen controls
+ * under 40px on Discover, and they are the ones a reader is most likely to hit with a
+ * thumb, because they sit at the bottom of a long page where the hand is already moving.
+ *
+ * ## Why the padding is vertical only
+ *
+ * These are still text links on a forest band: a pill background would make the footer look
+ * like a toolbar. Growing the box upward and downward gives the thumb its 40px without
+ * changing the typography, the colour, or the underline-on-hover behaviour.
+ */
 .site-footer a {
-  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  color: var(--on-dark);
   text-decoration: none;
 }
 
 .site-footer a:hover,
 .site-footer a:focus-visible {
-  color: var(--accent);
+  color: #ffffff;
+  text-decoration: underline;
 }
 
 .site-footer__verify {
   margin: 0;
-  color: var(--text-faint);
+  color: var(--on-dark-muted);
 }
 
 .site-footer__verify code {
-  color: var(--text-muted);
+  color: var(--on-dark);
+  /* The verifier command is a thing to copy and read character by character; `code`'s
+   * global 0.92em made it 11.04px, under the 12px floor. Inherit the footer's size. */
+  font-size: inherit;
 }
 
 .attribution {
-  color: var(--text-muted);
+  color: var(--on-dark-muted);
   text-decoration: none;
 }
 
 .attribution:hover,
 .attribution:focus-visible {
-  color: var(--accent);
+  color: #ffffff;
+  text-decoration: underline;
 }
 
 /*
@@ -213,6 +417,13 @@
   border-radius: var(--radius-button);
   color: var(--text-muted);
   font-size: var(--text-sm);
+  /*
+   * This element's most common sentence is "Could not load the snapshot: No
+   * snapshot in the catalogue for pool <44 chars>", and the address has no
+   * break opportunity in it. Without this the error state widened the page at
+   * 360px (measured: 28px of document overflow in Phase 10.5, D-9c).
+   */
+  overflow-wrap: anywhere;
 }
 
 .state p {
@@ -235,9 +446,79 @@
 
 /* ---------- responsive ---------- */
 
+/*
+ * The Wise breakpoint ladder: 320 compact, 576 mobile, 768 tablet, 992 laptop, 1200
+ * desktop, 1440 wide.
+ *
+ * The rail is the piece that has to change shape. Below 1080px there is no longer room
+ * for a 240px column beside a table that needs every pixel, so the rail stops being a
+ * column and becomes a single horizontal row above the page — the same four areas, the
+ * same order, the same `aria-current`. The promo card, the divider and the two disabled
+ * items are dropped there: they are rail furniture, not navigation, and on a phone the
+ * four areas are what a reader needs.
+ */
+
+/* 768px and up: the tablet gutter. */
+@media (min-width: 768px) {
+  :root {
+    --gutter: var(--gutter-tablet);
+  }
+}
+
+/* 992px and up: the desktop gutter. */
+@media (min-width: 992px) {
+  :root {
+    --gutter: var(--gutter-desktop);
+  }
+}
+
+@media (max-width: 1080px) {
+  .app-shell__body {
+    flex-direction: column;
+  }
+
+  .side-rail {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    flex-direction: row;
+    gap: var(--space-2);
+    width: 100%;
+    height: auto;
+    padding: var(--space-2) var(--space-4);
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  /*
+   * The horizontal rail's items are a row, so each one is a pill sized to its label.
+   * `flex-shrink: 0` keeps a long label from being squeezed to an ellipsis by the four
+   * beside it; the rail scrolls horizontally instead.
+   */
+  .side-nav {
+    flex-direction: row;
+    gap: var(--space-1);
+    flex-shrink: 0;
+  }
+
+  .side-nav__link {
+    min-height: 40px;
+    padding: var(--space-2) var(--space-3);
+    white-space: nowrap;
+  }
+
+  .side-rail__rule,
+  .side-nav--muted,
+  .promo-card {
+    display: none;
+  }
+}
+
 @media (max-width: 860px) {
-  .site-header__inner {
-    align-items: flex-start;
+  .top-bar__brand {
+    align-items: center;
   }
 
   .tagline {
@@ -245,32 +526,56 @@
   }
 
   .site-main {
-    padding: var(--space-5) 0 var(--space-7);
+    padding: var(--space-5) var(--space-4) var(--space-7);
   }
 }
 
 @media (max-width: 640px) {
-  .site-header__inner,
+  .top-bar__inner,
   .site-footer__inner {
-    width: 100%;
     padding: var(--space-3) var(--space-4);
   }
 
-  .site-main {
-    width: 100%;
-    padding: var(--space-4) var(--space-4) var(--space-6);
-  }
-
-  /* The four areas stay one row: they are the primary navigation, and a wrapping nav
-   * on a phone pushes the page title below the fold. */
-  .main-nav {
-    gap: 0;
+  /*
+   * The four areas stay one row: they are the primary navigation, and a wrapping nav on a
+   * phone pushes the page title below the fold. The labels are kept — an icon-only rail
+   * would ask a reader to learn four glyphs.
+   */
+  .side-nav {
     width: 100%;
     justify-content: space-between;
+    gap: 0;
   }
 
-  .main-nav__link {
+  .side-nav__link {
     padding: var(--space-2) var(--space-2);
     font-size: var(--text-sm);
+  }
+
+  .site-footer__inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/*
+ * 576px and below: the compact phone. Wise asks for full-width button stacks and reduced
+ * CTA padding here. The shared buttons already stack because their containers do; this
+ * keeps a pair of buttons from sitting side by side and each becoming a 60px-wide target.
+ */
+@media (max-width: 576px) {
+  .ui-button {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  /*
+   * Wise asks for at least 48px on a primary mobile CTA (the desktop floor is 40px). Only
+   * the primary and accent intents grow: a quiet or secondary button at 48px would shout
+   * as loudly as the committed action beside it.
+   */
+  .ui-button--primary,
+  .ui-button--accent,
+  .ui-button--forest {
+    min-height: 48px;
   }
 }

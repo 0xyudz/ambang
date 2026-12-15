@@ -21,6 +21,15 @@
  * This module owns the load and the last report; `LabView` owns the markup. Keeping
  * them apart is what lets the two states be asserted without a browser: the view is a
  * function of its props, and the props are the two things this page actually varies.
+ *
+ * ## Why the load states are framed rather than a bare paragraph
+ *
+ * The page used to answer both of them with one `<p>`: "Loading the committed
+ * snapshots…" for two seconds, then the lab. A single grey line under a 36px heading
+ * reads as a screen that has not been built yet, and on a page whose whole argument is
+ * "this is a finished, checkable thing" that is the wrong first impression. The load
+ * states now say what is being read and how many files it covers, and the failure state
+ * is a card that names the failure and the two places a reader can still go.
  */
 import { useState } from "react";
 
@@ -28,6 +37,9 @@ import { LabView } from "./LabView.js";
 import { JUDGE_CHECKS, runLab } from "./checks.js";
 import { useJudgeTargets } from "./useJudgeTargets.js";
 import { cannotRun } from "./check-types.js";
+import { Loading } from "../../components/Loading.js";
+import { Blocked } from "../../components/Blocked.js";
+import { ScreenHead } from "../../components/ScreenHead.js";
 import { APP_CONFIG } from "../../state/app-config.js";
 import { trustedNow } from "../../state/run-gate.js";
 import { sha256 } from "../../../../core/hash/sha256.js";
@@ -40,16 +52,14 @@ export function JudgeLabPage() {
   if (load.status === "loading") {
     return (
       <Shell>
-        <p className="state">Loading the committed snapshots…</p>
+        <LoadingLab />
       </Shell>
     );
   }
   if (load.status === "error") {
     return (
       <Shell>
-        <p className="state state--error" role="alert">
-          {load.message}
-        </p>
+        <LabUnavailable message={load.message} />
       </Shell>
     );
   }
@@ -58,6 +68,73 @@ export function JudgeLabPage() {
     <Shell>
       <Lab targets={load.targets} skipped={load.skipped} />
     </Shell>
+  );
+}
+
+/**
+ * What the page shows while the snapshots and their decisions are being read.
+ *
+ * ## Why three skeleton rows and not a spinner
+ *
+ * The lab's finished shape is a bar and a column of rows. Drawing that shape while it
+ * loads means the page does not jump when the data arrives, and it tells the reader what
+ * is coming. The rows carry no value, no verdict and no time — the skeleton is a
+ * placeholder, and a placeholder that showed `—` in a value column would read as six
+ * failed checks, which is exactly the confusion `LabView`'s before-state exists to avoid.
+ *
+ * ## Why the sentence names both steps
+ *
+ * Loading is not one read: the catalogue is read, then each snapshot is loaded, then the
+ * server is asked about each pool. Saying so means a reader who waits two seconds knows
+ * the wait is work rather than a hang.
+ */
+function LoadingLab() {
+  return (
+    <div className="lab__loading">
+      <Loading>
+        Reading the catalogue, then asking the server about each pool before the checks can run.
+      </Loading>
+      <ol className="lab__skeleton" aria-hidden="true">
+        {JUDGE_CHECKS.map((check) => (
+          <li key={check.id} className="lab__skeleton-row">
+            <span className="lab__skeleton-line lab__skeleton-line--name" />
+            <span className="lab__skeleton-line lab__skeleton-line--value" />
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/**
+ * The lab could not be prepared, so nothing was checked.
+ *
+ * ## Why this is the shared `Blocked` card
+ *
+ * The failures it reports are about this deployment — an empty catalogue, an authorization
+ * service that could not be asked — and none of them is a verdict on a pool. It used to be a red
+ * paragraph under the heading, then a private card with its own title/body/note/way rules; both
+ * are now the one card the rest of the product uses, so the lab cannot drift from the Result page
+ * or the two chart screens in how it words a blocked state.
+ *
+ * The two ways out are the two things that still work without the lab: the methodology page, which
+ * explains what the checks would have proven, and Discover, which is where a reader can see the
+ * committed snapshots for themselves.
+ */
+function LabUnavailable({ message }: { readonly message: string }) {
+  return (
+    <Blocked
+      title="The judge lab could not be prepared"
+      message={message}
+      note={
+        "Nothing was checked, so this screen claims nothing about the engine. This is a failure of " +
+        "this deployment, not a verdict on any pool."
+      }
+      ways={[
+        { href: "#/methodology", label: "How the figures are computed" },
+        { href: "#/discover", label: "See the committed pools" },
+      ]}
+    />
   );
 }
 
@@ -84,8 +161,9 @@ function Lab({
       config: APP_CONFIG,
       hasher: sha256,
       // The clock the receipt row stamps into the receipt it issues. The gates on the
-      // targets were computed from one instant already; a fresh read here would be a
-      // second one, so the row hashes the instant the decision was made against.
+      // targets came from the server, which read its own clock; this is the browser's
+      // instant for the rows that hash something locally, and it is never sent with a
+      // request — the run route reads the server's clock.
       now: trustedNow,
     })
       .then((next) => {
@@ -137,17 +215,32 @@ function describe(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause);
 }
 
-/** The heading and the lede, shared by the three load states. */
+/**
+ * The heading and the lede, shared by the three load states.
+ *
+ * ## Why this now composes the shared head instead of its own `h1` rule
+ *
+ * The lab carried a private `.lab__header h1` with its own size and weight, which made it
+ * the one page whose title did not match the rest of the product: every other screen opens
+ * with `.ui-page-head`'s display face, tracking and rhythm. A judge arriving from Discover
+ * saw a heading set in a different system. The shared head is the same three elements —
+ * eyebrow, title, lede — so the lab adopts it rather than restating it, and the eyebrow is
+ * what tells a reader this screen is not one of the four product areas.
+ */
 function Shell({ children }: { readonly children: React.ReactNode }) {
   return (
-    <section className="lab">
-      <header className="lab__header">
-        <h1>Judge lab</h1>
-        <p className="lab__lede">
-          Six claims, one button. Each row shows what the engine produced, what it was
-          compared against, and how long it took.
-        </p>
-      </header>
+    <section className="ui-page lab">
+      {/*
+       * The judge lab is a reference screen, not one of the four areas, so it has no trail
+       * to climb and no area to mark. `ScreenHead` appends the title as the trailing
+       * `aria-current` element, which is the true statement here: this is a page reached
+       * from the footer, and it is where the reader is.
+       */}
+      <ScreenHead
+        trail={[]}
+        title="Judge lab"
+        lede="Six claims, one button. Each row shows what the engine produced, what it was compared against, and how long it took."
+      />
       {children}
     </section>
   );

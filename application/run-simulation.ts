@@ -22,47 +22,56 @@
  *
  * Stage C replaced the port with `gateRun` (Phase 3.12 §7.1 steps 2–4). The caller
  * no longer supplies a verdict; it supplies the **evidence** — the committed
- * registry and its artifacts — and the authorization is computed here from
- * `classify()` over it. A caller can therefore forge a registry, which is refused by
- * R01/R14/R15 like any other bad input, but it cannot forge an authorization, because
- * nothing in this chain accepts one.
+ * registry and its artifacts — and the authorization is computed from `classify()`
+ * over it. A caller can therefore forge a registry, which is refused by R01/R14/R15
+ * like any other bad input, but it cannot forge an authorization, because nothing in
+ * this chain accepts one.
  *
- * Production reads the evidence from `data/registry/` and `data/evidence/`, neither of
- * which exists in this repository (P-1, P-2). So `classify` refuses every committed
- * pool with R01 and **no receipt can be issued today** — the correct outcome under the
- * Standard S contract rather than a gap.
+ * ## Why the authorization itself now lives in `authorize-simulation.ts`
+ *
+ * Because it used to exist in two places. This function computed it from the merged
+ * registry, and the browser computed it again from the raw committed file, which never
+ * carries the deployment's freshness policy — so the browser refused every pool with
+ * R36 before a request was ever sent, and a correctly configured operator could never
+ * run anything. The decision now has exactly one implementation, `authorizeSimulation`,
+ * which both this use case and the decision route call. The browser asks the server
+ * what the answer is instead of computing a second answer of its own.
  */
 import { simulate } from "../core/engine/simulate.js";
+import { requireRun, RunRefused } from "../core/engine/gate/require-run.js";
 import { digestWith } from "../core/hash/digest.js";
-import { snapshotHashPayload } from "../core/hash/snapshot-payload.js";
 import { buildIssuanceReceipt } from "./build-receipt.js";
-import { gateRun } from "./gate-run.js";
-import type { GateEvidence } from "./gate-run.js";
+import { authorizeSimulation } from "./authorize-simulation.js";
+import { SimulationRefused } from "./simulation-refused.js";
+import type { AuthorizeDeps, AuthorizedSimulation } from "./authorize-simulation.js";
 import type { IssuedReceipt } from "./build-receipt.js";
-import type { Authorization } from "../core/types/authorization.js";
-import type { Hasher } from "../core/hash/digest.js";
+import type { Authorization, RunGate } from "../core/types/authorization.js";
 import type { AmbangConfig } from "../core/types/config.js";
 import type { SimParams } from "../core/types/sim-params.js";
 import type { Snapshot } from "../core/types/snapshot.js";
 import type { SimulateOutput } from "../core/types/simulate-io.js";
 
-export type RunSimulationDeps = {
-  readonly readSnapshot: (pool: string, date: string) => Snapshot;
-  readonly hasher: Hasher;
-  readonly now: () => string;
+/**
+ * Re-exported so existing importers keep one path to the refusal type.
+ *
+ * The class now lives in `simulation-refused.ts` so the data checks in
+ * `simulation-refusals.ts` can throw it without importing this module.
+ */
+export { SimulationRefused };
+
+/**
+ * Everything the run needs on top of authorization.
+ *
+ * It **extends** `AuthorizeDeps` rather than restating the seven fields, so a change to
+ * what authorization requires cannot be made in one place and forgotten in the other. The
+ * three extra fields are exactly the ones a receipt needs and a decision does not: the id
+ * source, the engine version, and the config the numbers were produced under.
+ */
+export type RunSimulationDeps = AuthorizeDeps & {
   readonly newId: () => string;
   readonly engineVersion: string;
   /** The engine reads config, so the caller supplies it. */
   readonly config: AmbangConfig;
-  /**
-   * Reads the committed registry and its evidence artifacts.
-   *
-   * A function rather than a value so the read happens at run time and a missing
-   * directory is a decision `classify` makes rather than a load-time failure. The
-   * values inside are `unknown`: they are parsed JSON, and R01 is where that stops
-   * being an assumption.
-   */
-  readonly readEvidence: () => GateEvidence;
 };
 
 export type RunSimulationRequest = {
@@ -78,40 +87,33 @@ export type RunSimulationResult = {
 };
 
 /**
- * A refusal, as a thrown error.
+ * Authorizes, then simulates, then mints the receipt.
  *
- * Thrown rather than returned because every caller of `runSimulation` already
- * handles a thrown error — a tampered snapshot throws today, and the result page
- * turns any throw into a sentence. Adding a second failure channel would mean two
- * error paths to keep in step.
+ * The order matters and is not negotiable: `authorizeSimulation` refuses a tampered
+ * snapshot, a snapshot describing another pool (R45), an unsigned registry (R49), the
+ * wrong cluster (R50) and an unclassified pool, all before `simulate` is called. A
+ * refused classification is returned by that function as a value and converted here into
+ * the thrown refusal the run path has always used, so no caller has to handle two failure
+ * channels.
  */
-export class SimulationRefused extends Error {
-  readonly rule: string;
-
-  constructor(rule: string, reason: string) {
-    super(`${reason} (rule ${rule}).`);
-    this.name = "SimulationRefused";
-    this.rule = rule;
-  }
-}
-
 export async function runSimulation(
   deps: RunSimulationDeps,
   request: RunSimulationRequest,
 ): Promise<RunSimulationResult> {
-  const snapshot = deps.readSnapshot(request.pool, request.date);
-  assertSnapshot(snapshot, request, deps.hasher);
+  const decision: AuthorizedSimulation = await authorizeSimulation(deps, request);
+  const { snapshot, asOf, gate } = decision;
+  const authorization = authorizationOf(gate);
 
-  const now = deps.now();
+  // One id, minted once, after the decision. A caller that has no authorization never
+  // reaches this line, so no id is spent on a run that will not happen.
   const resultId = deps.newId();
-  const authorization = authorize(deps, request, snapshot, now);
 
   const output = simulate({
     pool: snapshot.pool,
     candles: snapshot.series.day,
     params: request.params,
     config: deps.config,
-    now,
+    now: asOf,
     resultId,
   });
 
@@ -126,60 +128,39 @@ export async function runSimulation(
       date: request.date,
       params: request.params,
       result: output,
-      createdAt: now,
+      createdAt: asOf,
       authorization,
+      // P2-a: the config the numbers were produced under, bound into the receipt.
+      // Computed here because this is the one place that holds the config and issues.
+      configDigest: digestWith(deps.hasher, deps.config),
       hasher: deps.hasher,
     }),
   };
 }
 
 /**
- * Decides the gate, and turns a refusal into the one error type callers handle.
+ * The authorization behind the decision, or the thrown refusal the run path uses.
  *
- * The gate is computed here from the evidence rather than injected, so a caller
- * cannot hand in a verdict. `asOf` is `deps.now()`, never a value the request
- * carried: a historical instant would let stale evidence authorize a fresh run
- * (Phase 3.12 H5).
- */
-function authorize(
-  deps: RunSimulationDeps,
-  request: RunSimulationRequest,
-  snapshot: Snapshot,
-  asOf: string,
-): Authorization {
-  const gate = gateRun({
-    evidence: deps.readEvidence(),
-    pool: request.pool,
-    snapshotType: snapshot.pool.type,
-    params: request.params,
-    asOf,
-    hasher: deps.hasher,
-  });
-
-  if (!gate.ok) throw new SimulationRefused(gate.rule, gate.reason);
-
-  return gate.authorization;
-}
-
-/**
- * Refuses a snapshot that does not match its own `canonicalHash`.
+ * ## Why this goes through `requireRun` instead of reading `gate.ok`
  *
- * The message names the pool, the date, the stored hash and the computed one, so
- * a failure says which file is wrong instead of only that something is. The
- * computed value comes from the same `snapshotHashPayload` definition the reader
- * and verifier use, so there is one answer to "what does the hash cover".
+ * A bare `if (!gate.ok) throw` would refuse exactly as correctly and would be invisible to
+ * `scripts/lib/no-bypass-rules.mjs`, which requires every engine call site to call a gate
+ * primitive it can resolve through that primitive's own definition module. This is the one file
+ * that mints receipts, so it is the last place the structural proof may lose sight of — the scan
+ * would then report the tree as clean while this site had no gate it could see.
+ *
+ * ## Why `RunRefused` is converted here rather than propagated
+ *
+ * `RunRefused` is a violated precondition inside `core/`; `SimulationRefused` is the use case's
+ * refusal. Callers of `runSimulation` handle the second and have never handled the first, and
+ * `respond.ts` maps `SimulationRefused` to the `authorization` refusal kind. Keeping the
+ * conversion at this one call site preserves that single failure channel.
  */
-function assertSnapshot(
-  snapshot: Snapshot,
-  request: RunSimulationRequest,
-  hasher: Hasher,
-): void {
-  const computed = digestWith(hasher, snapshotHashPayload(snapshot));
-  if (computed === snapshot.canonicalHash) return;
-
-  throw new Error(
-    `runSimulation: snapshot ${request.pool}/${request.date} failed its own hash ` +
-      `(stored ${snapshot.canonicalHash}, computed ${computed}). ` +
-      "Refusing to simulate data that cannot be verified.",
-  );
+function authorizationOf(gate: RunGate): Authorization {
+  try {
+    return requireRun(gate);
+  } catch (error) {
+    if (error instanceof RunRefused) throw new SimulationRefused(error.rule, error.reason);
+    throw error;
+  }
 }

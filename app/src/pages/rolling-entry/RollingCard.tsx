@@ -110,14 +110,23 @@ function FindingLines({ finding }: { readonly finding: RollingFinding }) {
  *
  * Rendered as a paragraph, not as an error: nothing failed. The snapshot is simply
  * too short to answer this question, and saying so is the answer.
+ *
+ * ## Why the second sentence no longer sends the reader to `config/config.json`
+ *
+ * It said "shorten the rolling horizon in `config/config.json`". The reader of this page is in a
+ * browser: they have no checkout, the horizon is bundled into the build from the shipped config,
+ * and there is no control on any screen that changes it. So the sentence named an action nobody
+ * reading it could take, and it did so in place of the one action that is actually available —
+ * choosing a pool whose recording is deeper. The config is still where the horizon lives, and
+ * that is a fact about the deployment; it is stated as one, not offered as a fix.
  */
 function Unavailable({ reason }: { readonly reason: string }) {
   return (
     <section className="rolling">
       <p className="state rolling__unavailable">{reason}</p>
       <p className="state">
-        <a href="#/discover">Pick a pool</a> with a longer history, or shorten the rolling
-        horizon in <code>config/config.json</code>.
+        <a href="#/discover">Pick a pool</a> whose recording is deeper. The rolling horizon is
+        fixed by this deployment&apos;s configuration and is not adjustable from the browser.
       </p>
       <p className="rolling__disclosure">{ROLLING_DISCLAIMER}</p>
     </section>

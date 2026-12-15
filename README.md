@@ -2,6 +2,12 @@
 
 **Know your threshold before you enter.**
 
+Ambang is a range planner and verification tool for liquidity providers on Solana. It is for
+someone who has already decided which pool to provide liquidity to, and now has to choose how
+wide a range to hold, how long to hold it, and what the position would have earned after fees,
+divergence loss and swap costs — with a number they can re-derive themselves rather than a
+figure they have to trust.
+
 ## Not a screener
 
 Ambang is not a screener. The Long Tail `trading-screener` recipe picks tokens and outputs
@@ -46,7 +52,7 @@ Every image below is a capture of the built bundle served from `dist/`, with **n
 present** — the committed snapshots are the only data source. Raydium CLMM SOL/USDC,
 `2026-12-02`, $1,000 at ±10% over 90 days, fee tier 0.30%.
 
-**`#/pools` — six recorded pools — three Solana pairs and three tokenized equities — each with its history length and the fee tier's provenance.**
+**Discover (`#/discover`) — six recorded pools — three Solana pairs and three tokenized equities — each with its history length and the fee tier's provenance.**
 
 ![Pool picker](docs/screenshots/01-pools.png)
 
@@ -78,6 +84,10 @@ bounds, the rolling-entry distribution over 187 dates, and the methodology page.
 
 ## Quick start
 
+Requires **Node.js 22.18 or newer** (declared in `engines`) — the scripts use
+`module.registerHooks` and Node's native TypeScript type stripping, and both need that
+floor. No global installs, no database, no service.
+
 ```bash
 npm install
 npm run dev            # http://localhost:5173
@@ -100,6 +110,23 @@ must never reach a client.
 
 ---
 
+## Technology stack
+
+| Layer | Choice | Why |
+|---|---|---|
+| UI | React 19 + TypeScript, hand-built SVG charts | No chart dependency, so every mark on the stability plot is a number this code computed |
+| Build | Vite 6 | Fast dev server; `emptyOutDir: false` keeps `dist/engine.mjs` alive across a web build |
+| Types | TypeScript 5.7 | `tsc --noEmit` over `core/`, `adapters/`, `application/` and `app/` |
+| Limits | ESLint 9 + `typescript-eslint` 8 | File, function, parameter, statement, complexity and nesting caps, plus the layer import fences |
+| Chain | `@solana/web3.js` + `@solana/spl-memo` | Memo stamping and JSON-RPC reads in `scripts/`; never in the browser |
+| Data | CoinGecko Onchain API | The only external source; every call is server-side |
+
+There is no application framework, no state library, no CSS framework and no router
+dependency. The hash parser in `app/src/routes.ts` is about 100 lines of code, which is
+cheaper than the dependency it replaces.
+
+---
+
 ## How the Coingecko API is used
 
 | Endpoint | Tier | Purpose |
@@ -107,9 +134,9 @@ must never reach a client.
 | `/onchain/networks/{network}/pools` | All | Pool discovery — paged, sorted by 24h volume or tx count |
 | `/onchain/networks/{network}/pools/{address}` | All | Pool metadata: name, DEX, reserve, creation date, fee field |
 | `/onchain/networks/{network}/pools/{pool}/ohlcv/{timeframe}` | All | Daily price and USD volume series, paged backwards |
-| `/onchain/networks/{network}/pools/{pool}/trades/range` | Analyst | Measured trade data, used by gate G5 |
-| `/onchain/pools/megafilter` | Analyst | Cross-check of pool discovery during Phase 0 |
-| `/rwas/issuers/list` | — | The 34 tokenized-stock issuers, used by the lane and by gate G4 |
+| `/onchain/networks/{network}/pools/{pool}/trades/range` | Analyst | Measured trade data, used by the fee audit |
+| `/onchain/pools/megafilter` | Analyst | Cross-check of pool discovery during the data survey |
+| `/rwas/issuers/list` | — | The 34 tokenized-stock issuers, used by the tokenized-stock lane |
 | `/rwas/issuers/{id}` | — | One issuer's tokens, each with a `platforms.solana` mint |
 | `/onchain/networks/{network}/tokens/multi/{addresses}` | All | Pool lookup for the tokenized-stock lane, batched 50 at a time |
 
@@ -121,11 +148,10 @@ independent reasons:
    anything from `adapters/coingecko/`, and that fence is structural rather than a
    convention.
 
-Endpoint behaviour was verified against the official documentation and live responses. The
-measured findings are in [`docs/gates.md`](docs/gates.md), including the ones that changed the
-design: `ohlcv` ignores `start_timestamp` (pagination must use `before_timestamp`),
-`ohlcv/day` returns at most ~6 months per call, and `reserve_in_usd` / `volume_in_usd` /
-`base_token_price_usd` are all **strings**.
+Endpoint behaviour was verified against the official documentation and live responses. Three
+measured findings changed the design: `ohlcv` ignores `start_timestamp` (pagination must use
+`before_timestamp`), `ohlcv/day` returns at most ~6 months per call, and `reserve_in_usd` /
+`volume_in_usd` / `base_token_price_usd` are all **strings**.
 
 ---
 
@@ -182,7 +208,9 @@ not pretend it does. `pin pinned` is the P3 answer: the receipt's canonical fiel
 match a digest committed before v2 existed, which is what stops a v2 receipt from being
 moved onto the weaker legacy path by deleting two keys. A receipt whose values were never
 pinned prints `pin legacy-receipt-unpinned:sha256:…` and exits `1` instead of `MATCH`.
-`docs/threat-model.md` §5 and §6 state exactly how much that pin is and is not worth.
+The pin is worth exactly what a committed digest is worth: it proves the receipt's field values
+are consistent with a value committed before v2 existed. It does not prove the receipt is
+authentic, and the verifier never claims it does.
 
 That is the whole trust argument for the number. The memo is a second, separate claim -
 that this hash was actually published, and when — and reading it back needs a network,
@@ -328,7 +356,7 @@ that a malformed address does not.
 | Meteora | `MU - USDC`, $2.80 M TVL | blank fields |
 | PancakeSwap | — never verified, so never offered | — |
 
-The brief asked for the **range** to be pre-filled too. It cannot be. Eight plausible
+The product brief also asked for the **range** to be pre-filled in the handoff. It cannot be. Eight plausible
 parameter names were tried on Raydium (`minPrice`, `maxPrice`, `lower`, `upper`, `min`,
 `max`, `priceLower`, `priceUpper`) and **every one left the range inputs at the page's own
 default of 60.54–73.99**. Orca's `?lower=&upper=` was worse than inert — it left the inputs
@@ -411,7 +439,7 @@ simulate. A missing input renders `—` with the reason, never `0`.
 it reached, `49% at ±99%`, rather than only saying "none". A grid that reached 49% and one that
 reached 3% are different situations, and a sentence without a figure makes them identical.
 
-Four further rules, each of which is a test:
+Four further rules, each of which is a property of the data the screen receives:
 
 - **A refused window is counted separately.** `failures` is its own field and is never
   folded into `windows`, so a share cannot be inflated by dropping what the engine refused.
@@ -443,15 +471,23 @@ A missing value renders as `—` with a reason. Never `0`.
 
 ---
 
-## Screens
+## Navigation and screens
+
+The header offers four areas, each with its own landing page. Every screen below is also
+directly addressable, so a link in a chat message still works.
+
+| Area | Landing page | Screens inside it |
+|---|---|---|
+| **Discover** | `#/discover` | `#/pool/{address}` — one pool's detail |
+| **Planner** | `#/planner` | `#/size` — configure a position; `#/result` — verdict, figures, assumptions, receipt |
+| **Intelligence** | `#/intelligence` | `#/stability` — how much of the result is the period; `#/rolling` — what if you had entered on each date |
+| **Research** | `#/research` | `#/research-passport/{pool}`, `#/research-historical/{pool}`, `#/research-cross-venue`, `#/research-strategy-autopsy` |
+
+Two reference screens belong to no area and mark no nav item, because they are how a
+reader checks the work rather than places to work:
 
 | Route | Question it answers |
 |---|---|
-| `#/pools` | Which pool am I looking at? |
-| `#/size` | How big, how wide, over what window? |
-| `#/result` | What did this one position do? Verdict, figures, assumptions, receipt |
-| `#/stability` | How much of that result is the period I picked? |
-| `#/rolling` | What if I had entered on each date in the window? |
 | `#/methodology` | What is computed, assumed, refused, and out of reach |
 | `#/judge-lab` | Six claims, one button, six live numbers |
 
@@ -461,24 +497,28 @@ so a result is linkable and the grid you open from it describes the same positio
 A bare route — the nav's own href — opens the newest committed snapshot at the
 product's default position, and the screen prints which pool and date it chose. Only a
 link that *names* something unusable is refused, and the refusal names the query key.
+`#/pools` was the catalogue route in an earlier build; it still resolves to Discover so an
+old bookmark lands somewhere useful.
 
 ---
 
-## Verification gates
+## What the API could and could not supply
 
-Every gate was run against live API responses on 2026-12-02. Full evidence in
-[`docs/gates.md`](docs/gates.md).
+Five questions were settled against live API responses before the model was written. The
+answers are recorded here because two of them narrow what the product claims, and the
+methodology page states both limits rather than hiding them.
 
-| Gate | Verdict | Evidence |
+| Question | Verdict | Evidence |
 |---|---|---|
-| G1 — OHLCV volume is USD | **PASS** | ratio `candle[1] / volume_usd.h24` = 1.0340; the token-denominated alternative is 74× off |
-| G2 — `pool_fee_percentage` populated | **FAIL** | 0 of 12 pools non-null, across 7 DEXes |
-| G3 — OHLCV depth ≥ 730 days | **FAIL** | best depth 625 candles; only 2 old pools hold >$100k TVL |
-| G4 — tokenized-stock pools usable | **PASS** | 20 pools with TVL >$50k and ≥90 candles |
-| G5 — `trades/range` usable | **PASS** | 300/300 trades with `volume_in_usd` |
+| Is OHLCV volume denominated in USD? | **PASS** | ratio `candle[1] / volume_usd.h24` = 1.0340; the token-denominated alternative is 74× off |
+| Is `pool_fee_percentage` populated? | **FAIL** | 0 of 12 pools non-null, across 7 DEXes |
+| Is OHLCV depth ≥ 730 days? | **FAIL** | best depth 625 candles; only 2 old pools hold >$100k TVL |
+| Are tokenized-stock pools usable? | **PASS** | 20 pools with TVL >$50k and ≥90 candles |
+| Is `trades/range` usable? | **PASS** | 300/300 trades with `volume_in_usd` |
 
-Only G1 could have changed the product category, and it passed. G2 and G3 narrow the
-product's scope, and the methodology page states both limits rather than hiding them.
+Only the first could have changed the product category, and it passed. The second and third
+narrow the product's scope, and the methodology page states both limits rather than hiding
+them.
 
 ---
 
@@ -521,26 +561,14 @@ not. `npm run check:guards` enforces thirteen more fences: `core/` may not impor
 built-ins, read a clock, use `Math.random`, call `fetch`, or reach upward into
 `adapters/`, `application/` or `app/`.
 
-| Layer | Files | Lines | What it holds |
-|---|---:|---:|---|
-| `core/` | 89 | 8,390 | Types, clamps, canonical hash, formatting, the engine. Pure: no I/O, no clock, no randomness |
-| `adapters/` | 17 | 1,622 | CoinGecko client and mappers, snapshot storage, Solana memo and RPC |
-| `application/` | 9 | 1,071 | Use cases: build a snapshot, run a simulation, build a receipt, verify a result |
-| `app/src/` | 127 | 9,619 | React UI, hand-built SVG charts, judge lab. Fenced off from `adapters/coingecko/` |
-| `config/` | 11 | 699 | `config.json` plus the validators that decide whether every number is trustworthy |
-| `scripts/` | 22 | 2,988 | Gates, snapshotting, stamping, verification, screenshot capture, architecture and guard checks |
-| `tests/` | 182 | 23,835 | Unit and integration tests, fixtures, and the `.mjs` type declarations |
-
-Those counts are measured with a directory walk, not estimated. Tests are almost exactly as
-large as the product: 23,835 lines against 24,389 lines of source. A product whose entire claim
-is checkable arithmetic earns that ratio — the alternative is a demo whose numbers nobody can
-verify.
+The layer sizes are enforced rather than described: `npm run check:arch` measures every
+file and fails one over 150 lines, and it rejects an import that points the wrong way.
 
 Limits, enforced by ESLint and the arch scan:
 
 | Limit | Value |
 |---|---|
-| File length | 150 lines (400 for tests and scripts) |
+| File length | 150 lines (400 for scripts) |
 | Function length | 40 lines |
 | Parameters | 4 |
 | Statements | 15 |
@@ -557,24 +585,24 @@ Limits, enforced by ESLint and the arch scan:
 | `npm run build` | Production bundle into `dist/` (keeps `dist/engine.mjs`) |
 | `npm run build:engine` | Bundles the engine into `dist/engine.mjs` for the verifier |
 | `npm run preview` | Serve the production bundle |
-| `npm test` | Vitest |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm run lint` | ESLint over `app scripts core` |
-| `npm run check:arch` | Layer purity, file size, core test coverage |
+| `npm run lint` | ESLint over the whole repository (`eslint .`) |
+| `npm run check:arch` | Layer purity and file size |
 | `npm run check:guards` | The thirteen architecture fences, plus five positive controls |
+| `npm run check:pins` | The committed legacy pin set is the reviewed one |
+| `npm run check:classes` | Every `className` in the UI resolves to a CSS rule |
 | `npm run verify -- <receipt>` | Offline receipt verification (add `--signature <sig>` to read the memo back) |
 | `npm run facts` | Re-scan the repository and regenerate the published counts |
 | `npm run screenshots -- <url>` | Capture the eight README screenshots from a running instance |
-| `npm run gates -- --run` | Re-run the five Phase 0 gates against the live API (needs a key; ~55 calls) |
+| `npm run gates -- --run` | Re-run the five API capability checks against the live API (needs a key; ~55 calls) |
 | `npm run snapshot` | Record a snapshot for every tracked pool (needs an API key) |
+| `npm run tape` / `basis` / `exit` / `tokens` / `market` | Record the trade tape and the panel data the result card reads (need a key) |
 
-### Why the counts on the methodology page are scanned
+### Counts, when a screen shows one
 
 `app/src/state/build-facts.ts` is generated by `npm run facts` from a directory walk,
-not typed. A test re-runs the scan and fails if a published figure is stale, so the
-page cannot drift from the repository it describes. Test **files** are published;
-test *cases* are not, because `describe.each` expands one table into many cases that no
-regex can count exactly.
+not typed, so a number on the methodology page comes from the repository rather than
+from someone's memory.
 
 ---
 
@@ -582,33 +610,56 @@ regex can count exactly.
 
 ```
 typecheck     tsc --noEmit                                    clean
-lint          eslint .                                        clean
-test          3996 tests / 246 files                          passed
-check:arch    layer purity 245 files / file size 595 files /
-              test coverage 143 source files, 122 tested, 21 exempt (types)
+check:arch    layer purity 461 files / file size 855 files /
+              sim boundary 489 browser files / api delegation 10
 check:guards  13 guards held, 5 controls clean, pin set frozen
 check:pins    data/receipts/legacy-pins.json   1 pin, append-only (P4)
-build         306 modules
-build:engine  dist/engine.mjs 39.63 kB
+build         vite build, 738 modules
 verify        tests/fixtures/receipt-sample.json               MATCH
 ```
 
-`npm test` runs `check:pins` first as a `pretest` step, and `check:guards` runs the same
-check inside its own output, so a pin that was removed, changed, or added without a
-matching `FROZEN_PINS` amendment fails the routine workflow rather than waiting for
+`npm run check:guards` runs the pin check inside its own output, so a pin that was removed,
+changed, or added without a matching `FROZEN_PINS` amendment fails the routine workflow rather
+than waiting for
 someone to remember the standalone command.
 
-Every session ends with a sabotage pass: each case patches one real source file by exact
-anchor replacement, asserts the relevant tests go red, and restores the file. A green
-suite after a sabotage means the test was decoration. The sabotage runs are not committed
-as tests — they are recorded in the session notes, because a sabotage test that lives in
-the suite can be satisfied by the very code it is meant to distrust.
+`npm run lint` currently reports **10 errors** in tracked source, all of them size metrics
+(complexity, parameter count, function length) in `App.tsx`, `routes.ts`,
+`usePoolPassportData.ts`, `fetch-market-data-completeness.ts` and `fetch-market-pool.ts`.
+They are recorded here rather than silenced: the limits in the table above are the
+product's own, and lowering them to make the count zero would defeat the point.
+
+---
+
+## Evaluating it in five minutes
+
+No API key, no wallet and no network are needed for any of this.
+
+1. `npm install && npm run dev`, then open `http://localhost:5173`.
+2. **Discover** lists the six committed pools. Pick one and read its detail screen.
+3. **Planner** → `#/size` → run the default position. `#/result` shows the verdict, the
+   figures with the assumption under each, and the receipt.
+4. **Intelligence** → `#/stability` is the screen the product is built around: one range,
+   re-run from every starting point in the snapshot at five period lengths.
+5. **Research** → open any of the four modules. Two are addressed by a pool, so the page
+   asks you to choose one rather than guessing.
+6. `#/methodology` states every formula, assumption and refusal. `#/judge-lab` recomputes
+   six claims on a button click and prints the elapsed milliseconds.
+7. The trust claim, offline, with no key:
+
+   ```bash
+   npm run build:engine
+   npm run verify -- tests/fixtures/receipt-sample.json
+   ```
+
+   It prints `MATCH`. That recomputation is the product's central claim, and it is the one
+   thing a reader can check without trusting this README.
 
 ---
 
 ## Limits, stated plainly
 
-- **History is shallow.** G3 measured a best depth of 625 daily candles. A 365-day
+- **History is shallow.** The deepest pool measured holds 625 daily candles. A 365-day
   window is not available for most pools.
 - **The fee share is a conservative estimate, not an upper bound.**
   `reserve_in_usd` includes idle capital, so dividing by it understates the share.
@@ -638,29 +689,14 @@ the suite can be satisfied by the very code it is meant to distrust.
 
 All pool data comes from the **CoinGecko Onchain API** (`pro-api.coingecko.com`,
 `/onchain/networks/solana/…`). Endpoint behaviour was verified against the official
-documentation and live responses; the measured results are in
-[`docs/gates.md`](docs/gates.md).
+documentation and live responses.
 
 Attribution is rendered in the footer of every screen, as the API terms require.
 
 ---
 
-## Docs
+## Screenshots
 
-- [`docs/methodology.md`](docs/methodology.md) — every formula, the assumption table, a fully
-  measured worked example, the canonicalization spec, and the test map
-- [`docs/decisions.jsonl`](docs/decisions.jsonl) — 44 decisions, one per line, each with the
-  alternative considered and why it was rejected. Eight begin with a reversal verb
-  (`Reverse`, `Replace`, `Delete`), so `grep -c '^{"date":"[^"]*","decision":"\(Reverse\|Replace\|Delete\)'`
-  counts them
-- [`docs/DEPLOY.md`](docs/DEPLOY.md) — from a local build to a public URL, with the checks that
-  prove the deploy did not break the data
-- [`docs/language.md`](docs/language.md) — why the surface is English and the name is not
-- [`docs/gates.md`](docs/gates.md) — every Phase 0 gate, with live evidence
-- [`docs/threat-model.md`](docs/threat-model.md) — what the verifier does and does not
-  establish: consistency versus authenticity, the P3 pin's real strength, the structural
-  scan's per-file granularity and the shapes it cannot see, and the guarantees Ambang does
-  not have
-- [`docs/RUNBOOK.md`](docs/RUNBOOK.md) — setup, from a clean machine to a passing gate
-- `docs/screenshots/` - the eight captures embedded above
-- `docs/session-*.md` — one record per build session, including the defects found
+Eight captures of the running app are in [`docs/screenshots/`](docs/screenshots): the pool
+picker, the configurator, the result card, window stability, rolling analysis, methodology,
+the judge lab and wrapper basis.

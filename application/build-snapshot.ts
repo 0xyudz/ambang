@@ -39,6 +39,7 @@ import type { ApiClient } from "../adapters/coingecko/client.js";
 import { createRecordingClient } from "../adapters/coingecko/recording-client.js";
 import { getPool } from "../adapters/coingecko/endpoints/pools.js";
 import { fetchOhlcvRange } from "../adapters/coingecko/endpoints/ohlcv.js";
+import { assertDailyRangeComplete } from "./daily-range-complete.js";
 import { mapCandles } from "../adapters/coingecko/mappers/ohlcv.js";
 import { mapPool, readPoolDex } from "../adapters/coingecko/mappers/pool.js";
 import type { RawPoolResource } from "../adapters/coingecko/mappers/pool.js";
@@ -167,6 +168,8 @@ async function readSeries(
     oldestWantedTs,
     maxPages: Math.ceil(deps.targetDays / DAYS_PER_PAGE) + 2,
   });
+
+  assertDailyRangeComplete(range, poolAddress, deps.targetDays);
 
   const inWindow = mapCandles(range.rows).filter((candle) => candle[0] >= oldestWantedTs);
   return closedDaysOnly(inWindow, fetchedAt);

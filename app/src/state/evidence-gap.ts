@@ -50,9 +50,54 @@ const GAP: Readonly<Record<string, string>> = {
   R31:
     "The snapshot does not record what mechanism this pool uses, so no model can be selected " +
     "for it even though its price history is present.",
+  R36:
+    "The registry carries no usable freshness policy, so no observation can be judged fresh. " +
+    "An operator has to supply a policy naming a maximum age for both evidence kinds and a " +
+    "clock-skew allowance before any pool may be simulated. The refusal above names which part " +
+    "of the policy is missing or malformed.",
   R41:
     "The mechanism was identified, but the engine has no model for it. This is a gap in " +
     "Ambang, not a finding about the pool.",
+  R46:
+    "The evidence artifact does not record which commitment level was requested, or records one " +
+    "weaker than this deployment's minimum. Ambang cannot tell how settled the state was when " +
+    "it was read, so it will not treat the reading as evidence.",
+  R47:
+    "The evidence artifact declares no provider endpoint, or declares one this deployment has " +
+    "not approved. That is not a finding about the pool: it means the source of the reading is " +
+    "not established, so the reading is not evidence yet.",
+  /*
+   * R49 — registry trust.
+   *
+   * Added because this repository refuses **every** pool at R49, and the fallback sentence
+   * ("the classification stopped at rule R49") was the whole explanation a reader got. R49 is an
+   * operator-satisfiable control like R36, R46 and R47, so it owes the reader the same thing they
+   * owe: the name of the input that is missing.
+   */
+  R49:
+    "No trust anchor is provisioned for the registry, so its signature cannot be checked. An " +
+    "operator has to record the key that signs the registry manifest, and the path to that " +
+    "signed manifest, before any registry revision can be treated as evidence.",
+  // R50 — the RPC is not the cluster this deployment claims to be reading.
+  R50:
+    "The RPC's genesis hash could not be confirmed as the cluster this deployment expects, so " +
+    "the chain the evidence came from cannot be established. An operator has to supply a genesis " +
+    "reader for the configured RPC before on-chain evidence can be trusted.",
+  // R45 — the snapshot describes a different pool from the one the run was authorized for.
+  R45:
+    "The snapshot file describes a pool other than the one the run was authorized for, so " +
+    "simulating it would put one pool's candles under another pool's authorization. The file has " +
+    "to be re-captured against the pool address it is filed under.",
+  // R51 is produced by `classify` (not by the application boundary), so it reaches this table
+  // through `capability.rule` like any other. Until Phase 10.9.8 it did not, and a reader whose
+  // pool was refused for unrecorded provenance was told only "the classification stopped at
+  // rule R51" — while R36, added in the same phase, had a real sentence. A rule that refuses a
+  // pool for a reason an operator can act on must say what to go and record.
+  R51:
+    "The evidence artifact predates the source-identity contract, or does not record which " +
+    "cluster and provider served it, or records no slot. Ambang cannot show that the bytes " +
+    "came from the chain it thinks they came from, so it will not treat them as evidence. " +
+    "Re-capture the pool with a recorder that writes sourceIdentity and the response slot.",
 };
 
 /**

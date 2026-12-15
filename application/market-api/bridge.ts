@@ -1,14 +1,13 @@
 /**
- * The two operations the market bridge exposes, as HTTP responses.
+ * The market bridge's original two operations, as HTTP responses.
  *
  * ## Why the logic lives here and `api/` is a stub
  *
- * Vercel requires a handler under `api/`, but this repository's `tsconfig` does
- * not include that directory, so a handler there would be the one place in the
- * product where a status code is decided with no type check and no test looking
- * at it. Vercel's own guidance is to keep route modules outside `api/` and
- * import them from a thin entry point, which is the same conclusion. So the
- * decision lives here — inside `application/`, which `tsc` covers and `vitest`
+ * Vercel requires a handler under `api/`, but a handler there would be the one
+ * place in the product where a status code is decided with no type check and no
+ * test looking at it. Vercel's own guidance is to keep route modules outside
+ * `api/` and import them from a thin entry point, which is the same conclusion. So
+ * the decision lives here — inside `application/`, which `tsc` covers and `vitest`
  * can drive — and `api/*.ts` supplies the real environment.
  *
  * ## Why dependencies are injected
@@ -37,54 +36,33 @@
  * to a later caller would assert a completeness verdict about a moment that has
  * passed, under a `pages` count that no longer describes what was fetched. Search
  * therefore always reads live.
+ *
+ * ## Why the shared behaviour is a value and not an import
+ *
+ * The discovery feeds and the history read live in `bridge-feeds.ts` and
+ * `bridge-history.ts` and need the same three things this file owns: the per-network
+ * deps, the in-flight join, and the failure table. They receive them as a
+ * `BridgeShared` built by `sharedFor` rather than importing this module, which
+ * would be a cycle the moment this file mentioned an operation. One failure table,
+ * one definition of "the same read in flight".
  */
 import { fetchMarketPool } from "../fetch-market-pool.js";
 import { searchMarketPools } from "../search-market-pools.js";
 import { latestRetrievedAt } from "../market-provenance.js";
 import { readCached } from "../../adapters/coingecko/market-cache.js";
-import type { MarketCache } from "../../adapters/coingecko/market-cache.js";
-import type { InFlight } from "./in-flight.js";
-import type { ApiClient } from "../../adapters/coingecko/client.js";
 import type { MarketNetwork, MarketPoolRecord } from "../../core/types/market-data.js";
 import { fail, ok } from "./respond.js";
 import type { MarketResponse } from "./respond.js";
-import {
-  checkMethod,
-  checkNetwork,
-  checkPages,
-  checkPoolAddress,
-  checkQuery,
-} from "./validate.js";
+import type { BridgeDeps, BridgeRequest, BridgeShared, ClientDeps } from "./bridge-shared.js";
+import { checkMethod, checkNetwork, checkPages, checkPoolAddress, checkQuery } from "./validate.js";
 import type { Checked, SupportedNetwork } from "./validate.js";
+import { upstreamFailure } from "./upstream-failure.js";
 
 /**
- * What a route needs, supplied by the caller.
- *
- * `cache` is optional: a serverless instance may be reused, in which case a
- * repeated detail request is served from memory and labelled `cached-live`. When
- * it is absent every request is a fresh read, which is the safe default.
+ * Re-exported so `api/` and the tests keep importing the deps types from the module
+ * they already name, and so there is exactly one declaration of each.
  */
-export type BridgeDeps = {
-  readonly createClient: () => ApiClient;
-  readonly now: () => string;
-  readonly cache?: MarketCache;
-  /** Freshness window, in milliseconds. Defaults to the core default. */
-  readonly freshForMs?: number;
-  /**
-   * Coalesces identical reads that are already in flight.
-   *
-   * Optional, and absent means "every caller reads for itself". The production
-   * factory supplies it; a test that wants to assert two calls were made can
-   * leave it out. See `in-flight.ts` for the amplification this prevents.
-   */
-  readonly inFlight?: InFlight;
-};
-
-/** The parsed request, already reduced to primitives by the runtime adapter. */
-export type BridgeRequest = {
-  readonly method: string | undefined;
-  readonly query: Readonly<Record<string, string | null>>;
-};
+export type { BridgeDeps, BridgeRequest } from "./bridge-shared.js";
 
 /** A detail request that passed every check. */
 type PoolTarget = { readonly network: SupportedNetwork; readonly address: string };
@@ -117,14 +95,16 @@ export async function poolResponse(
     return ok(readCached(cached, deps.now(), deps.freshForMs), "cached-live");
   }
 
+  const shared = sharedFor(deps);
+
   try {
-    const record = await join(deps, key, () =>
-      fetchMarketPool(clientDeps(deps, network), { poolAddress: address }),
+    const record = await shared.join(key, () =>
+      fetchMarketPool(shared.clientDeps(network), { poolAddress: address }),
     );
     deps.cache?.put(key, { record, retrievedAt: retrievedAtOf(record, deps.now()) });
     return ok(record, "live");
   } catch (error) {
-    return upstreamFailure(error);
+    return shared.upstreamFailure(error);
   }
 }
 
@@ -142,25 +122,45 @@ export async function searchResponse(
   if (!target.ok) return fail(target.status, target.error);
 
   const { network, query, pages } = target.value;
+  const shared = sharedFor(deps);
 
   try {
-    const result = await join(deps, `search:${network}:${query}:${String(pages)}`, () =>
-      searchMarketPools(clientDeps(deps, network), { query, maxPages: pages }),
+    const result = await shared.join(`search:${network}:${query}:${String(pages)}`, () =>
+      searchMarketPools(shared.clientDeps(network), { query, maxPages: pages }),
     );
     return ok(result, "live");
   } catch (error) {
-    return upstreamFailure(error);
+    return shared.upstreamFailure(error);
   }
 }
 
 /**
- * Runs `work`, joining an identical read already in flight when one is.
+ * The behaviour every operation shares, bound to one request's dependencies.
  *
- * Absent `inFlight`, the work runs directly — the behaviour every test that does
- * not care about coalescing gets, and the reason the dependency is optional.
+ * Built per request rather than once at module load because `createClient` is a
+ * factory: a warm instance builds a new client for each read and the rate limiter
+ * is what survives across them.
  */
-function join<T>(deps: BridgeDeps, key: string, work: () => Promise<T>): Promise<T> {
-  return deps.inFlight === undefined ? work() : deps.inFlight.run(key, work);
+export function sharedFor(deps: BridgeDeps): BridgeShared {
+  return {
+    clientDeps: (network) => clientDeps(deps, network),
+    join: (key, work) => (deps.inFlight === undefined ? work() : deps.inFlight.run(key, work)),
+    upstreamFailure,
+  };
+}
+
+/**
+ * `sharedFor`, with the failure sentences worded for one route's subject.
+ *
+ * A 404 means "the provider has no record of the thing you named", and what that thing is
+ * depends on the route: `/pool`, `/history` and `/liquidity` name a **pool**,
+ * `/token-series` names a **token**. `sharedFor` keeps the pool default because most routes
+ * take a pool; the token route asks for the token wording so its 404 does not tell a reader
+ * their token address is a bad pool address. Built here rather than in `bridge-shared.ts`
+ * because it composes `sharedFor`, which lives in this module.
+ */
+export function sharedForToken(deps: BridgeDeps): BridgeShared {
+  return { ...sharedFor(deps), upstreamFailure: (error) => upstreamFailure(error, "token") };
 }
 
 /** The method and two parameters a detail request must satisfy, in order. */
@@ -194,7 +194,8 @@ function validateSearch(request: BridgeRequest): Checked<SearchTarget> {
   return { ok: true, value: { network: network.value, query: query.value, pages: pages.value } };
 }
 
-function clientDeps(deps: BridgeDeps, network: MarketNetwork) {
+/** One client per read, with the injected clock and the freshness window. */
+function clientDeps(deps: BridgeDeps, network: MarketNetwork): ClientDeps {
   return {
     client: deps.createClient(),
     now: deps.now,
@@ -214,65 +215,6 @@ function retrievedAtOf(record: MarketPoolRecord, now: string): string {
   return latestRetrievedAt(record.provenance) ?? now;
 }
 
-/**
- * Maps a thrown error to a status and a safe sentence.
- *
- * The application layer throws with the status embedded, because it has no HTTP
- * context of its own. Parsing it back out here is deliberate rather than
- * fragile: the only throw sites are `fetchMarketPool` and `searchPools`, both of
- * which use the same `failed with status N` shape, and anything else falls
- * through to a 502 rather than being misreported as a client error.
- *
- * The mapping is a table rather than a chain of `if`s so the reader can see every
- * case at once, and so the "unknown status" fallback is visibly last.
- */
-export function upstreamFailure(error: unknown): MarketResponse {
-  if (isQuotaAbort(error)) {
-    return fail(503, "This instance's upstream call budget is spent. Try again shortly.");
-  }
-
-  const status = statusFrom(error instanceof Error ? error.message : "");
-  return fail(...FAILURE[classifyStatus(status)]);
-}
-
-/** The four outcomes a failure can have, in order of specificity. */
-type FailureClass = "missing" | "quota" | "credentials" | "rejected" | "unreachable";
-
-/**
- * How one upstream status is reported.
- *
- * A `401`/`403` becomes a `503` on purpose: the key is a server concern, so a
- * caller is told the bridge cannot read the market right now, not that their
- * credentials are bad. A `0` — the client's sentinel for a request that never
- * produced a response — is deliberately *not* a 4xx, because nothing about the
- * caller's request was wrong.
- */
-const FAILURE: Readonly<Record<FailureClass, readonly [number, string]>> = {
-  missing: [404, "CoinGecko has no pool at that address on this network."],
-  quota: [429, "The market-data quota is momentarily spent. Try again shortly."],
-  credentials: [503, "The market-data source rejected this deployment's credentials."],
-  rejected: [400, "CoinGecko rejected the request for this pool or query."],
-  unreachable: [502, "The market-data source could not be reached. Try again shortly."],
-};
-
-function classifyStatus(status: number): FailureClass {
-  if (status === 404) return "missing";
-  if (status === 429) return "quota";
-  if (status === 401 || status === 403) return "credentials";
-  if (status >= 400 && status < 500) return "rejected";
-  return "unreachable";
-}
-
-/** The rate limiter's own abort, which is not an upstream failure. */
-function isQuotaAbort(error: unknown): boolean {
-  return error instanceof Error && error.name === "QuotaExceededError";
-}
-
-/** Extracts the upstream status from a message shaped `… failed with status 404: …`. */
-function statusFrom(message: string): number {
-  const match = /failed with status (\d{3})/.exec(message);
-  if (match === null) return 0;
-
-  const status = Number(match[1]);
-  return Number.isInteger(status) ? status : 0;
-}
+// The failure mapping lives in `upstream-failure.ts`, beside the table of remedies it
+// applies. Re-exported here so every existing importer keeps one door to the bridge.
+export { upstreamFailure } from "./upstream-failure.js";

@@ -39,13 +39,44 @@ export type Route =
   | { readonly name: "size"; readonly pool: string | null }
   | { readonly name: "result"; readonly query: string }
   | { readonly name: "intelligence"; readonly query: string }
+  /**
+   * The four Intelligence sub-screens. Each takes the same locator the landing page does —
+   * a pool, optionally with a whole position — because each is a single measurement *of one
+   * pool*, and a screen that guessed which pool it was about would be describing a different
+   * venue from the one the reader clicked.
+   *
+   * They are separate routes rather than sections of `#/intelligence` because the mockups
+   * give each its own breadcrumb (`Home > Intelligence > Market Concentration`) and its own
+   * control cluster. Folding them into one page would put four toolbars on one screen and
+   * make a single link unable to open the panel it names.
+   */
+  | { readonly name: "intelligence-concentration"; readonly query: string }
+  | { readonly name: "intelligence-fees"; readonly query: string }
+  | { readonly name: "intelligence-volume"; readonly query: string }
+  | { readonly name: "intelligence-coverage"; readonly query: string }
   | { readonly name: "stability"; readonly query: string }
   | { readonly name: "rolling"; readonly query: string }
   | { readonly name: "research" }
-  | { readonly name: "research-passport"; readonly pool: string }
-  | { readonly name: "research-historical"; readonly pool: string }
-  | { readonly name: "research-cross-venue" }
-  | { readonly name: "research-strategy-autopsy" }
+  /**
+   * `pool` is `null` when the link named no usable address. That is a state the
+   * screen renders deliberately ("this link names no pool") rather than a reason to
+   * bounce the reader back to Research: a module card that sends the reader to the
+   * page they were already on is the defect this parser used to hide.
+   */
+  | { readonly name: "research-passport"; readonly pool: string | null }
+  | { readonly name: "research-historical"; readonly pool: string | null }
+  /**
+   * `pool` is the live pool the reader arrived from, when there is one. It becomes a side of
+   * the comparison rather than the subject of the page: Cross-Venue compares a pool *with
+   * others*, so a pool alone is not a comparison. The page therefore opens on the pair list with
+   * this pool's pair added, instead of refusing the address for not being in the catalogue.
+   */
+  | { readonly name: "research-cross-venue"; readonly pool: string | null }
+  /**
+   * Carries the query of the Planner result it was opened from, when there is one.
+   * An empty query means the module opened without a result and stays qualitative.
+   */
+  | { readonly name: "research-strategy-autopsy"; readonly query: string }
   | { readonly name: "methodology" }
   | { readonly name: "judge-lab" };
 
@@ -66,8 +97,13 @@ export type RouteName = Route["name"];
 const QUERY_ROUTES: ReadonlySet<string> = new Set([
   "result",
   "intelligence",
+  "intelligence-concentration",
+  "intelligence-fees",
+  "intelligence-volume",
+  "intelligence-coverage",
   "stability",
   "rolling",
+  "research-strategy-autopsy",
 ]);
 
 /** The screens whose whole state is their name. */
@@ -75,8 +111,6 @@ const PLAIN_ROUTES: ReadonlySet<string> = new Set([
   "discover",
   "planner",
   "research",
-  "research-cross-venue",
-  "research-strategy-autopsy",
   "methodology",
   "judge-lab",
 ]);
@@ -95,6 +129,10 @@ const AREA_OF: Readonly<Record<RouteName, Area | null>> = {
   size: "planner",
   result: "planner",
   intelligence: "intelligence",
+  "intelligence-concentration": "intelligence",
+  "intelligence-fees": "intelligence",
+  "intelligence-volume": "intelligence",
+  "intelligence-coverage": "intelligence",
   stability: "intelligence",
   rolling: "intelligence",
   research: "research",
@@ -122,14 +160,31 @@ export function parseRoute(hash: string): Route {
   const head = slash === -1 ? path : path.slice(0, slash);
   const rest = slash === -1 ? "" : path.slice(slash + 1);
 
-  if (head === "pool") return poolRoute(rest);
-  if (head === "research-passport") return researchPassportRoute(rest);
-  if (head === "research-historical") return researchHistoricalRoute(rest);
+  const addressed = addressedRoute(head, rest);
+  if (addressed !== null) return addressed;
+
   // A second path segment names nothing this app has. Falling back is better than
   // rendering a screen for a link that was asking for something else.
   if (rest !== "") return { name: "discover" };
 
   return namedRoute(head, query);
+}
+
+/**
+ * A screen addressed by a path segment, or `null` for a screen named by its head alone.
+ *
+ * Split from `parseRoute` because these three share a shape the other screens do not: the
+ * address *is* the path, and each has its own rule for what a missing or unusable one means.
+ * The distinction matters — the Passport and Historical screens render a sentence for a link
+ * that named no pool, while Discover is the fallback for a link that named no screen — so each
+ * reader stays next to the module that owns it rather than in one chain.
+ */
+function addressedRoute(head: string, rest: string): Route | null {
+  if (head === "pool") return poolRoute(rest);
+  if (head === "research-passport") return researchPassportRoute(rest);
+  if (head === "research-historical") return researchHistoricalRoute(rest);
+
+  return null;
 }
 
 /**
@@ -144,8 +199,24 @@ function namedRoute(head: string, query: string): Route {
   // earlier build lands on the screen that replaced it, not on a fallback.
   if (head === "" || head === "pools") return { name: "discover" };
   if (head === "size") return { name: "size", pool: new URLSearchParams(query).get("pool") };
+  // Cross-Venue takes its pool as a query parameter rather than a path segment, because the pool
+  // is not the page's subject — the comparison is, and the pool is one side of it. A path segment
+  // would read as "the comparison of this pool", which this module cannot produce.
+  if (head === "research-cross-venue") return crossVenueRoute(query);
   if (QUERY_ROUTES.has(head)) {
-    return { name: head as "result" | "intelligence" | "stability" | "rolling", query };
+    return {
+      name: head as
+        | "result"
+        | "intelligence"
+        | "intelligence-concentration"
+        | "intelligence-fees"
+        | "intelligence-volume"
+        | "intelligence-coverage"
+        | "stability"
+        | "rolling"
+        | "research-strategy-autopsy",
+      query,
+    };
   }
   if (PLAIN_ROUTES.has(head)) return { name: head as "discover" };
 
@@ -163,25 +234,50 @@ function poolRoute(rest: string): Route {
   }
 }
 
-/** A research passport page, or Research when the address segment is missing or unusable. */
+/** A research passport page. A missing or unusable address is carried as `null`. */
 function researchPassportRoute(rest: string): Route {
-  if (rest === "" || rest.includes("/")) return { name: "research" };
-
-  try {
-    return { name: "research-passport", pool: decodeURIComponent(rest) };
-  } catch {
-    return { name: "research" };
-  }
+  const pool = poolSegment(rest);
+  return { name: "research-passport", pool };
 }
 
-/** A historical market analysis page, or Research when the address segment is missing or unusable. */
+/** A historical market analysis page. A missing or unusable address is carried as `null`. */
 function researchHistoricalRoute(rest: string): Route {
-  if (rest === "" || rest.includes("/")) return { name: "research" };
+  const pool = poolSegment(rest);
+  return { name: "research-historical", pool };
+}
+
+/**
+ * A cross-venue comparison, with the live pool the reader arrived from.
+ *
+ * The address travels as `?pool=` rather than as a path segment, because it is not the page's
+ * subject: the subject is a comparison, and the pool is one side of it. A path segment would read
+ * as "the comparison of this pool", which is not a thing this module can produce — one pool is not
+ * a comparison, and `verifyIdentity` says so.
+ *
+ * A link naming no pool is the ordinary entry from the Research landing page, and is `null` rather
+ * than an error.
+ */
+function crossVenueRoute(query: string): Route {
+  const pool = new URLSearchParams(query).get("pool")?.trim() ?? "";
+  return { name: "research-cross-venue", pool: pool === "" ? null : pool };
+}
+
+/**
+ * The address in a single path segment, or `null` when there is not exactly one.
+ *
+ * A third segment means the link was asking for something this app does not have, and
+ * a malformed escape is a link a reader pasted badly. Both are "no usable address"
+ * rather than "a different screen": the module's own page has a sentence for that and
+ * the reader keeps the module they clicked on.
+ */
+function poolSegment(rest: string): string | null {
+  if (rest === "" || rest.includes("/")) return null;
 
   try {
-    return { name: "research-historical", pool: decodeURIComponent(rest) };
+    const decoded = decodeURIComponent(rest);
+    return decoded === "" ? null : decoded;
   } catch {
-    return { name: "research" };
+    return null;
   }
 }
 

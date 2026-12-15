@@ -20,6 +20,12 @@
  * artifact is a real chain observation — that is H1, and no hash can solve it
  * (Phase 3.12 §4.5). The claim is consistency, never authenticity.
  *
+ * It also does not establish *which account* the bytes came from. R35 compares two
+ * committed files, so an artifact describing one program's deployment can satisfy
+ * another program's record as long as the hash agrees. Phase 10.9.1 demonstrated exactly
+ * that by filing Orca's programdata under Raydium's program id. R42–R44 close it by
+ * deriving the expected address from registry inputs; see `program-binding.ts`.
+ *
  * ## Why R41 is where the three-state answer is decided
  *
  * Everything up to here established *what the pool is*. R41 asks whether the engine
@@ -59,11 +65,12 @@
  */
 import { digestOrNull, isEngineModel, isRecord, passed, stopped } from "./guards.js";
 import { chain } from "./guards.js";
+import { checkProgramBinding } from "./program-binding.js";
 import { readArtifact } from "./artifact-reader.js";
 import { refusalOf } from "./rules.js";
 import type { Stage } from "./guards.js";
 import type { Classification } from "../types/classification.js";
-import type { CapabilityContext, ProgramContext } from "../types/registry.js";
+import type { CapabilityContext, DeploymentContext, ProgramContext } from "../types/registry.js";
 
 /** R33: the program record the entry names exists. */
 export function checkProgramExists(context: CapabilityContext): Stage<ProgramContext> {
@@ -82,7 +89,7 @@ export function checkProgramExists(context: CapabilityContext): Stage<ProgramCon
  * and R35 when it is readable but disagrees with the recorded hash. The digest is
  * `null`-guarded, so a value `canonicalize` refuses is R35 rather than a throw.
  */
-export function checkProgramDeployment(context: ProgramContext): Stage<ProgramContext> {
+export function checkProgramDeployment(context: ProgramContext): Stage<DeploymentContext> {
   const read = readArtifact(context.artifacts, context.programEvidence?.artifactPath);
   if (!read.ok) return stopped(refusalOf("R34", read.why));
 
@@ -94,7 +101,7 @@ export function checkProgramDeployment(context: ProgramContext): Stage<ProgramCo
     return stopped(refusalOf("R35"));
   }
 
-  return passed(context);
+  return passed({ ...context, deployment: read.value, deriveProgramAddress: context.deriveProgramAddress });
 }
 
 /**
@@ -158,16 +165,23 @@ export function decideOutcome(context: ProgramContext): Classification {
 }
 
 /**
- * Phase 5 — R33, R34, R35, then R41.
+ * Phase 5 — R33, R34, R35, R42–R44, then R41.
  *
  * The deployed bytes are the last evidence checked, because they are the last
  * evidence that can refuse. R41 then picks the variant, and it is the only place a
  * `Classification` is constructed — so "only `verified-supported` carries an
  * authorization" is a property of one function rather than a convention across
  * several.
+ *
+ * R42–R44 run between R35 and R41 because R35 proves the bytes are the bytes the
+ * registry recorded, and only then is it worth asking whether the account those bytes
+ * came from is the programdata account of this program. A binding checked before the
+ * digest would be a comparison against bytes an attacker had not yet been held to.
  */
 export function checkProgram(context: CapabilityContext): Stage<Classification> {
   return chain(checkProgramExists(context), (program) =>
-    chain(checkProgramDeployment(program), (deployed) => passed(decideOutcome(deployed))),
+    chain(checkProgramDeployment(program), (deployed) =>
+      chain(checkProgramBinding(deployed), (bound) => passed(decideOutcome(bound))),
+    ),
   );
 }

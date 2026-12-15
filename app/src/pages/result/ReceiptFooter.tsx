@@ -42,8 +42,28 @@
  * every v2 one: it carries no classification, because it was written before
  * classification existed. It does not say the numbers are wrong — a pinned legacy
  * receipt recomputes exactly — and it does not say they are authorized either.
+ *
+ * ## Why the note is a `role="status"` region
+ *
+ * Every control in this footer reports its outcome by rewriting that one paragraph:
+ * "Hash copied.", "Receipt downloaded…", and on a browser with no `navigator.clipboard`,
+ * "This browser would not let the page copy or save. Select the text instead." A
+ * screen-reader user pressing "Copy hash" got no feedback at all, because a paragraph that
+ * changes after the click is not announced — the failure message in particular told them
+ * nothing, and the clipboard silently kept whatever was there before. `role="status"` is
+ * polite rather than an alert: a successful copy is not an alarm, and it waits for a pause
+ * instead of interrupting the button's own announcement.
+ *
+ * ## Why the hash button carries `aria-controls`
+ *
+ * It is a disclosure, so `aria-expanded` alone leaves a screen-reader user guessing what
+ * changed. The target is the `<span>` inside the button whose text it swaps, which is
+ * literally the region the control governs — not a second element invented for the
+ * attribute's sake. A reference to an id that does not exist is worse than none at all
+ * (WCAG 4.1.2), so the span is the only honest target here: the full digest is revealed in
+ * place, exactly where the short one was.
  */
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { verifyCommandFor } from "../../verify-command.js";
 import type { Receipt } from "../../../../application/build-receipt.js";
@@ -103,51 +123,91 @@ function LegacyNote({ receipt }: { readonly receipt: Receipt }) {
 }
 
 export function ReceiptFooter({ receipt }: { readonly receipt: Receipt }) {
-  const [expanded, setExpanded] = useState(false);
   const [copied, setCopied] = useState<Copied>("none");
   const command = verifyCommand(receipt);
 
   return (
     <footer className="receipt">
       <LegacyNote receipt={receipt} />
-
-      <div className="receipt__row">
-        <span className="receipt__label">Receipt</span>
-        <button
-          type="button"
-          className="receipt__hash mono"
-          onClick={() => setExpanded((current) => !current)}
-          aria-expanded={expanded}
-          title={expanded ? "Show the short hash" : "Show the full hash"}
-        >
-          {expanded ? receipt.resultHash : shortHash(receipt.resultHash)}
-        </button>
-        <button
-          type="button"
-          className="receipt__copy"
-          onClick={() => copy(receipt.resultHash, "hash", setCopied)}
-        >
-          Copy hash
-        </button>
-        <button type="button" className="receipt__copy" onClick={() => download(receipt, setCopied)}>
-          Download receipt
-        </button>
-      </div>
-
-      <div className="receipt__row">
-        <span className="receipt__label">Check it yourself</span>
-        <code className="receipt__command">{command}</code>
-        <button type="button" className="receipt__copy" onClick={() => copy(command, "command", setCopied)}>
-          Copy command
-        </button>
-      </div>
-
-      <p className="receipt__note">{NOTE[copied]}</p>
+      <HashRow receipt={receipt} report={setCopied} />
+      <CommandRow command={command} report={setCopied} />
+      <p className="receipt__note" role="status">
+        {NOTE[copied]}
+      </p>
     </footer>
   );
 }
 
+/**
+ * The digest row: the short hash, its disclosure, and the two things a reader can do with it.
+ *
+ * ## Why the disclosure state lives here
+ *
+ * `expanded` governs one element — the `<span>` inside the hash button — and nothing outside this
+ * row reads it. Hoisting it into the footer would put a second piece of state in the component
+ * that also owns the copy report, and the two would then be reset by the same re-render for no
+ * reason.
+ *
+ * ## Why the id comes from `useId`
+ *
+ * The result page renders one footer today, but a second mount — a card repeated in a list, a
+ * print view — would otherwise point both buttons at the same id, and `aria-controls` would then
+ * describe the wrong element.
+ */
+function HashRow({ receipt, report }: { readonly receipt: Receipt; readonly report: Report }) {
+  const [expanded, setExpanded] = useState(false);
+  const digestId = useId();
+
+  return (
+    <div className="receipt__row">
+      <span className="receipt__label">Receipt</span>
+      <button
+        type="button"
+        className="receipt__hash mono"
+        onClick={() => setExpanded((current) => !current)}
+        aria-expanded={expanded}
+        aria-controls={digestId}
+        title={expanded ? "Show the short hash" : "Show the full hash"}
+      >
+        <span id={digestId}>{expanded ? receipt.resultHash : shortHash(receipt.resultHash)}</span>
+      </button>
+      <button
+        type="button"
+        className="receipt__copy"
+        onClick={() => copy(receipt.resultHash, "hash", report)}
+      >
+        Copy hash
+      </button>
+      <button type="button" className="receipt__copy" onClick={() => download(receipt, report)}>
+        Download receipt
+      </button>
+    </div>
+  );
+}
+
+/**
+ * The command row: the exact invocation, and a button that copies it.
+ *
+ * The command is passed in rather than rebuilt from the receipt, because `verifyCommand` is the
+ * one place the filename and the script are joined — a second call here could produce a string
+ * that differed from the one the download named.
+ */
+function CommandRow({ command, report }: { readonly command: string; readonly report: Report }) {
+  return (
+    <div className="receipt__row">
+      <span className="receipt__label">Check it yourself</span>
+      <code className="receipt__command">{command}</code>
+      <button type="button" className="receipt__copy" onClick={() => copy(command, "command", report)}>
+        Copy command
+      </button>
+    </div>
+  );
+}
+
 type Copied = "none" | "hash" | "command" | "downloaded" | "failed";
+
+/** How a control reports its outcome: it rewrites the footer's one live region. */
+type Report = (state: Copied) => void;
 
 const NOTE: Readonly<Record<Copied, string>> = {
   none: "The receipt is recomputed from the committed snapshot on your own machine.",
@@ -157,7 +217,7 @@ const NOTE: Readonly<Record<Copied, string>> = {
   failed: "This browser would not let the page copy or save. Select the text instead.",
 };
 
-function copy(text: string, which: "hash" | "command", report: (state: Copied) => void): void {
+function copy(text: string, which: "hash" | "command", report: Report): void {
   // `navigator.clipboard` is absent on an insecure origin, and a silent failure
   // would leave the user pasting whatever was there before.
   if (typeof navigator === "undefined" || navigator.clipboard === undefined) {
@@ -178,7 +238,7 @@ function copy(text: string, which: "hash" | "command", report: (state: Copied) =
  * to trust one. Two-space indentation matches `adapters/storage/snapshot-writer.ts`
  * so the file is readable when a judge opens it.
  */
-function download(receipt: Receipt, report: (state: Copied) => void): void {
+function download(receipt: Receipt, report: Report): void {
   if (typeof document === "undefined" || typeof URL.createObjectURL !== "function") {
     report("failed");
     return;

@@ -9,6 +9,13 @@
  * receipt, and the rule that a figure never appears without its assumption is stated in
  * a file named after that rule rather than buried in a long render.
  *
+ * ## Why the figures arrive already resolved
+ *
+ * `figuresView` calls `assumptionLines` once for the whole screen — the performance card
+ * prints the four money figures as cards and this panel prints all seven with their lines, and
+ * both must come from one derivation. This component therefore takes the resolved view rather
+ * than the three values it would need to derive it again.
+ *
  * ## Why the cost panel lives here rather than in `ResultPanels`
  *
  * The panel breaks down `entryCost`, and the pool's tier and the slippage estimate it
@@ -27,43 +34,24 @@
  * status role makes the reason reach a screen reader as an announcement rather than as
  * body text the reader may never reach.
  */
-import { assumptionLines } from "../../../../core/format/assumption-lines.js";
-import { APP_CONFIG } from "../../state/app-config.js";
-import { costPanel } from "./cost-panel-lines.js";
 import { CostPanelView } from "./CostPanelView.js";
 import { FigureList } from "./figure-list.js";
-import { resultFigures } from "./result-figures.js";
-import type { SimParams } from "../../../../core/types/sim-params.js";
-import type { SimulateOutput } from "../../../../core/types/simulate-io.js";
-import type { Snapshot } from "../../../../core/types/snapshot.js";
+import type { FiguresView } from "./figures-view.js";
 
-export function ResultFigures({
-  output,
-  params,
-  snapshot,
-}: {
-  readonly output: SimulateOutput;
-  readonly params: SimParams;
-  readonly snapshot: Snapshot;
-}) {
-  // The config the engine was run with, so the slippage the cost line names is the
-  // slippage the engine charged. Reaching for a different config here would make the
-  // line describe a run that did not happen.
-  const lines = assumptionLines({ output, params, snapshot, config: APP_CONFIG });
-
-  if (!lines.ok) {
+export function ResultFigures({ view }: { readonly view: FiguresView }) {
+  if (view.kind === "withheld") {
     return (
       <p className="result-card__blocked" role="status">
-        {lines.reason} The figures are withheld rather than shown without the
-        assumptions they were computed under.
+        {view.reason} The figures are withheld rather than shown without the assumptions they
+        were computed under.
       </p>
     );
   }
 
   return (
     <>
-      <FigureList figures={resultFigures({ output, assumptions: lines.input })} />
-      <CostPanelView panel={costPanel({ output, params, snapshot, config: APP_CONFIG })} />
+      <FigureList figures={view.figures} />
+      <CostPanelView panel={view.costs} />
     </>
   );
 }

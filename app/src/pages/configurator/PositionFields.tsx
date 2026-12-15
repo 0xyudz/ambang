@@ -19,9 +19,24 @@ import { SizeInput } from "./SizeInput.js";
 import { WidthInput } from "./WidthInput.js";
 import { lookbackOptions } from "./bounds-preview.js";
 import { fieldBounds } from "./param-fields.js";
+import { COMMITTED_WORDS } from "./sizing-subject.js";
 import { widthContext } from "./width-context.js";
 import type { SimulationParamsState } from "./useSimulationParams.js";
-import type { Snapshot } from "../../../../core/types/snapshot.js";
+import type { SeriesWords } from "./sizing-subject.js";
+import type { Candle } from "../../../../core/types/candle.js";
+
+type PositionFieldsProps = {
+  readonly form: SimulationParamsState;
+  readonly candles: readonly Candle[];
+  /** The pool's reserve, or `null` when the source's figure is not a usable number. */
+  readonly tvlUsd: number | null;
+  /** The typed half-width, already parsed by `widthPctOf`. */
+  readonly width: number;
+  /** The typed lookback, already parsed by `lookbackOf`. */
+  readonly lookback: number;
+  /** The vocabulary of the series, so no field calls hourly closes "days". */
+  readonly words?: SeriesWords;
+};
 
 export function PositionFields({
   form,
@@ -29,16 +44,8 @@ export function PositionFields({
   tvlUsd,
   width,
   lookback,
-}: {
-  readonly form: SimulationParamsState;
-  readonly candles: Snapshot["series"]["day"];
-  /** The pool's reserve, or `null` when the API's string is not a usable number. */
-  readonly tvlUsd: number | null;
-  /** The typed half-width, already parsed by `widthPctOf`. */
-  readonly width: number;
-  /** The typed lookback, already parsed by `lookbackOf`. */
-  readonly lookback: number;
-}) {
+  words = COMMITTED_WORDS,
+}: PositionFieldsProps) {
   const set = form.setField;
 
   return (
@@ -48,19 +55,22 @@ export function PositionFields({
         onChange={(raw) => set("size", raw)}
         tvlUsd={tvlUsd}
         bounds={fieldBounds("size")}
+        words={words}
       />
       <WidthInput
         field={form.fields.widthPct}
         onChange={(raw) => set("widthPct", raw)}
         context={widthContext(candles, width, lookback)}
         bounds={fieldBounds("widthPct")}
+        words={words}
       />
       <LookbackInput
         field={form.fields.lookbackDays}
         onChange={(raw) => set("lookbackDays", raw)}
-        options={lookbackOptions(candles.length)}
+        options={lookbackOptions(candles.length, words)}
         availableDays={candles.length}
         bounds={fieldBounds("lookbackDays")}
+        words={words}
       />
     </>
   );

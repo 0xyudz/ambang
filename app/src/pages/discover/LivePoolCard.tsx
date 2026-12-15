@@ -10,36 +10,43 @@
  * the committed card would mean inventing every missing field or showing a card
  * that is mostly em dashes.
  *
- * ## Why the capability is `data-unavailable` and computed, not assumed
+ * ## Why the capability is `research-only` and still cannot authorise
  *
- * Market data cannot authorise a simulation. The proof is structural rather than
- * a rule in this file: `capabilityOf` classifies from a `Snapshot` and a
- * `GateEvidence`, and a `MarketPoolRecord` is neither. So the state is derived by
- * calling `capabilityOf` with the honest absence of a snapshot, which produces
- * `data-unavailable` with the reason that nothing has been recorded. When a
- * snapshot and a registry entry exist, the committed card changes state and this
- * one still cannot — because it is showing a live reading, not evidence.
+ * Market data cannot authorise a simulation, and the proof is structural rather than a rule
+ * in this file: a `MarketPoolRecord` is not a `Snapshot` and not `GateEvidence`, and
+ * `classify` accepts neither. The state is `research-only` because that is what a live
+ * reading is — real market data Ambang can read, with no verified evidence behind it.
+ *
+ * This was `data-unavailable` until Phase 10.9.8, which was wrong in the opposite direction
+ * from dangerous: it told a reader there was nothing to read while the Intelligence page
+ * rendered two populated panels from the same record. `data-unavailable` means "no data";
+ * a live pool has data. Neither state is `simulation-available`, and only
+ * `simulation-available` opens an execution door.
  *
  * ## Why the source line is above the figures
  *
  * A reader who scans the numbers first will assume they are live. The origin,
  * the freshness and the completeness verdict are therefore stated before the
  * first figure, and a cached reading says so in the same visual position.
+ *
+ * ## Why the logos come from the record and not from a fetch
+ *
+ * The mapper read both token resources from the provider's `included` array, so each
+ * side carries its own `imageUrl`. `PoolLogos` — used by the committed card — takes an
+ * address and fetches `data/tokens.json` because a committed row knows only its address.
+ * A live record needs no such lookup, so the discs render on the first paint rather than
+ * after a request. See `LivePoolLogos` for the markup they share with the committed card.
  */
 import { CapabilityStatus } from "../../components/CapabilityStatus.js";
-import { CAPABILITY_DETAIL } from "../../state/capability.js";
-import { capabilityOf } from "../../state/capability.js";
+import { capabilityDetail, researchOnlyCapability } from "../../state/capability.js";
+import { LivePoolLogos } from "./LivePoolLogos.js";
+import { LiveSourceNote } from "./LiveSourceNote.js";
 import { dexLabel, poolHref } from "./card-links.js";
 import { FigureItem } from "./figure-item.js";
 import {
   activityFigure,
-  freshnessDetail,
-  freshnessLabel,
   liveFeeFigure,
-  originDetail,
-  originHeading,
   priceFigure,
-  recordCompleteness,
   usdFigure,
 } from "./live-figures.js";
 import type { Capability } from "../../state/capability.js";
@@ -47,17 +54,34 @@ import type { MarketPoolRecord } from "../../../../core/types/market-data.js";
 
 /** The reason a live record carries, stated once so the card and a test agree. */
 export const LIVE_REASON =
-  "This is a live CoinGecko reading. No snapshot and no technical evidence are " +
-  "committed for this pool, so Ambang cannot classify it yet.";
+  "This is a live CoinGecko reading. It is market data, not technical evidence: no " +
+  "snapshot, no registry entry and no verified on-chain capture are committed for this " +
+  "pool, so Ambang can research it but cannot simulate it or issue a receipt.";
 
 /**
  * The capability a live record implies.
  *
- * Exported because it is the one place the "market data does not authorise" rule
- * becomes a value, and a test asserts it directly rather than through markup.
+ * ## Why this is `research-only` and not `data-unavailable`
+ *
+ * It was `data-unavailable`, produced by calling `capabilityOf` with an absent snapshot.
+ * That was accurate about the *classifier* and wrong about the *product*: `data-unavailable`
+ * is defined as "there is nothing to read yet", and a live CoinGecko record carries
+ * liquidity, volume, price, OHLCV and trades. The Intelligence page renders Trading Hours
+ * and Data Coverage panels from that same record, so the chip said "Data unavailable" above
+ * two populated panels — the product contradicting itself on one screen.
+ *
+ * `research-only` is the honest state and the safer one: it is still not
+ * `simulation-available`, and every execution door in the app opens only on
+ * `simulation-available`. Nothing here can authorise a run.
+ *
+ * ## Why the reason is a value and a test asserts it
+ *
+ * This is the one place "market data does not authorise" becomes a value. A test asserts the
+ * state directly rather than through markup, so a future edit that wired a live record into
+ * the classifier would fail here rather than in a screenshot.
  */
 export function liveCapability(): Capability {
-  return capabilityOf({ present: false, reason: LIVE_REASON }, { registry: null, artifacts: {} }, "");
+  return researchOnlyCapability(LIVE_REASON);
 }
 
 export function LivePoolCard({ record }: { readonly record: MarketPoolRecord }) {
@@ -66,19 +90,22 @@ export function LivePoolCard({ record }: { readonly record: MarketPoolRecord }) 
   const venue = record.dex.present ? dexLabel(record.dex.value) : "Venue not reported";
 
   return (
-    <article className="ui-card pool-card pool-card--data-unavailable">
-      <header className="ui-card__head">
-        <h2 className="ui-card__title">
-          <a href={poolHref(record.poolAddress)}>{name}</a>
-        </h2>
-        <p className="pool-card__venue">
-          {venue} · Live CoinGecko reading · {record.network}
-        </p>
+    <article className="ui-card pool-card pool-card--research-only">
+      <header className="ui-card__head pool-card__head">
+        <div className="pool-card__identity">
+          <h2 className="ui-card__title">
+            <LivePoolLogos record={record} />
+            <a href={poolHref(record.poolAddress)}>{name}</a>
+          </h2>
+          <p className="pool-card__venue">
+            {venue} · Live CoinGecko reading · {record.network}
+          </p>
+        </div>
         <CapabilityStatus state={capability.state} hint={capability.reason} />
       </header>
 
-      <p className="pool-card__detail">{CAPABILITY_DETAIL[capability.state]}</p>
-      <SourceLine record={record} />
+      <p className="pool-card__detail">{capabilityDetail(capability)}</p>
+      <LiveSourceNote record={record} />
 
       <div className="ts-comp pool-card__figures">
         <FigureItem label="Price" figure={priceFigure(record.priceUsd)} />
@@ -97,26 +124,5 @@ export function LivePoolCard({ record }: { readonly record: MarketPoolRecord }) 
         </p>
       </footer>
     </article>
-  );
-}
-
-/**
- * Where the figures came from, when they were read, and what is missing.
- *
- * `role="note"` rather than a heading: this is a qualification of the card, not a
- * new section, and a reader navigating by headings should not stop here.
- */
-function SourceLine({ record }: { readonly record: MarketPoolRecord }) {
-  return (
-    <div className="live-source" role="note">
-      <p className="live-source__head">
-        <span className="live-source__origin">{originHeading(record.origin)}</span>
-        <span className="live-source__freshness">{freshnessLabel(record.freshness)}</span>
-      </p>
-      <p className="live-source__detail">{originDetail(record.origin)}</p>
-      <p className="live-source__detail">{freshnessDetail(record.freshness)}</p>
-      <p className="live-source__detail">{recordCompleteness(record.completeness)}</p>
-      <p className="live-source__detail live-source__address">{record.poolAddress}</p>
-    </div>
   );
 }

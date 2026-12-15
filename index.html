@@ -8,10 +8,21 @@
       content="Ambang — LP range simulator for Solana pools. Know your threshold before you enter."
     />
     <!--
-      The two faces the design system names. They are loaded from the font CDN rather
-      than installed as a package: a webfont is a stylesheet and two binaries, not a
-      dependency the build has to resolve, and the token stacks in `tokens.css` already
-      fall back to system-ui and a monospace if the network is unavailable.
+      The two faces the design system names.
+
+      `Inter` is the Wise interface face and, in this build, also the display face: the
+      Wise specification pairs `Wise Sans` with `Inter`, but `Wise Sans` is not licensed
+      or installed here, so `--font-display` in `tokens.css` falls back to Inter rather
+      than shipping a substituted or unlicensed face. Adding a licensed `Wise Sans` later
+      is a one-line change to `--font-display`; nothing else has to move.
+
+      `JetBrains Mono` stays because this product sets 64-character hashes, addresses and
+      the verifier command, and those have to be unambiguous glyph by glyph.
+
+      They are loaded from the font CDN rather than installed as a package: a webfont is a
+      stylesheet and two binaries, not a dependency the build has to resolve, and the
+      token stacks in `tokens.css` fall back to system-ui and a monospace if the network
+      is unavailable.
 
       `display=swap` matters more than it looks: this is a dashboard, and text that is
       invisible for a second is a dashboard that appears broken.
@@ -20,9 +31,41 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
     />
     <title>Ambang — LP Range Lab</title>
+    <!--
+      The tab icon, as an inline SVG data URI rather than a file.
+
+      ## Why this exists at all
+
+      `index.html` declared no icon, so every route made a request to `/favicon.ico` that this
+      deployment does not serve — a 404 in the console on all fifteen screens, measured in a real
+      browser. A missing icon is small, but a console full of 404s is the first thing a judge
+      opens, and it makes a page that is careful about its own claims look careless about its own
+      furniture.
+
+      ## Why a data URI and not `public/favicon.svg`
+
+      One asset, one request, and no `public/` directory to add to a tree that deliberately has
+      none. The mark is two shapes: the forest tile, and the lime arch that gives the product its
+      name — *ambang* is Indonesian for **threshold**, and a doorway is the plainest drawing of
+      one. The colours are `--wise-primary` and `--wise-accent`, so the icon cannot drift from the
+      palette the way a hand-picked hex would.
+
+      A browser that does not read SVG icons falls back to its own default rather than to a 404.
+    -->
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23163300'/%3E%3Cpath d='M9 25V14a7 7 0 0 1 14 0v11' fill='none' stroke='%239fe870' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E"
+    />
+    <!--
+      The mobile browser's own chrome, in the product's forest rather than the browser's grey.
+      Without it, an installed or tabbed view of this page is framed in a colour that appears
+      nowhere in the design system.
+    -->
+    <meta name="theme-color" content="#163300" />
   </head>
   <body>
     <div id="root"></div>

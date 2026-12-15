@@ -131,7 +131,7 @@ export async function probeG2(client, wanted) {
   const pools = [];
 
   for (const page of [1, 2]) {
-    const listed = unwrap(await getTopPools(client, NETWORK, { page, includeDex: true }));
+    const listed = unwrap(await getTopPools(client, NETWORK, { page, include: "dex" }));
     if (!listed.ok) return listed;
     pools.push(...readList(listed.data));
   }

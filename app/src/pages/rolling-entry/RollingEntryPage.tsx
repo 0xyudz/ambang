@@ -26,6 +26,14 @@
  * evidence.
  */
 import { RollingCard } from "./RollingCard.js";
+import { Loading } from "../../components/Loading.js";
+import {
+  AnalysisBlocked,
+  AnalysisShell,
+  AnalysisUnknown,
+  ANALYSIS_WAYS,
+} from "../position/AnalysisShell.js";
+import { RefusalWithWays } from "../../components/RunRefusal.js";
 import { lookupForRef } from "../position/catalogue-lookup.js";
 import { parsePositionQuery, requestRef } from "../position/position-link.js";
 import { positionParams } from "../position/position-params.js";
@@ -35,24 +43,30 @@ import { useRunGate } from "../../state/run-gate.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
 import type { Snapshot } from "../../../../core/types/snapshot.js";
 
+/** The head and lede, in one place because the blocked state renders them too. */
+const TITLE = "Rolling entry";
+const LEDE =
+  "The same range, entered on every date this snapshot can support. One path is a story; this is " +
+  "the spread of outcomes across all of them.";
+
 export function RollingEntryPage({ query }: { readonly query: string }) {
   const parsed = parsePositionQuery(query);
   const load = useSnapshotLookup(lookupForRef(parsed.ok ? requestRef(parsed.request) : null));
 
-  if (!parsed.ok) return <Blocked message={parsed.reason} />;
+  if (!parsed.ok) return <Unbuildable message={parsed.reason} />;
   if (load.status === "loading") {
     return (
       <Shell>
-        <p className="state">Loading the snapshot…</p>
+        <Loading>Loading the snapshot…</Loading>
       </Shell>
     );
   }
-  if (load.status === "error") return <Blocked message={load.message} />;
+  if (load.status === "error") return <Unbuildable message={load.message} />;
 
   const params = positionParams(load.snapshot, parsed.request);
   if (params === null) {
     return (
-      <Blocked message="This pool has no known fee tier, so the distribution cannot be built. Size the position first and type one in." />
+      <Unbuildable message="This pool has no known fee tier, so the distribution cannot be built. Size the position first and type one in." />
     );
   }
 
@@ -79,28 +93,35 @@ export function RollingEntryPage({ query }: { readonly query: string }) {
  *
  * The reader arrived from a real navigation with a real pool. Nothing about the link is
  * wrong; the pool is simply not one Ambang has classified. So the sentence names the
- * reason and the rule, and it says what the screen would have been — a distribution over
- * entry dates nobody authorised. It is not the result page's "this link does not name a
- * pool" sentence, because that would blame the reader for a gap in the evidence.
+ * reason and the rule, says which evidence is missing, and says what the screen would have
+ * been — a distribution over entry dates nobody authorised. It is not the result page's
+ * "this link does not name a pool" sentence, because that would blame the reader for a gap
+ * in the evidence.
+ *
+ * The three parts are rendered by `RunRefusal`, which is the same block the stability screen
+ * prints. The wording of the reason is not written here: it is `refusalMessage`'s, so the two
+ * screens cannot describe one decision two ways.
  */
 function Gated({ snapshot, params }: { readonly snapshot: Snapshot; readonly params: SimParams }) {
-  const state = useRunGate(snapshot, params);
+  const state = useRunGate(snapshot, snapshot.fetchedAt.slice(0, 10), params);
 
   if (state.status === "loading") {
     return (
       <p className="state" role="status">
-        Checking whether this pool is authorised to be simulated.
+        Asking the server whether this pool is authorised to be simulated.
       </p>
     );
   }
 
+  if (state.status === "unavailable") return <AnalysisUnknown message={state.message} />;
+
   if (!state.gate.ok) {
     return (
-      <p className="state state--error" role="alert">
-        This pool is not authorized to be simulated: {state.gate.reason} (rule{" "}
-        {state.gate.rule}). A distribution over unclassified entry dates would be a spread of
-        numbers nobody authorized.
-      </p>
+      <RefusalWithWays
+        gate={state.gate}
+        consequence="A distribution over unclassified entry dates would be a spread of numbers nobody authorized."
+        ways={ANALYSIS_WAYS}
+      />
     );
   }
 
@@ -115,28 +136,29 @@ function Gated({ snapshot, params }: { readonly snapshot: Snapshot; readonly par
   );
 }
 
+/**
+ * The page frame, shared with `#/stability`.
+ *
+ * See the note on the stability page's `Shell`: both screens render the same eyebrow, title and
+ * lede, and `AnalysisShell` is the one place that does it. The eyebrow says `Intelligence` because
+ * neither page is in the navigation — a reader arrives from a result link, and that is the only cue
+ * that this screen analyses the position they just ran.
+ */
 function Shell({ children }: { readonly children: React.ReactNode }) {
   return (
-    <section className="rolling-page">
-      <h1>Rolling entry</h1>
-      <p className="rolling-page__lede">
-        The same range, entered on every date this snapshot can support. One path is a
-        story; this is the spread of outcomes across all of them.
-      </p>
+    <AnalysisShell title={TITLE} lede={LEDE}>
       {children}
-    </section>
+    </AnalysisShell>
   );
 }
 
-function Blocked({ message }: { readonly message: string }) {
-  return (
-    <Shell>
-      <p className="state state--error" role="alert">
-        {message}
-      </p>
-      <p className="state">
-        <a href="#/discover">Pick a pool</a> and size the position again.
-      </p>
-    </Shell>
-  );
+/**
+ * The link or the snapshot could not be read, so no entry date was tried.
+ *
+ * The shared `Blocked` card, for the same reason as the stability page's: the two screens share a
+ * shell, and a red paragraph beside a refusal block on one of them and a card on the other would
+ * make one deployment condition look like two different severities.
+ */
+function Unbuildable({ message }: { readonly message: string }) {
+  return <AnalysisBlocked title={TITLE} lede={LEDE} subject="distribution" message={message} />;
 }

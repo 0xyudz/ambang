@@ -19,32 +19,123 @@
  */
 
 /*
+ * The step's own rhythm.
+ *
+ * The four children of this section are the head, the authorization panel, the
+ * two-column grid and the review half. Each is a block that carries its own internal
+ * spacing, and none of them sets a vertical margin, so without a rule here the head ran
+ * straight into the authorization panel and that panel straight into the grid: two gaps
+ * of 0px, measured identically at 360, 390, 768, 1024 and 1440.
+ *
+ * The sibling rule is a *floor*, not a fixed gap. Adjacent vertical margins collapse to
+ * the larger of the two, so a child that does set its own margin - the review half, at
+ * `--space-6` - keeps it, and only the two zero gaps move. Using `gap` on a flex column
+ * instead would be the wrong tool: flex items' margins do not collapse, so the existing
+ * `--space-6` would be added to the gap rather than compared with it.
+ */
+.configurator > * + * {
+  margin-top: var(--space-5);
+}
+
+/* ---------- the Planner landing page: what the area is for ---------- */
+
+/*
+ * The scope block on `#/planner`.
+ *
+ * ## Why it is a disclosure and not an open block
+ *
+ * It was four named limits printed under the steps, which meant the page opened with a
+ * disclaimer before it showed anything. The redesign follows the design sheet's working
+ * composition, and these four claims are still true and still needed — they are just the
+ * answer to a question a reader asks *after* looking at the workspace, so they sit in a
+ * `<details>` under it. One click for the reader who wants them; out of the way for the
+ * reader who came to plan a position.
+ *
+ * ## Why it is a grid of four short facts once open
+ *
+ * A paragraph here is skimmed; four named limits are read, because a reader looking for
+ * "can this tell me whether to buy" finds "No view on the token" without reading the
+ * other three.
+ */
+.planner-scope {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.planner-scope__summary {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  color: var(--text-faint);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.01em;
+  cursor: pointer;
+}
+
+.planner-scope__summary:hover,
+.planner-scope__summary:focus-visible {
+  color: var(--text);
+}
+
+.planner-scope__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-3) var(--space-5);
+  margin: var(--space-3) 0 0;
+}
+
+.planner-scope__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--border);
+}
+
+.planner-scope__item dt {
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.planner-scope__item dd {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+/*
  * The configure step's head.
  *
- * `.ui-page-head` already owns the title's size, weight and measure, so this file no
- * longer restates them: the old rules here duplicated the system's own title rule and
- * were the reason the page title drifted a size out of step with Discover's.
+ * `.ui-page-head` already owns the title's size, weight and measure, so this file does
+ * not restate them: the old rules here duplicated the system's own title rule and were
+ * the reason the page title drifted a size out of step with Discover's.
  *
  * The identity row is a wrapping `p` of facts rather than a definition list: the four
  * values are one sentence about which file is open, and a `dl` would announce them as
  * four separate labelled claims about four different things.
+ *
+ * ## Why the head is allowed past the measure
+ *
+ * `.ui-page-head` caps itself at `--measure` (68ch) because a lede is prose. This head
+ * also carries the identity row and the view control, and a 68ch cap clipped neither
+ * but left the form below it visibly wider than the head above it. The title and lede
+ * keep their own measure; the box does not.
  */
-.configurator__crumb {
-  margin: 0;
-  color: var(--text-faint);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.04em;
-}
-
-.configurator__crumb a {
-  color: var(--text-muted);
-  text-decoration: none;
-}
-
-.configurator__crumb a:hover,
-.configurator__crumb a:focus-visible {
-  color: var(--accent);
+/*
+ * The head is a column of three parts: the shared screen head, the identity row, and the
+ * view hint. It used to cap itself at `--measure` because it was one prose block; the shared
+ * head now carries its own measure internally, so the box itself must not cap.
+ */
+.configurator__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: none;
 }
 
 .configurator__identity {
@@ -57,6 +148,13 @@
   line-height: 1.5;
 }
 
+/* The identity row and the address under it: one subject, two lines. */
+.configurator__identity-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
 /* The pool's own name is the one fact in the row that is a title, not an adjective. */
 .configurator__pool {
   color: var(--text);
@@ -64,29 +162,25 @@
 }
 
 /*
- * The Basic / Advanced control, under the identity row.
+ * The two columns: the form, and the consequence of the form.
  *
- * The hint sits under the control rather than beside it: "Advanced" that reveals
- * something is only honest if the reader is told what it reveals, and that sentence is
- * too long for a row. Same arrangement as the pool detail page, on purpose.
+ * ## Why the breakpoint is 992px and not 900px
+ *
+ * 900 was a number nobody measured against; the Wise ladder has a step at 992 (laptop)
+ * and the two columns need about 460px each before the bounds preview's three-column
+ * row starts clipping prices. Below 992 the consequence sits under the form, which is
+ * also the order a reader works in - they type the inputs, then read what they mean.
  */
-.configurator__view {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  align-items: flex-start;
-  margin-top: var(--space-2);
-}
-
 .configurator__grid {
   display: grid;
   gap: var(--space-5);
   grid-template-columns: minmax(0, 1fr);
 }
 
-@media (min-width: 900px) {
+@media (min-width: 992px) {
   .configurator__grid {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: var(--space-6);
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
     align-items: start;
   }
 }
@@ -99,50 +193,135 @@
 
 /* ---------- fields ---------- */
 
+/*
+ * The amount field.
+ *
+ * `.ui-amount` is the shared Wise amount-input from `system.css` — a large figure with a
+ * small label and a bottom rule rather than a boxed field. It had no caller before this
+ * phase, so adopting it here is additive: the position size is the one number on the
+ * form that is the point of the screen, and it is the one that should not look like the
+ * three fields below it.
+ *
+ * ## What this file adds to it
+ *
+ * Three things the shared block does not own, because they are the form's semantics
+ * rather than the primitive's shape: the invalid border, the required flag beside the
+ * label, and the note's spacing. Nothing here restates the figure's size or the rule.
+ */
+.ui-amount__label .field__flag {
+  margin-left: var(--space-1);
+}
+
+.ui-amount__input[aria-invalid="true"] {
+  border-bottom-color: var(--danger);
+}
+
+.ui-amount .field__note {
+  margin-top: var(--space-1);
+}
+
 .field {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 
+/*
+ * The label above a field.
+ *
+ * ## Why it is no longer monospace
+ *
+ * Phase 10.8.4 measured this at 12px in the mono face. Mono is the system's face for
+ * *identifiers* - a pool address, a rule id, a hash - and a label is a name, not an
+ * identifier. Setting every form label in it made the four fields read as machine
+ * output, and put them at the same weight and size as the rule ids and dates they sit
+ * beside. Wise sets a field label in the body face, sentence case, one step up from the
+ * caption scale, so that is what this is.
+ *
+ * ## Why the label is a flex row
+ *
+ * A required field says so, and the marker has to sit beside the name rather than
+ * inside it, so the name is a `<span>` the row can space from the flag.
+ */
 .field__label {
-  color: var(--text-muted);
-  font-family: var(--font-mono);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: baseline;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0;
+}
+
+/*
+ * Required / optional.
+ *
+ * Every input on this form is required - the run needs four numbers - so the flag is
+ * stated on the fields and the one control that is genuinely optional (the cost
+ * toggle) says "optional" instead. Words, not a colour and not an asterisk: an asterisk
+ * is a legend a reader has to find, and this product has no room for a legend.
+ */
+.field__flag {
+  color: var(--text-faint);
   font-size: var(--text-xs);
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: var(--weight-medium);
 }
 
 .field__input {
+  width: 100%;
+  min-height: 44px;
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-input);
-  background: var(--bg);
+  background: var(--surface);
   color: var(--text);
   font: inherit;
+  font-size: var(--text-base);
   font-variant-numeric: tabular-nums;
 }
 
 .field__input:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--primary);
   outline-offset: 1px;
-  border-color: var(--accent);
+  border-color: var(--primary);
 }
 
 .field__input[aria-invalid="true"] {
   border-color: var(--danger);
 }
 
+/*
+ * The note under a field: the validation message when there is one, the explanation
+ * otherwise.
+ *
+ * `--text-muted` rather than `--text-faint`, because on this screen the note is
+ * frequently the sentence that stops a number being misread (the share of the pool, the
+ * depth of the snapshot's history). Faint is for a caption, and these are not captions.
+ */
 .field__note {
   margin: 0;
-  color: var(--text-faint);
+  max-width: var(--measure);
+  color: var(--text-muted);
   font-size: var(--text-sm);
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .field__note:has(+ *) {
   margin-bottom: 0;
+}
+
+/*
+ * A validation message, when the field is the one that failed.
+ *
+ * The colour is not the only signal: the message is the field's own `aria-describedby`
+ * target and `aria-invalid` is on the input, so the failure reaches a screen reader as
+ * a state rather than as red text. `--danger` on white is 5.43:1.
+ */
+.field__note--error {
+  color: var(--danger);
+  font-weight: var(--weight-medium);
 }
 
 /* ---------- the width control ---------- */
@@ -160,12 +339,27 @@
 
 .width-input__unit {
   color: var(--text-muted);
+  font-size: var(--text-base);
 }
 
+/*
+ * The slider.
+ *
+ * ## Why it has a 40px box
+ *
+ * Phase 10.8.4 measured the track at 16px tall - the height of the range input's own
+ * box - on `#/size`. That is the target a thumb has to be hit in, and 16px is not a
+ * target. The input keeps its native track (a styled track on every engine is a
+ * different control per browser) but the element itself is given a 40px box, so the
+ * clickable area is 40px tall while the track still draws at its own height.
+ */
 .width-input__slider {
   flex: 1;
   min-width: 8rem;
-  accent-color: var(--accent);
+  min-height: 40px;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
 }
 
 .width-input__marks {
@@ -185,11 +379,19 @@
   align-items: center;
 }
 
+/*
+ * A preset.
+ *
+ * `min-height: 40px` because these measured 39px - one pixel under the spec's floor,
+ * which is the kind of miss that never shows up until a thumb is on it. The pill keeps
+ * its padding; the floor is what guarantees the target.
+ */
 .lookback__preset {
-  padding: var(--space-2) var(--space-3);
+  min-height: 40px;
+  padding: var(--space-2) var(--space-4);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-pill);
-  background: transparent;
+  background: var(--surface);
   color: var(--text-muted);
   font: inherit;
   font-size: var(--text-sm);
@@ -199,7 +401,7 @@
 
 .lookback__preset:hover:not(:disabled),
 .lookback__preset:focus-visible:not(:disabled) {
-  border-color: var(--accent);
+  border-color: var(--primary);
   color: var(--text);
 }
 
@@ -208,64 +410,115 @@
   border-color: var(--accent);
   background: var(--accent);
   color: var(--accent-ink);
-  font-weight: 650;
+  font-weight: var(--weight-bold);
 }
 
+/*
+ * A preset the snapshot's history cannot fill.
+ *
+ * Dashed, muted, and still legible: the reader has to be able to read the depth the
+ * label names to understand why it is unavailable. `opacity` would have taken the text
+ * to roughly 3:1, so the state is carried by the border and the muted ink instead.
+ */
 .lookback__preset:disabled {
   border-style: dashed;
-  opacity: 0.45;
+  background: transparent;
+  color: var(--text-faint);
   cursor: not-allowed;
 }
 
 .lookback__custom {
-  width: 5.5rem;
+  width: 6rem;
   text-align: right;
 }
 
+/*
+ * The cost toggle.
+ *
+ * ## Why the label is the 40px target
+ *
+ * The checkbox measured 17x17. A 17px box is not a touch target, and enlarging the box
+ * itself would put a 40px square beside a 16px sentence. So the *label* is the target:
+ * it is 40px tall, it wraps the input, and clicking anywhere on it toggles the box -
+ * which is what a `<label>` does anyway. The box stays a checkbox at a readable size.
+ */
 .toggle {
   display: flex;
-  gap: var(--space-2);
+  gap: var(--space-3);
   align-items: center;
+  min-height: 40px;
   color: var(--text);
   font-size: var(--text-base);
   cursor: pointer;
 }
 
 .toggle input {
-  width: 1.05rem;
-  height: 1.05rem;
-  accent-color: var(--accent);
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
 }
 
 /* ---------- the bounds preview ---------- */
 
+/*
+ * The card the form's consequence sits in.
+ *
+ * Flat, on the page surface, with a hairline: a card on the same surface as the form
+ * beside it reads as depth only if a shadow is faked, and this file's opening note says
+ * why it is not. The radius is the card step so it reads as the larger object it is.
+ */
 .configurator__preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
   padding: var(--space-5);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--surface);
 }
 
+/*
+ * The preview's heading: "Absolute bounds".
+ *
+ * A section label rather than a page title, so it is the caption scale in the body
+ * face. It was mono, which made it read as a machine field name next to the three
+ * prices underneath it.
+ */
 .configurator__preview h2 {
-  margin: 0 0 var(--space-4);
+  margin: 0;
   color: var(--text-faint);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--text-xs);
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.01em;
+}
+
+/*
+ * The preview's own container.
+ *
+ * The class was applied by `BoundsPreview` and had no rule at all - `check:classes`
+ * reported it - so the grid and the note below it were spaced by their own margins and
+ * nothing else. It is a column so the two are one object with one rhythm.
+ */
+.bounds-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 .bounds-preview__grid {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin: 0 0 var(--space-4);
+  margin: 0;
 }
 
 .bounds-preview__row {
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   gap: var(--space-3);
   align-items: baseline;
   padding-bottom: var(--space-2);
@@ -281,38 +534,67 @@
   margin: 0;
 }
 
+/*
+ * The price itself: the largest figure in the preview, and the reason the preview
+ * exists. Tabular numerals so the three prices line up on their digits as the slider
+ * moves, and `white-space: nowrap` so a price never breaks across two lines at 320px.
+ */
 .bounds-preview__row dd:nth-of-type(1) {
+  color: var(--text);
+  font-family: var(--font-display);
   font-size: var(--text-lg);
-  font-weight: 600;
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-title-sm);
+  white-space: nowrap;
 }
 
 .bounds-preview__offset {
   min-width: 4.5rem;
-  color: var(--text-faint);
+  color: var(--text-muted);
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
 .bounds-preview__note {
-  margin: 0 0 var(--space-5);
-  color: var(--text-faint);
+  margin: 0;
+  color: var(--text-muted);
   font-size: var(--text-sm);
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .bounds-preview--unavailable {
-  margin-bottom: var(--space-5);
   padding: var(--space-4);
   border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-button);
+  border-radius: var(--radius-input);
 }
 
 .bounds-preview__reason {
   margin: 0;
-  color: var(--warning);
+  color: var(--warning-text);
   font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+/*
+ * At 320px the offset column has no room beside the price.
+ *
+ * Measured before the fix: the grid was 288px wide inside a 288px card and the three
+ * columns plus two 12px gaps left the price column 96px, which clipped "$5,865.27".
+ * Below 400px the row becomes two lines - the label and the price on the first, the
+ * offset on the second - so the price keeps the full width of the card.
+ */
+@media (max-width: 399px) {
+  .bounds-preview__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .bounds-preview__offset {
+    grid-column: 1 / -1;
+    min-width: 0;
+    text-align: left;
+  }
 }
 
 /* ---------- the run action ---------- */
@@ -321,38 +603,61 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
 }
 
+/*
+ * The primary action: the Wise forest pill.
+ *
+ * `min-height: 48px` because this is the one committed action on the screen and Wise
+ * asks 48px of a primary CTA. The pill radius comes from the button token, not the
+ * input one - an action is not a field.
+ */
 .run__button {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
   padding: var(--space-3) var(--space-5);
   border: 1px solid transparent;
-  border-radius: var(--radius-button);
-  background: var(--accent);
-  color: var(--accent-ink);
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  color: var(--on-primary);
   font: inherit;
-  font-weight: 700;
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
   text-align: center;
   text-decoration: none;
   cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
 .run__button:hover:not(:disabled),
 .run__button:focus-visible:not(:disabled) {
-  background: var(--accent-strong);
+  background: var(--primary-hover);
 }
 
+/*
+ * The unfinished form's control.
+ *
+ * Stated rather than faded, for the reason `system.css` gives at `.ui-button:disabled`:
+ * a forest pill at 45% opacity puts its white label at 2.65:1, and the reader who most
+ * needs the label is the one working out why the button will not fire.
+ */
 .run__button:disabled {
   border-color: var(--border-strong);
   background: var(--surface-raised);
-  color: var(--text-faint);
+  color: var(--text-muted);
   cursor: not-allowed;
 }
 
 .run__reason {
   margin: 0;
-  color: var(--text-faint);
+  max-width: var(--measure);
+  color: var(--text-muted);
   font-size: var(--text-sm);
+  line-height: 1.55;
 }
 
 /*
@@ -361,26 +666,34 @@
  * No lime anywhere in this block. The primary colour is the product's one promise that an
  * action exists, so a refused pool must not carry it — a lime-edged card reading "Run
  * withheld" would be the exact contradiction this state exists to avoid. The label is a
- * word in the mono face, the sentence is body copy, and the consequence is the hint.
+ * word in the body face, the sentence is body copy, and the consequence is the hint.
+ *
+ * ## Why the label is no longer mono
+ *
+ * "Run withheld" is a state of the screen, not an identifier. Set in mono at 12px it read
+ * as a field name from the provenance table; set in the body face at the label scale it
+ * reads as the heading of the block it heads. The rule id and the pool address keep the
+ * mono face, because those *are* identifiers.
  */
 .run--withheld {
   padding: var(--space-4);
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius-button);
+  background: var(--surface-raised);
 }
 
 .run__withheld-label {
   margin: 0;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0;
 }
 
 .run__refusal {
   margin: 0;
+  max-width: var(--measure);
   color: var(--text);
   font-size: var(--text-sm);
   line-height: 1.55;
@@ -404,13 +717,26 @@
  * banner. Red would say the page broke; the page worked and the answer was no.
  */
 .authorization--refused {
-  background: var(--bg-deep);
+  background: var(--surface-raised);
 }
 
 /* The granted state is the only place in this panel that earns the lime edge. */
 .authorization--grant {
-  border-color: var(--accent);
+  border-color: var(--accent-alt);
   background: var(--accent-wash);
+}
+
+/*
+ * An unobtained decision.
+ *
+ * Dashed, because nothing was measured: a solid frame would read as a finding the same way
+ * `--refused`'s raised surface does. The border colour stays the neutral `--border` rather
+ * than taking `--warning`, because an outage is not a refusal — colouring it like one would
+ * tell the reader the pool had been declined, which is the single confusion this panel exists
+ * to avoid. This mirrors `.run-notice--unavailable` and `.pool-card--authorization-unavailable`.
+ */
+.authorization--unknown {
+  border-style: dashed;
 }
 
 .authorization__head {
@@ -421,13 +747,19 @@
   margin: 0;
 }
 
+/*
+ * "Authorization".
+ *
+ * The panel's own heading, so it is a name rather than an identifier: body face,
+ * semibold, the label scale. It was mono at 12px, which is the treatment this system
+ * reserves for a pool address or a rule id.
+ */
 .authorization__label {
-  color: var(--text-faint);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0;
 }
 
 .authorization__detail {
@@ -438,9 +770,18 @@
   line-height: 1.55;
 }
 
+/*
+ * The refusal sentence.
+ *
+ * The largest text in the panel, because it is the answer: `--text-base` in the body
+ * ink, on its own line, with a hairline above it so it is not read as a continuation of
+ * the detail sentence. The rule id inside it keeps the mono face via `<code>`.
+ */
 .authorization__refusal {
   margin: 0;
   max-width: var(--measure);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
   color: var(--text);
   font-size: var(--text-base);
   line-height: 1.5;
@@ -464,13 +805,50 @@
   border-left: 2px solid var(--border-strong);
 }
 
+/*
+ * The two facts beside the refusal: the rule, and which evidence it is about.
+ *
+ * A grid rather than two paragraphs so the labels form a column a reader can scan, which
+ * is what makes "R01 / Registry document" read as one finding rather than as two
+ * sentences that happen to be adjacent.
+ */
+.authorization__facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  max-width: var(--measure);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.authorization__fact {
+  display: contents;
+}
+
+.authorization__facts dt {
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.authorization__facts dd {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.authorization__facts code {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
 .authorization__gap-label {
   margin: 0;
-  color: var(--text-faint);
-  font-family: var(--font-mono);
+  color: var(--text);
+  font-family: var(--font-sans);
   font-size: var(--text-xs);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.01em;
 }
 
 .authorization__gap-text,
@@ -499,9 +877,10 @@
 
 .configurator__block-title {
   margin: 0;
+  font-family: var(--font-display);
   font-size: var(--text-lg);
-  font-weight: 600;
-  letter-spacing: -0.015em;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-title-sm);
 }
 
 /* A 64-character digest: it must wrap rather than widen the page on a phone. */
@@ -512,11 +891,23 @@
 
 /* ---------- provenance rows ---------- */
 
+/*
+ * The table itself.
+ *
+ * `check:classes` reported this class with no rule at all. It does not need much - the
+ * shared `.ui-table` owns the type, the head and the hairlines - but it does need to
+ * keep a long "venue-typical estimate" kind from wrapping into three lines in a 3-column
+ * table on a phone, which is what `min-width` on the source column buys.
+ */
+.provenance {
+  min-width: 32rem;
+}
+
 .provenance__kind {
   display: block;
   color: var(--text-muted);
   font-size: var(--text-xs);
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
 }
 
 /*
@@ -535,33 +926,53 @@
 
 /* ---------- observations ---------- */
 
+/*
+ * The observations: six labelled facts about one window.
+ *
+ * A grid rather than a table, because these are independent claims and not comparable
+ * rows. `minmax(min(100%, 18rem), 1fr)` is the one-column-on-a-phone rule expressed as
+ * a grid track rather than a breakpoint: at 288px the track is 100% and the facts stack,
+ * at 1164px they sit in three columns.
+ */
 .observations {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  gap: var(--space-4);
+  gap: var(--space-3) var(--space-4);
   margin: 0;
 }
 
+/*
+ * One fact, as a bordered cell.
+ *
+ * The hairline is on the cell rather than under it: six facts in a grid with bottom
+ * rules draw six different-length lines that do not meet, which reads as a broken table.
+ */
 .observations__item {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--border);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  background: var(--surface);
 }
 
 .observations__label {
   margin: 0;
   color: var(--text-muted);
   font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
   line-height: 1.4;
 }
 
 .observations__value {
   margin: 0;
   color: var(--text);
+  font-family: var(--font-display);
   font-size: var(--text-lg);
-  font-weight: 600;
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-title-sm);
   line-height: 1.2;
 }
 
@@ -572,8 +983,10 @@
  */
 .observations__missing {
   color: var(--text-muted);
+  font-family: var(--font-sans);
   font-style: italic;
   font-weight: 400;
+  letter-spacing: 0;
 }
 
 .observations__note {
@@ -581,4 +994,1196 @@
   color: var(--text-faint);
   font-size: var(--text-xs);
   line-height: 1.5;
+}
+
+/* ---------- responsive: the form at 320px ---------- */
+
+/*
+ * Below 400px the width control's slider cannot sit beside a 6.5rem number field.
+ *
+ * Measured at 320px: the row was 288px wide, the number field took 104px, the unit 12px
+ * and the 8rem minimum on the slider could not be honoured, so the slider was clipped
+ * to about 60px - a control that could not express the range it was drawing. The row
+ * becomes a column: number and unit on one line, the slider on its own below it, and
+ * the marks under that.
+ */
+@media (max-width: 399px) {
+  .width-input {
+    flex-wrap: wrap;
+  }
+
+  .width-input__slider {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+}
+
+/* ---------- Position Sizing: the subject bar ---------- */
+
+/*
+ * The bar under the head: which pool, at what price, on what volume, in what state.
+ *
+ * ## Why this is a bar and not four more cards
+ *
+ * The design sheet draws it as one strip with hairline dividers, and the difference is not
+ * decoration: these four readings are one subject � the pool this form is about � so they belong
+ * to one object. Four separate cards would read as four independent findings and push the form
+ * itself below the fold. The status cell is the exception and takes a tint, because it is the one
+ * cell that is a *decision* rather than a measurement.
+ *
+ * ## Why it wraps rather than scrolls
+ *
+ * Measured at 390px: four cells across 342px is 85px each, which truncates every label to an
+ * ellipsis and puts a price on two lines. So the strip becomes two columns at 720px and one at
+ * 480px, and each cell keeps its own label, value and scope line.
+ */
+.pool-bar {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 480px) {
+  .pool-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .pool-bar {
+    align-items: center;
+    gap: 0;
+    grid-template-columns:
+      minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr)
+      minmax(0, 1.05fr);
+  }
+}
+
+/* The pair, its venue and its mechanism. */
+.pool-bar__identity {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-width: 0;
+}
+
+.pool-bar__naming {
+  min-width: 0;
+}
+
+.pool-bar__name {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-title-sm);
+  line-height: 1.2;
+}
+
+.pool-bar__venue {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.35;
+}
+
+/* One measured reading: its label, its figure, and the scope of the figure. */
+.pool-bar__reading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .pool-bar__reading,
+  .pool-bar__status {
+    padding-left: var(--space-5);
+    border-left: 1px solid var(--border);
+  }
+}
+
+.pool-bar__label {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1.3;
+}
+
+.pool-bar__value {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-title-sm);
+  line-height: 1.2;
+}
+
+/*
+ * An absent reading, in the value's own slot.
+ *
+ * Smaller than a figure and in the body face, because it is a sentence rather than a number: set
+ * at the display size it would read as the value it is standing in for.
+ */
+.pool-bar__absent {
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  letter-spacing: var(--tracking-none);
+  line-height: 1.4;
+}
+
+.pool-bar__note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.35;
+}
+
+/* The state cell: the one cell that is a decision, so the one cell that takes a tint. */
+.pool-bar__status {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--surface-tint);
+}
+
+@media (min-width: 900px) {
+  .pool-bar__status {
+    padding-left: var(--space-4);
+    border-left: none;
+  }
+}
+
+.pool-bar__status-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--primary);
+}
+
+.pool-bar__status-icon .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.pool-bar__status-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* ---------- Position Sizing: the two columns ---------- */
+
+/*
+ * The right column, as a stack.
+ *
+ * The grid's second cell holds two cards � the summary and the plot � and they are one column of
+ * related objects rather than siblings of the configuration panel. Without this they would be two
+ * grid children and the left card would stretch to the height of both.
+ */
+.configurator__aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+/*
+ * The configuration card.
+ *
+ * It holds the fields, the range they produce and the action, in the order a reader works. The gap
+ * is larger than the card's default because the three blocks are three steps rather than three
+ * facts about one thing.
+ */
+.config-panel {
+  gap: var(--space-5);
+}
+
+/* ---------- Position Sizing: the price range block ---------- */
+
+.config-range {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.config-range__title {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+}
+
+.config-range__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-faint);
+}
+
+.config-range__icon .icon {
+  width: 15px;
+  height: 15px;
+}
+
+/* ---------- Position Sizing: the figures ---------- */
+
+/*
+ * A grid of readings, each cell a label, a figure and its scope.
+ *
+ * ## Why the cells are tinted rather than bordered
+ *
+ * The design sheet sets the summary figures as filled blocks inside a white card. A bordered cell
+ * inside a bordered card is a frame in a frame, and at two columns each cell is about 250px, which
+ * is wide enough for the tint to read as a block rather than a smudge.
+ */
+.config-figures {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 480px) {
+  .config-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.config-figures__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+}
+
+.config-figures__label {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1.3;
+}
+
+.config-figures__value {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-title);
+  line-height: 1.1;
+}
+
+/*
+ * An absent figure: a sentence in the value's place.
+ *
+ * Set at the body size and in the body face so it cannot be mistaken for the figure it stands in
+ * for, and never at the display size � which is how an absence came to look like a very small
+ * number in an earlier build.
+ */
+.config-figures__absent {
+  display: block;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  letter-spacing: var(--tracking-none);
+  line-height: 1.45;
+}
+
+.config-figures__note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+/*
+ * The bound pair, which is a different shape from the summary's cells.
+ *
+ * The two prices are one object � a range � so they sit in bordered boxes with the value at the
+ * reading size rather than at the display size the summary figures take. Measured on the sheet:
+ * the bound boxes are 197 x 73 units with a 20-unit figure, and the summary cells are 190 x 88 with
+ * a 26-unit figure, because the summary is the answer and the bounds are the input.
+ */
+.config-figures--pair {
+  gap: var(--space-3);
+}
+
+.config-figures--pair .config-figures__cell {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+}
+
+.config-figures--pair .config-figures__value {
+  font-size: var(--text-lg);
+}
+
+/* ---------- Position Sizing: the range bar ---------- */
+
+/*
+ * The bar: the window's own price envelope, with the range and the last close on it.
+ *
+ * ## Why the track is 6px and the marks overhang it
+ *
+ * A 2px track is the usual treatment and it cannot carry a mark: a 10px disc centred on a 2px line
+ * reads as a bead on a wire rather than a position on a scale. The track is the thickness of the
+ * band it holds, and the marks are large enough to see and to read a label under.
+ */
+.range-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.range-bar__track {
+  position: relative;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-tint);
+}
+
+/* The band is the range the reader chose, drawn against the envelope's own axis. */
+.range-bar__band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent-wash-strong);
+}
+
+/*
+ * A mark on the track.
+ *
+ * The bounds are filled and the last close is hollow, because one is a decision and the other is a
+ * reading � the same distinction the passport list draws between an established classification and
+ * an open question.
+ */
+.range-bar__mark {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  transform: translate(-50%, -50%);
+}
+
+.range-bar__mark--bound {
+  border: 2px solid var(--surface);
+  background: var(--accent-text);
+}
+
+.range-bar__mark--spot {
+  border: 2px solid var(--accent-text);
+  background: var(--surface);
+}
+
+/* The axis: the measured envelope, at the two ends it was measured at. */
+.range-bar__labels {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.range-bar__label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+
+.range-bar__caption {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.range-bar__empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+/* ---------- Position Sizing: the window plot ---------- */
+
+/*
+ * The chart card, in the design sheet's "Position Value Projection" slot.
+ *
+ * The plot is given a minimum height so the card does not collapse to the height of its own caption
+ * while the chart's `viewBox` is scaling; the chart itself keeps its fixed aspect ratio.
+ */
+.config-chart .chart {
+  margin-bottom: 0;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.config-chart .chart__plot {
+  min-height: 220px;
+}
+/*
+ * The summary card's own surface.
+ *
+ * `.ui-card` already supplies the padding, the radius and the gap; this exists because the card
+ * applies the class and no rule caught up with it. It states the one thing the card needs that the
+ * base does not: the figures, the range bar and nothing else, so it stays at its content height
+ * when the configuration panel beside it is taller.
+ */
+.config-card {
+  align-self: start;
+}
+
+/* The two ends of the range bar's axis, which are the only two labels it has. */
+.range-bar__label--low {
+  text-align: left;
+}
+
+.range-bar__label--high {
+  text-align: right;
+}
+/* ---------- Planner: the workspace ---------- */
+
+/*
+ * The landing page, composed as the design sheet composes it.
+ *
+ * ## Why this is a grid of regions and not a column of blocks
+ *
+ * The sheet's workspace is five regions, and the pairings are the argument: the pool bar
+ * beside its status, the overview beside the configuration it feeds, and the three closing
+ * panels as peers. A single column would keep every card and lose the claim each row makes �
+ * that these two things are read together � and the page would read as a list of unrelated
+ * measurements of one pool, which is what it was.
+ *
+ * ## Why the top row is 2fr 1fr
+ *
+ * Measured on the sheet at 1350 units of content: the select bar is 823 and the status card
+ * 460. The status card holds two cells with a chip, a sentence and two timestamps; the bar
+ * holds discs, a pair, a venue, an address, a price and the page's primary action. Giving the
+ * bar two thirds is what lets the action sit on the far edge at full size instead of wrapping
+ * under the price.
+ */
+.planner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.planner__top,
+.planner__main,
+.planner__bottom {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+  min-width: 0;
+}
+
+/*
+ * ## Why the top row does not stretch
+ *
+ * The sheet draws the bar and the status card at the same height because both are short. This
+ * build's status card is not: the reason a capability does not hold is a sentence and a rule id,
+ * and it has to be visible rather than hovered. Stretching the row to match made the bar 346px
+ * tall with its content floating in the middle of it, which is worse than two cards of different
+ * heights. So each region keeps its own height and the row is aligned at the top.
+ */
+.planner__top {
+  grid-template-columns: minmax(0, 1.79fr) minmax(0, 1fr);
+}
+
+/* The overview beside the configuration preview: the sheet's own 1.75 : 1. */
+.planner__main {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+}
+
+/*
+ * The three closing panels at 3 : 2 : 1.
+ *
+ * The sheet draws them at 3.64 : 1.88 : 1 against a 1298px content column. Ours is 1068 at 1440
+ * (the shell's 240px rail and the 1164px wrap), so the sheet's ratios would put the risk card at
+ * 299 and Quick Actions at 159 — and both carry sentences the sheet does not: each classification's
+ * own evidence line, and a one-line statement of what is behind each action. At 159 a link's label
+ * wraps to three lines.
+ *
+ * So the ratios are pulled toward the middle rather than copied: 3 : 2 : 1 keeps the sheet's order
+ * and its relative prominence (results widest, actions narrowest) and buys the two narrow cards the
+ * 60px each needs to stay readable at this wrap.
+ */
+.planner__bottom {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) minmax(0, 1fr);
+}
+
+/*
+ * ## Why every region collapses at 1080 and not at 960
+ *
+ * The shell's rail turns horizontal at 1080, so the content column is widest just below that
+ * breakpoint. At 1081 the page still has its 240px rail and a 1164px wrap; at 1080 the rail is
+ * gone and the column is the window. Collapsing on the shell's own breakpoint rather than a
+ * second number keeps the two from disagreeing about when the page is "narrow".
+ */
+@media (max-width: 1080px) {
+  .planner__top,
+  .planner__main,
+  .planner__bottom {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Planner: the select-pool bar ---------- */
+
+/*
+ * ## Why `flex-direction: row` is stated and not inherited
+ *
+ * `.ui-card` is a column flex container, and this element is both. Without this line the bar
+ * stacked: the pair, then the price, then the action, each centred — measured at 1440, the
+ * identity sat at x=489 in a card starting at 290, with the price wrapped underneath it. The
+ * card's own column is for cards whose children are sections; this one's children are three
+ * cells of one row.
+ *
+ * ## Why the gap is 16 and not 24
+ *
+ * Measured at 1440 the bar's content box is 645px and the three cells want 257 + 189 + 160. At
+ * a 24px gap that is 654 and the action wrapped to a second line; at 16 it is 638 and the
+ * action sits on the far edge, where the sheet puts it. The identity is the cell that gives:
+ * it is the only one whose content is text.
+ */
+.planner-pick {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-5);
+}
+
+/* The cell label: "Select pool" above the pair, the sheet's own small heading. */
+.planner-pick__eyebrow {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.planner-pick__identity {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* The discs and the naming, side by side: the pair is one object, not two cells. */
+.planner-pick__pair {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-width: 0;
+}
+
+.planner-pick__naming {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.planner-pick__name {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--type-title-sm);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-title-sm);
+  line-height: 1.15;
+}
+
+.planner-pick__venue {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: baseline;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+/*
+ * The price cell, separated by the hairline the sheet draws between the pair and the price.
+ *
+ * The rule is on the *cell*, not on the row: at the narrow widths the row wraps and a vertical
+ * rule between two stacked blocks would hang in space.
+ */
+.planner-pick__price {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex-shrink: 0;
+  min-width: 0;
+  padding-left: var(--space-4);
+  border-left: 1px solid var(--border);
+}
+
+.planner-pick__label {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.planner-pick__value {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--type-title-md);
+  font-weight: var(--weight-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-title);
+  line-height: 1.1;
+}
+
+.planner-pick__change {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+/* An absence: a sentence in the value's place, never a zero and never a dash. */
+.planner-pick__absent {
+  margin: 0;
+  max-width: 32ch;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-style: italic;
+  line-height: 1.45;
+}
+
+.planner-pick__cta {
+  flex-shrink: 0;
+}
+
+/* ---------- Planner: pool status ---------- */
+
+/*
+ * Two cells under one card: the capability and the file's dates.
+ *
+ * ## Why the floor is 140px and not 200
+ *
+ * The sheet draws the two cells side by side with a hairline between them, and the card is a third
+ * of the top row. At a 200px floor a 339px content box fit one column, so the two stacked and the
+ * card measured 296px against the 148px bar beside it — a hole in the top row the sheet does not
+ * have. The two explicit columns state the sheet's own split rather than leaving it to `auto-fit`,
+ * which at 339px had no way to know the card was supposed to be one row.
+ *
+ * ## Why the divider is a border on the second cell
+ *
+ * The sheet separates them with a vertical rule. `auto-fit` may still stack them at a narrow card
+ * width, and a rule drawn on the *first* cell's right edge would then hang under the first block
+ * rather than between two. The second cell carries it, and the media query below drops it.
+ */
+.planner-status {
+  display: grid;
+  /* The status cell is sized by its chip; the date cell takes what is left. */
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+}
+
+.planner-status__cell + .planner-status__cell {
+  padding-left: var(--space-4);
+  border-left: 1px solid var(--border);
+}
+
+/* The reason spans both cells, under the rule the two cells' own top edge draws. */
+.planner-status__note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  grid-column: 1 / -1;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.planner-status__cell {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.planner-status__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-wash);
+  color: var(--primary);
+}
+
+.planner-status__icon .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.planner-status__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.planner-status__label {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+.planner-status__fresh {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: var(--weight-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-title-sm);
+  line-height: 1.2;
+  /* A date split across two lines reads as two numbers, not one. */
+  white-space: nowrap;
+}
+
+.planner-status__detail {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.planner-status__rule {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.planner-status__data {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+/* The fetch timestamp, in the note where it has the width to be one line. */
+.planner-status__fetched {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* ---------- Planner: pool overview ---------- */
+
+.planner-overview {
+  min-width: 0;
+}
+
+/*
+ * The window chips.
+ *
+ * The same device as the pool page's volume card, and the same reason: three chips, one on,
+ * as a radio group. The active chip is the product's one "selected" pairing � the tint wash
+ * with forest ink � so a reader moving between the two cards sees one control, not two.
+ */
+.planner-overview__windows {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.planner-overview__window {
+  min-height: 32px;
+  padding: 4px var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.planner-overview__window:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.planner-overview__window--on,
+.planner-overview__window--on:hover {
+  border-color: var(--surface-tint);
+  background: var(--surface-tint);
+  color: var(--primary);
+}
+
+/*
+ * The plot's own frame.
+ *
+ * `.chart` draws a border and a radius of its own, which is right when a chart is a card and
+ * wrong inside one. The frame is stripped here and the plot keeps its height, so the card's
+ * body is the drawing rather than a drawing inside a box inside a card.
+ */
+.planner-overview__plot .chart {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.planner-overview__plot .chart__plot {
+  min-height: 260px;
+}
+
+/* ---------- Planner: the configuration preview ---------- */
+
+.planner-config {
+  min-width: 0;
+}
+
+/*
+ * Why a blocked preview is stated in the body's own flow.
+ *
+ * When the venue has no fee tier, `planPreview` returns the reason and the two bound cells
+ * already print it � this line says what that means for the page as a whole, and it is a
+ * paragraph rather than an alert because nothing failed: the file is fine, the configuration
+ * just cannot be built from it without a number the operator has not supplied.
+ */
+.planner-config__blocked {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+/* ---------- Planner: the closing panels ---------- */
+
+.planner-results,
+.planner-risk,
+.planner-actions {
+  min-width: 0;
+}
+
+.planner-results__reason {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+}
+
+.planner-doors {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.planner-doors__item {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+}
+
+.planner-doors__link {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 40px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.planner-doors__label {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.planner-doors__link .planner-doors__label {
+  color: var(--accent-alt-text);
+}
+
+.planner-doors__link:hover .planner-doors__label,
+.planner-doors__link:focus-visible .planner-doors__label {
+  color: var(--primary);
+}
+
+.planner-doors__detail {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.planner-doors__reason {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+/*
+ * The risk card's body: the ring beside its four rows.
+ *
+ * `auto-fit` at 150px because this card is a third of the bottom row at 1440 � about 430px �
+ * where the ring needs 150 and each row about 220. Below that the two stack.
+ */
+.planner-risk__body {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+}
+
+.planner-risk__body .donut__ring {
+  width: 120px;
+  height: 120px;
+}
+
+.planner-risk__body .donut__value {
+  font-size: var(--text-base);
+}
+
+.planner-risk__body .donut__label {
+  font-size: 11px;
+}
+
+.planner-risk__body .passport-ring__caption {
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+/* Below the sheet's own card width the two columns cannot both be read; they stack. */
+@media (max-width: 460px) {
+  .planner-risk__body {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+}
+
+.planner-actions__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.planner-actions__item {
+  border-bottom: 1px solid var(--border);
+}
+
+.planner-actions__item:last-child {
+  border-bottom: 0;
+}
+
+.planner-actions__link {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 40px;
+  padding: var(--space-2) 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.planner-actions__label {
+  color: var(--accent-alt-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.planner-actions__link:hover .planner-actions__label,
+.planner-actions__link:focus-visible .planner-actions__label {
+  color: var(--primary);
+}
+
+.planner-actions__detail {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+/* ---------- the in-card readings strip ---------- */
+
+/*
+ * A row of figures inside a card: label, figure, scope.
+ *
+ * ## Why hairline separators and no per-cell border
+ *
+ * The card around them already has a border. A second border per cell draws four frames in a
+ * 700px span; a hairline between neighbours separates them at no cost, and the rule stops at
+ * the last cell so the row does not end on a dangling line.
+ *
+ * ## Why it collapses to one column at 560px
+ *
+ * At 390px a four-up row gives each cell about 78px, which wraps every scope sentence to four
+ * lines and leaves the figures unreadable. Stacked, each reading keeps its own line.
+ */
+.ui-readings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.ui-readings__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 0 var(--space-4);
+}
+
+.ui-readings__cell:first-child {
+  padding-left: 0;
+}
+
+.ui-readings__cell + .ui-readings__cell {
+  border-left: 1px solid var(--border);
+}
+
+.ui-readings__label {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1.3;
+}
+
+.ui-readings__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-wash);
+  color: var(--primary);
+}
+
+.ui-readings__icon .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.ui-readings__value {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--type-title-sm);
+  font-weight: var(--weight-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-title-sm);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.ui-readings__absent {
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-style: italic;
+  font-weight: var(--weight-regular);
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+
+.ui-readings__note {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+@media (max-width: 560px) {
+  .ui-readings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ui-readings__cell {
+    padding: var(--space-3) 0;
+  }
+
+  .ui-readings__cell:first-child {
+    padding-top: 0;
+  }
+
+  .ui-readings__cell + .ui-readings__cell {
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+
+  /* The price cell's rule is vertical; wrapped, it becomes the divider above the price. */
+  .planner-pick__price {
+    padding-top: var(--space-3);
+    padding-left: 0;
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
 }

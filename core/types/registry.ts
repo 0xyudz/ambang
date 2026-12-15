@@ -41,6 +41,34 @@ export type RegistrySections = {
   readonly layouts: RegistryEntry;
   readonly programs: RegistryEntry;
   readonly maxEvidenceAgeDays: RegistryEntry;
+  /**
+   * C-9 deployment policy: the minimum acceptable RPC commitment level.
+   *
+   * Absent means "no policy supplied", which leaves commitment unenforced. A present
+   * value is validated by R46 against the artifact's own `request.commitment`. It is
+   * carried here (not read from the environment inside `classify`) because R01 hashes
+   * the whole registry document, so a policy merged in before hashing is bound to
+   * `registryHash` and therefore to every authorization and receipt it produced.
+   */
+  readonly minCommitmentLevel?: unknown;
+  /**
+   * P2-e deployment policy: the approved RPC provider hosts.
+   *
+   * Absent means "no policy supplied", leaving provider approval unenforced. Present,
+   * R47 requires the evidence to name an approved provider. Carried for the same
+   * digest-binding reason as `minCommitmentLevel`.
+   */
+  readonly approvedProviders?: unknown;
+  /**
+   * R36 deployment policy: the evidence freshness policy, as a document.
+   *
+   * Absent means "no policy supplied", which refuses every pool at R36 by name — the correct
+   * fail-closed state for a repository that commits no policy. Present, it is validated by
+   * `freshnessPolicyOf` inside R36, so a malformed policy is reported as a malformed policy
+   * rather than as a missing one. Carried here so the value is bound to `registryHash` like the
+   * other three policies.
+   */
+  readonly freshnessPolicy?: unknown;
 };
 
 /** What the caller passed, before any rule has looked at it. */
@@ -54,6 +82,11 @@ export type BaseContext = {
   readonly artifacts: unknown;
   /** Injected so `classify` stays pure. A non-function is refused, not thrown. */
   readonly hasher: unknown;
+  /**
+   * Injected PDA deriver, `unknown` for the same reason `hasher` is. R44 refuses a
+   * non-function by name rather than calling it.
+   */
+  readonly deriveProgramAddress: unknown;
 };
 
 /** What R02 proved: the clock is a strict instant. */
@@ -131,4 +164,19 @@ export type CapabilityContext = MechanismContext & {
 
 export type ProgramContext = CapabilityContext & {
   readonly program: RegistryEntry;
+};
+
+/**
+ * What R34 proved: the program-deployment artifact is readable and its bytes match the
+ * registry's `programDataHash`.
+ *
+ * Split out from `ProgramContext` so R42–R44 can read the artifact while still being
+ * unable to read a field R34 has not validated. `deployment` is the parsed artifact;
+ * `deriveProgramAddress` is the injected PDA deriver, `unknown` for the same reason
+ * `hasher` is: a caller can pass anything, and the rule that needs it refuses a
+ * non-function by name (R44) rather than calling it.
+ */
+export type DeploymentContext = ProgramContext & {
+  readonly deployment: RegistryEntry;
+  readonly deriveProgramAddress: unknown;
 };

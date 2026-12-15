@@ -24,3 +24,19 @@ import type { Snapshot } from "../../../../core/types/snapshot.js";
 export function formKey(pool: string, snapshot: Snapshot): string {
   return `${pool}/${snapshot.fetchedAt}`;
 }
+
+/**
+ * The remount key for a live subject.
+ *
+ * The same reason as `formKey`, with the identity a live reading actually has: a live record has no
+ * snapshot and no `fetchedAt`, so the instant the response was retrieved is what distinguishes two
+ * reads of the same pool. A refresh therefore remounts the form, which is right — a new reading is
+ * a new set of candles and the lookback default is derived from them.
+ *
+ * `retrievedAt` is `null` when the response recorded no provenance, and the pool address alone is
+ * then the key. That is not a fallback that hides anything: it is the whole identity such a record
+ * has.
+ */
+export function liveFormKey(pool: string, retrievedAt: string | null): string {
+  return `live/${pool}/${retrievedAt ?? "unrecorded"}`;
+}

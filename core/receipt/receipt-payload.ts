@@ -29,6 +29,26 @@
  * receipt could carry a valid computation and an invented authorization, and a
  * verifier would have nothing to compare. Inside the hash, editing it breaks
  * `resultHash`.
+ *
+ * ## Why `configDigest` is inside the payload, and only in the v2 one
+ *
+ * P2-a. `config` reaches the arithmetic — `costs.slippageCoefficient`,
+ * `costs.slippageCap`, `costs.swapFee`, the `tvlBand` factors, the score weights and
+ * bands, the lookback clamp — and before this key existed a receipt could not say
+ * which `config.json` produced its numbers. Two configs differing only in a field the
+ * engine never reads (measured: `quota.requestsPerMinute`) produced byte-identical
+ * receipts.
+ *
+ * It is the **digest** of the config rather than the config itself: the file is
+ * large, its contents are already committed, and a digest commits to all of it
+ * without embedding a copy in every receipt. `digestWith(hasher, config)` is
+ * `sha256` over `canonicalize(config)`, so the value is stable across key order and
+ * refuses anything `canonicalize` cannot represent.
+ *
+ * It is absent from the legacy payload for the reason at the top of this file: a
+ * historical receipt hashed over four keys, and a fifth would move every one of them
+ * from `MATCH` to `MISMATCH`. A legacy receipt therefore says nothing about its
+ * config, and that limitation is stated rather than papered over.
  */
 import type { Authorization } from "../types/authorization.js";
 import type { SimParams } from "../types/sim-params.js";
@@ -45,6 +65,8 @@ export type LegacyPayload = {
 export type IssuedPayload = LegacyPayload & {
   readonly schema: typeof RECEIPT_SCHEMA_V2;
   readonly authorization: Authorization;
+  /** `sha256:<64 hex>` over `canonicalize(config)`. See the header. */
+  readonly configDigest: string;
 };
 
 /**
@@ -53,9 +75,14 @@ export type IssuedPayload = LegacyPayload & {
  * The `schema` key is absent on purpose: the payload's own name decides it, so a
  * caller cannot write a payload whose marker disagrees with the function that
  * produced it. `IssuedPayload` (the return type) is the only thing that carries one.
+ *
+ * `configDigest` **is** required here. A v2 payload without one is unrepresentable
+ * rather than merely discouraged, which is what stops a call site from quietly
+ * issuing a receipt that cannot name its config.
  */
 export type IssuedPayloadInput = LegacyPayload & {
   readonly authorization: Authorization;
+  readonly configDigest: string;
 };
 
 /** The frozen four-key payload. Every receipt written before v2 hashes over this. */
@@ -68,7 +95,7 @@ export function legacyPayload(fields: LegacyPayload): LegacyPayload {
   };
 }
 
-/** The v2 payload: the same four keys plus the shape marker and the authorization. */
+/** The v2 payload: the same four keys plus the marker, the authorization and the config digest. */
 export function issuedPayload(fields: IssuedPayloadInput): IssuedPayload {
   return {
     schema: RECEIPT_SCHEMA_V2,
@@ -77,5 +104,6 @@ export function issuedPayload(fields: IssuedPayloadInput): IssuedPayload {
     params: fields.params,
     result: fields.result,
     authorization: fields.authorization,
+    configDigest: fields.configDigest,
   };
 }

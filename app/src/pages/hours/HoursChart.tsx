@@ -30,6 +30,7 @@ import {
 } from "../../components/charts/chart-geometry.js";
 import { HourAxis, HourBarLayer } from "./HoursChartLayers.js";
 import { hourBars, hourDomain } from "./hour-bars.js";
+import { ChartPlot } from "../../components/charts/ChartPlot.js";
 import { formatUsdCompact } from "../../../../core/format/usd.js";
 import type { TradingHoursProfile } from "../../../../core/types/trading-hours.js";
 
@@ -45,31 +46,33 @@ export function HoursChart({ profile, summary }: HoursChartProps) {
 
   return (
     <figure className="chart chart--hours">
-      <svg
-        className="chart__svg"
-        viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
-        preserveAspectRatio="xMidYMid meet"
-        role="img"
-        aria-label={summary}
-      >
-        <Axis
-          scale={yScale}
-          targetTicks={4}
-          format={(value) => formatUsdCompact(value)}
-          side="left"
-          label="volume per candle"
-          showGrid
-        />
-        <HourAxis />
-        <HourBarLayer bars={bars} />
-        <rect
-          className="chart__frame"
-          x={PLOT.left}
-          y={PLOT.top}
-          width={PLOT.right - PLOT.left}
-          height={PLOT.bottom - PLOT.top}
-        />
-      </svg>
+      <ChartPlot label={summary}>
+        <svg
+          className="chart__svg"
+          viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
+          preserveAspectRatio="xMidYMid meet"
+          role="img"
+          aria-label={summary}
+        >
+          <Axis
+            scale={yScale}
+            targetTicks={4}
+            format={(value) => formatUsdCompact(value)}
+            side="left"
+            label="volume per candle"
+            showGrid
+          />
+          <HourAxis />
+          <HourBarLayer bars={bars} />
+          <rect
+            className="chart__frame"
+            x={PLOT.left}
+            y={PLOT.top}
+            width={PLOT.right - PLOT.left}
+            height={PLOT.bottom - PLOT.top}
+          />
+        </svg>
+      </ChartPlot>
 
       <figcaption className="chart__caption">{summary}</figcaption>
     </figure>

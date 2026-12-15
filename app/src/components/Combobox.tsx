@@ -1,13 +1,50 @@
 /**
- * Custom accessible dropdown/combobox for pool selection.
- * Styled to match Ambang's dark theme.
+ * The pool combobox: an accessible select-only dropdown.
+ *
+ * ## What this component had to fix (E, carried from §4.14)
+ *
+ * §4.14 recorded three known limitations, and all three are accessibility defects rather than
+ * cosmetic ones. They are fixed here because Tier 3 is the pass that owns this control:
+ *
+ *   1. **`id="pool-select"` was hard-coded**, so two comboboxes on one page would collide and the
+ *      second would steal the first's label. Every id is now derived from `useId()`, which React
+ *      guarantees unique per instance.
+ *   2. **The listbox was not named.** `<label htmlFor>` pointed at the `<button>`, which labels
+ *      the button but not the `role="listbox"` that opens beneath it. A screen reader entering
+ *      the list heard "listbox" with no subject. The listbox now carries `aria-labelledby`
+ *      pointing at the same visible label the button uses.
+ *   3. **There was no `aria-activedescendant`**, so the highlighted option was conveyed by a CSS
+ *      class only. A reader moving with the arrow keys was told nothing about which option they
+ *      had moved onto — the most consequential gap of the three, because it is the one that makes
+ *      Enter a guess.
+ *
+ * ## Why the listbox is a sibling and the button keeps focus
+ *
+ * This is the "select-only combobox" pattern: focus stays on the button and the *active option*
+ * is announced through `aria-activedescendant`. Moving DOM focus into the list would require the
+ * list to be focusable and would lose the button's `aria-expanded` relationship while the list is
+ * open. Keeping focus put means Escape restores the reader to where they started with no extra
+ * work, and there is no keyboard trap to escape.
+ *
+ * ## Why the highlight is also a non-colour cue
+ *
+ * `combobox.css` gives the highlighted option a left accent edge as well as a background change,
+ * and the selected option a check glyph as well as a tone. That is §6.6's rule: colour is always
+ * the second cue. Nothing here relies on the class alone, because `aria-selected` and
+ * `aria-activedescendant` carry the same claims to a reader who cannot see either.
+ *
+ * ## Why this file is only markup
+ *
+ * The state machine is `use-combobox-state.ts`, the key map is `combobox-keys.ts`, the
+ * outside-press listener is `use-dismiss.ts`, and the two blocks of markup are
+ * `ComboboxParts.tsx`. What is left here is the one thing that genuinely belongs to a component:
+ * which of the two parts to render, and with what.
  */
-import { useRef, useState } from "react";
+import { ComboboxButton, ComboboxList } from "./ComboboxParts.js";
+import { useComboboxState } from "./use-combobox-state.js";
+import type { ComboboxOption } from "./ComboboxParts.js";
 
-export interface ComboboxOption {
-  readonly value: string;
-  readonly label: string;
-}
+export type { ComboboxOption };
 
 export interface ComboboxProps {
   readonly label: string;
@@ -18,103 +55,41 @@ export interface ComboboxProps {
 }
 
 export function Combobox({ label, options, value, onChange, placeholder }: ComboboxProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const [highlightedIndex, setHighlightedIndex] = useState(-1);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
-
-  const selectedOption = options.find(opt => opt.value === value);
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (!isOpen && (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ")) {
-      e.preventDefault();
-      setIsOpen(true);
-      setHighlightedIndex(0);
-      return;
-    }
-
-    if (!isOpen) return;
-
-    switch (e.key) {
-      case "ArrowDown":
-        e.preventDefault();
-        setHighlightedIndex(prev => (prev + 1) % options.length);
-        break;
-      case "ArrowUp":
-        e.preventDefault();
-        setHighlightedIndex(prev => (prev === 0 ? options.length - 1 : prev - 1));
-        break;
-      case "Enter":
-        e.preventDefault();
-        if (highlightedIndex >= 0) {
-          onChange(options[highlightedIndex]!.value);
-          setIsOpen(false);
-          setHighlightedIndex(-1);
-        }
-        break;
-      case "Escape":
-        e.preventDefault();
-        setIsOpen(false);
-        setHighlightedIndex(-1);
-        break;
-      default:
-        break;
-    }
-  };
-
-  const handleSelect = (optionValue: string) => {
-    onChange(optionValue);
-    setIsOpen(false);
-    setHighlightedIndex(-1);
-  };
+  const state = useComboboxState(options, value, onChange);
 
   return (
     <div className="combobox-wrapper">
-      <label className="combobox-label" htmlFor="pool-select">
-        {label}
-      </label>
-      
-      <button
-        ref={buttonRef}
-        id="pool-select"
-        className="combobox-button"
-        onClick={() => setIsOpen(!isOpen)}
-        onKeyDown={handleKeyDown}
-        aria-haspopup="listbox"
-        aria-expanded={isOpen}
-        type="button"
-      >
-        <span className="combobox-button__text">
-          {selectedOption ? selectedOption.label : placeholder || "Select..."}
-        </span>
-        <span className="combobox-button__icon" aria-hidden="true">
-          ▼
-        </span>
-      </button>
+      <ComboboxButton
+        ids={state.ids}
+        label={label}
+        displayText={displayTextOf(state.selectedOption, placeholder)}
+        isOpen={state.isOpen}
+        highlightedIndex={state.highlightedIndex}
+        onToggle={state.toggle}
+        onKeyDown={state.onKeyDown}
+        buttonRef={state.buttonRef}
+      />
 
-      {isOpen && (
-        <ul
-          ref={listRef}
-          className="combobox-listbox"
-          role="listbox"
-          onKeyDown={handleKeyDown}
-        >
-          {options.map((option, index) => (
-            <li
-              key={option.value}
-              role="option"
-              aria-selected={value === option.value}
-              className={`combobox-option ${
-                value === option.value ? "combobox-option--selected" : ""
-              } ${highlightedIndex === index ? "combobox-option--highlighted" : ""}`}
-              onClick={() => handleSelect(option.value)}
-              onMouseEnter={() => setHighlightedIndex(index)}
-            >
-              {option.label}
-            </li>
-          ))}
-        </ul>
-      )}
+      {state.isOpen ? (
+        <ComboboxList
+          ids={state.ids}
+          options={options}
+          value={value}
+          highlightedIndex={state.highlightedIndex}
+          listRef={state.listRef}
+          onSelect={state.select}
+          onHighlight={state.highlight}
+        />
+      ) : null}
     </div>
   );
+}
+
+/** The words on the closed control: the chosen option, or the placeholder. */
+function displayTextOf(
+  selectedOption: ComboboxOption | undefined,
+  placeholder: string | undefined,
+): string {
+  if (selectedOption !== undefined) return selectedOption.label;
+  return placeholder ?? "Select…";
 }

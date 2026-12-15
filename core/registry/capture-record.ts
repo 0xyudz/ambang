@@ -46,6 +46,10 @@ import { digestWith } from "../hash/digest.js";
 import type { Hasher } from "../hash/digest.js";
 import { isGenesisHashShaped, isTrustedGenesisHash } from "./genesis-proof.js";
 import { isRecord } from "./guards.js";
+import { sourceIdentityProblems } from "./source-identity.js";
+import type { CanonicalSourceIdentity } from "./source-identity.js";
+
+export type { CanonicalSourceIdentity } from "./source-identity.js";
 
 /**
  * The manifest schema tag. Bumped only when the shape changes incompatibly.
@@ -61,27 +65,37 @@ import { isRecord } from "./guards.js";
  */
 export const MANIFEST_SCHEMA = "evidence-capture/v2";
 
+/**
+ * The legacy generation, kept as a name so a verifier can say *which* generation it
+ * found instead of calling every non-v2 file malformed.
+ *
+ * This is deliberately not a second accepted schema. Nothing here reads a v1 record
+ * as evidence; the constant exists only so `captureRecordShapeOf` can distinguish a
+ * file that predates the v2 contract from a file that is corrupt.
+ */
+export const LEGACY_MANIFEST_SCHEMA = "evidence-capture/v1";
+
+/** What a file in an evidence directory is, as far as its schema tag can say. */
+export type CaptureRecordShape = "v2" | "legacy-v1" | "malformed";
+
 /** The two evidence kinds the registry contract consumes. */
 export type EvidenceKind = "pool-selector" | "program-deployment";
 
-/** Where the bytes came from, in the operator's words. Never a credential. */
-export type SourceIdentity = {
-  /** The declared cluster: `mainnet-beta`, `devnet` or `testnet`. */
-  readonly cluster: string;
-  /**
-   * The genesis hash the node reported, or `null` when the read failed.
-   *
-   * This is the difference between a declaration and a measurement. `cluster` is
-   * what the operator asked for; `genesisHash` is what the network answered. A
-   * verifier that compares only the first to the artifact's `network` field is
-   * comparing two copies of one input.
-   */
-  readonly genesisHash: string | null;
-  /** The redacted endpoint host, e.g. `https://api.mainnet-beta.solana.com`. */
-  readonly endpointHost: string;
-  /** `public` when no auth header was configured, `authenticated` when one was. */
-  readonly authentication: "public" | "authenticated";
-};
+/**
+ * Where the bytes came from, in the operator's words. Never a credential.
+ *
+ * ## Why this is now an alias rather than its own shape
+ *
+ * The fields were declared here and validated nowhere, so the capture tool could write a
+ * `sourceIdentity` that promotion and the classifier disagreed about. The canonical shape and
+ * its validator now live in `source-identity.ts`, and this name is kept because it is the one
+ * the capture record and its tests already use. One definition, one validator, three readers.
+ *
+ * The distinction the type cannot express — endpoint identity versus verified provider
+ * identity — is documented in that module, because it is a distinction between *claims* and
+ * no field can carry it.
+ */
+export type SourceIdentity = CanonicalSourceIdentity;
 
 /** The request as it was actually sent, minus anything secret. */
 export type RequestMetadata = {
@@ -113,6 +127,21 @@ export type CaptureRecord = {
   readonly discriminator: string | null;
   /** The decoded payload length, or `null` when the payload is not base64. */
   readonly dataByteLength: number | null;
+  /**
+   * `result.context.slot` as the node reported it, or `null` when it sent none.
+   *
+   * ## Why this is on the record as well as the artifact
+   *
+   * The slot is what makes an observation locatable on the chain: two captures of the same
+   * account a minute apart have the same owner, space and discriminator, and only the slot
+   * says which state the bytes are. It is **not** a freshness proof — a node can answer an
+   * old slot, and R36 ages the record by `observedAt` for that reason. What it gives a human
+   * is a pointer they can independently re-read.
+   *
+   * `null` is a measured absence, not a placeholder: it means the node's reply carried no
+   * `context.slot`. Recording it as `0` would be inventing a location.
+   */
+  readonly slot: number | null;
 };
 
 export type RecordInput = {
@@ -128,6 +157,8 @@ export type RecordInput = {
   readonly space: number | null;
   readonly discriminator: string | null;
   readonly dataByteLength: number | null;
+  /** `result.context.slot` as measured, or `null` when the reply carried none. */
+  readonly slot: number | null;
 };
 
 /**
@@ -136,8 +167,18 @@ export type RecordInput = {
  * The digest is computed **here**, from the artifact that is about to be written, so
  * the two cannot drift: there is no path where a record is built from one value and
  * the artifact written from another.
+ *
+ * `sourceIdentity` is validated before it is written. A record carrying an unredacted
+ * endpoint or a malformed genesis hash is refused at the point it would be created rather
+ * than discovered by a verifier later: the capture tool is the only place that can decline
+ * to persist it, and a file that exists is a file someone will eventually trust.
  */
 export function buildRecord(input: RecordInput, artifact: unknown, hasher: Hasher): CaptureRecord {
+  const problems = sourceIdentityProblems(input.sourceIdentity);
+  if (problems.length > 0) {
+    throw new Error(`refusing to build a record with a malformed sourceIdentity: ${problems.join("; ")}`);
+  }
+
   return {
     schema: MANIFEST_SCHEMA,
     id: input.id,
@@ -153,6 +194,7 @@ export function buildRecord(input: RecordInput, artifact: unknown, hasher: Hashe
     space: input.space,
     discriminator: input.discriminator,
     dataByteLength: input.dataByteLength,
+    slot: input.slot,
   };
 }
 
@@ -210,9 +252,34 @@ export function stablePartOf(record: Readonly<Record<string, unknown>>): Readonl
 
 /** True when `value` looks like a capture record. Used by the verifier's loader. */
 export function isCaptureRecord(value: unknown): value is CaptureRecord {
-  if (!isRecord(value)) return false;
+  return captureRecordShapeOf(value) === "v2";
+}
 
-  return value.schema === MANIFEST_SCHEMA && typeof value.artifactPath === "string";
+/**
+ * Which generation a file belongs to, without deciding that it is verifiable.
+ *
+ * ## Why this is separate from `isCaptureRecord`
+ *
+ * `data/capture/` still holds the ten gen-1 records. They are not corrupt: they are
+ * complete records of a contract that had no `genesisHash`, so no v2 rule can read
+ * them. A verifier that reported "record is not a capture record" for each one
+ * collapsed *legacy* into *malformed*, and the same collapse made their artifacts
+ * look orphaned — a reader was told both that the records were unreadable and that
+ * nothing named the artifacts, which was false in two directions.
+ *
+ * The shape is a fact about the schema tag, not a claim that the bytes are sound. A
+ * v2 file whose `artifactPath` is missing is malformed, not v2: the shape answers
+ * "can the v2 verifier even begin", and a record it cannot name an artifact for is
+ * one it cannot begin on.
+ */
+export function captureRecordShapeOf(value: unknown): CaptureRecordShape {
+  if (!isRecord(value)) return "malformed";
+  if (value.schema === MANIFEST_SCHEMA) {
+    return typeof value.artifactPath === "string" ? "v2" : "malformed";
+  }
+  if (value.schema === LEGACY_MANIFEST_SCHEMA) return "legacy-v1";
+
+  return "malformed";
 }
 
 /**

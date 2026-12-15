@@ -1,42 +1,43 @@
 /*
  * Chart and analysis styles. Tokens live in `tokens.css`, shell styles in `app.css`.
  *
- * The series colours are defined here rather than in `tokens.css` because they are the
- * only place the product spends colour on anything but text. They are drawn from the
- * palette's two greens - Lime Phosphor for the primary series and the bar, Fern for the
- * comparison series - so a chart cannot introduce an eighth colour, and neither is the
- * lime used for actions: a mark can never be mistaken for a control.
+ * ## Why the series are dark greens and not Wise Green
  *
- * The grid, the axis and the chart text are derived from the surface ramp rather than
- * picked, so a chart on a raised card keeps the same relationships as one on the floor.
+ * The series were previously Lime Phosphor on a dark vault, which worked because the
+ * surface was dark. Phase 10.8.1 moved the canvas to white, and Bright Wise Green
+ * measures **1.47:1** against it: a line drawn in it is not a faint line, it is a line
+ * that is not there. The two series are therefore dark steps of the same green family -
+ * `--accent-text` (5.27:1) and a deeper step (7.92:1) - so a chart cannot introduce a
+ * colour outside the palette, and neither series is the bright green reserved for
+ * controls. A mark must never be mistakable for an action.
+ *
+ * The grid, the axis and the chart text are derived from the border and text roles
+ * rather than picked, so a chart on a raised card keeps the same relationships as one on
+ * the canvas.
  */
 
 :root {
-  --chart-series-1: var(--lime-phosphor);
-  --chart-series-2: var(--fern);
-  --chart-grid: var(--canopy-mid);
-  --chart-axis: var(--moss-border);
+  --chart-series-1: var(--accent-text); /* 5.27:1 on white */
+  --chart-series-2: #2e5c09; /* 7.92:1 on white */
+  --chart-grid: var(--border);
+  --chart-axis: var(--border-strong);
   --chart-text: var(--text-muted);
-  --chart-bar: var(--lime-phosphor);
-  --chart-bar-muted: var(--canopy-mid);
-  --chart-zero: var(--moss-border);
+  --chart-bar: var(--accent-text);
+  --chart-bar-muted: var(--border-strong);
+  --chart-zero: var(--border-strong);
 }
 
 /* ---------- page shells ---------- */
 
-.stability-page h1,
-.rolling-page h1 {
-  margin: 0 0 var(--space-2);
-  font-size: var(--text-xl);
-  letter-spacing: -0.03em;
-}
-
-.stability-page__lede,
-.rolling-page__lede {
-  margin: 0 0 var(--space-5);
-  max-width: 68ch;
-  color: var(--text-muted);
-}
+/*
+ * `#/stability` and `#/rolling` now compose `.ui-page-head`, so the two private heading rules that
+ * lived here (`.stability-page h1` and `.rolling-page h1`, plus their `__lede` companions) were
+ * removed. They were the last private page-title rules in the product: every other screen had
+ * already adopted the shared head, and these two set their own size and tracking, so a reader
+ * moving between Discover and either analysis screen saw two type systems.
+ *
+ * The pages keep their own class because the chart rules below key off it.
+ */
 
 /* ---------- the chart primitive ---------- */
 
@@ -48,6 +49,55 @@
   background: var(--surface);
 }
 
+/*
+ * The box the drawing sits in, and the one that scrolls on a narrow screen.
+ *
+ * ## Why a phone gets a minimum width and a scroll, not a smaller chart
+ *
+ * Every chart here is drawn in a fixed 760 x 360 viewBox and scaled by the browser to the
+ * element's width. That is what makes the geometry testable and the pointer maths a single
+ * division (see `chart-geometry.ts`) — and it means the *text* scales with the drawing. The
+ * axis labels are 11 viewBox units; measured at 390px, the plot box is 290px wide, so the
+ * scale factor is 0.38 and an 11px label paints at **4.2px**. A price axis whose labels cannot
+ * be read is not a smaller version of the chart, it is a picture with no numbers on it.
+ *
+ * So below the breakpoint the drawing keeps a width its labels are legible at and this box
+ * scrolls. The chart is not distorted, nothing is hidden, and the reader swipes a plot drawn
+ * the way it was designed rather than squinting at a shrunken one.
+ *
+ * ## Why the minimum is 480px and not 760px
+ *
+ * 480 gives a scale of 0.63. Forcing the full 760 would make a single chart wider than two
+ * phone screens and cost the reader a long swipe to see one shape. The value is a compromise,
+ * and it is stated here rather than tuned silently at each call site.
+ *
+ * ## Why the overflow is not on `.chart`
+ *
+ * It was, and `.chart` also holds the `<figcaption>`. The caption was therefore part of the
+ * scrolling content: swiping the plot left slid the caption out of the frame with it. The
+ * scroll belongs on a wrapper around the `<svg>` alone, so the frame, the radius and the
+ * caption stay put while only the drawing moves.
+ *
+ * ## Why the scroll region is focusable
+ *
+ * A scrollable region with no focusable descendant cannot be scrolled from the keyboard. The
+ * `role`, `aria-label` and `tabIndex` are set together in `ChartPlot.tsx`, on this element,
+ * because they only work as a set.
+ *
+ * The text enlargement that goes with the minimum width is at the end of this file, after the
+ * rules it overrides — a media query placed before `.axis__text` loses to it at equal
+ * specificity.
+ */
+.chart__plot {
+  overflow-x: auto;
+}
+
+.chart__plot:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+
 .chart__svg {
   display: block;
   width: 100%;
@@ -57,7 +107,7 @@
 }
 
 .chart__svg:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--primary);
   outline-offset: 4px;
   border-radius: var(--radius-sm);
 }
@@ -68,11 +118,60 @@
   font-size: var(--text-base);
 }
 
+/* ---------- sparkline ---------- */
+
+/*
+ * The trend glyph inside a headline figure card.
+ *
+ * ## Why it has no axes, no ticks and no numbers
+ *
+ * `Sparkline` is read as a *shape* — rising, falling, flat — beside a figure that
+ * already states the magnitude and a note that states the scope. Adding an axis would
+ * make it a chart and imply the reader should read a value off it, which the 32-unit
+ * box cannot support and the figure beside it already answers. So it is one stroked
+ * path in a `100 x 32` box and nothing else.
+ *
+ * ## Why `preserveAspectRatio="none"` needs `vector-effect` on the path
+ *
+ * The glyph is stretched to whatever width its card gives it, so the horizontal and
+ * vertical scale factors differ. Without `non-scaling-stroke` the stroke would be
+ * stretched with it and the line would be thick horizontally and thin vertically. The
+ * attribute lives on the path in `Sparkline.tsx`; this rule only fixes the weight.
+ *
+ * ## Why the colour is the chart series and not the accent
+ *
+ * A sparkline is a drawn measurement, so it takes the same dark green as every other
+ * series in the product. Bright lime is reserved for controls: a line drawn in it would
+ * read as something to press.
+ */
+.sparkline {
+  display: block;
+  width: 100%;
+  max-width: 120px;
+  height: 32px;
+  overflow: visible;
+}
+
+.sparkline__line {
+  fill: none;
+  stroke: var(--chart-series-1);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .chart__line {
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
+  fill: none;
+  stroke: var(--chart-series-1);
+}
+
+/* An isolated observation, where a one-pixel segment would be invisible. */
+.chart__dot {
+  fill: var(--chart-series-1);
 }
 
 .chart__marker {
@@ -144,9 +243,233 @@
   stroke-width: 1.5;
 }
 
-/* ---------- axis ---------- */
+/* ---------- area chart ---------- */
 
-.axis__grid {
+/*
+ * The filled series the mockups lead every analytical screen with.
+ *
+ * ## Why the gradient is two stops on the same hue
+ *
+ * The mockups' area charts fade from a green line down to nothing at the baseline. That fade
+ * is not decoration: it makes the fill read as "the quantity under this line" rather than as
+ * a second, solid shape competing with the stroke. Two stops of one hue — the series colour at
+ * 28% over the line, transparent at the baseline — is the smallest statement of that.
+ *
+ * ## Why the fill is a separate class from `.chart__line`
+ *
+ * `.chart__line` is a stroke: it sets `fill: none`. An area's fill path needs a fill and no
+ * stroke, so the two cannot share a rule and the classes are separate on purpose.
+ */
+.chart--area {
+  padding-bottom: var(--space-3);
+}
+
+.chart__area-fill {
+  stroke: none;
+}
+
+.chart__area-stop--top {
+  stop-color: var(--chart-series-1);
+  stop-opacity: 0.28;
+}
+
+.chart__area-stop--bottom {
+  stop-color: var(--chart-series-1);
+  stop-opacity: 0;
+}
+
+/* The second series: the deeper green, so two areas are separable in greyscale. */
+.chart__area--2 .chart__line {
+  stroke: var(--chart-series-2);
+}
+
+/* A legend swatch, per series tone. */
+.chart__swatch--1 {
+  background: var(--chart-series-1);
+}
+
+.chart__swatch--2 {
+  background: var(--chart-series-2);
+}
+
+/* ---------- donut ---------- */
+
+/*
+ * The ring card: a share of a whole, with the total in the middle.
+ *
+ * ## Why the ring and the legend are one grid and not two blocks
+ *
+ * The mockups put the ring on the left and the rows on the right, and the two are one object:
+ * the ring is the rows drawn. A column layout would stack them and lose the "here is the
+ * picture, here are the same numbers" pairing, so they sit side by side and wrap to one column
+ * when the card is too narrow to hold both.
+ */
+.donut {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: center;
+}
+
+@media (max-width: 560px) {
+  .donut {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+}
+
+/*
+ * A ring whose caller draws its own key: one column, and the ring centred.
+ *
+ * The caller owes the reader the labels, values and shares its key carries — see the `showLegend`
+ * prop — so the ring has nothing to lay out beside it.
+ */
+.donut--bare {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+
+.donut__ring {
+  position: relative;
+  width: 148px;
+  height: 148px;
+  flex: 0 0 auto;
+}
+
+.donut__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The empty ring behind the arcs: the whole, before it is divided. */
+.donut__track {
+  fill: none;
+  stroke: var(--chart-grid);
+  stroke-width: 14;
+}
+
+/*
+ * One arc. `stroke-linecap: butt` is load-bearing: a round cap adds half the stroke width to
+ * each end of every segment, so six segments would overlap by five caps and the ring would
+ * close before its last slice.
+ */
+.donut__arc {
+  fill: none;
+  stroke-width: 14;
+  stroke-linecap: butt;
+  stroke: var(--chart-series-1);
+}
+
+/* Four steps of the same family, so the slices are distinguishable without colour. */
+.donut__arc--1,
+.donut__swatch--1 {
+  stroke: var(--chart-series-1);
+  background: var(--chart-series-1);
+}
+
+.donut__arc--2,
+.donut__swatch--2 {
+  stroke: var(--chart-series-2);
+  background: var(--chart-series-2);
+}
+
+.donut__arc--3,
+.donut__swatch--3 {
+  stroke: var(--accent-text);
+  background: var(--accent-text);
+  opacity: 0.65;
+}
+
+.donut__arc--4,
+.donut__swatch--4 {
+  stroke: var(--chart-axis);
+  background: var(--chart-axis);
+}
+
+/* The centre: the total, and what it is the total of. */
+.donut__centre {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  margin: 0;
+  padding: 0 var(--space-4);
+  text-align: center;
+}
+
+/* The figure in the middle: the display face, so it reads as the ring's headline. */
+.donut__value {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--type-title-sm);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-title-sm);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.donut__label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.3;
+}
+
+.donut__legend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.donut__legend-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.donut__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+}
+
+/* A slice with no denominator: an outline, not a colour, because there is no share to show. */
+.donut__swatch--none {
+  border: 1px solid var(--border-strong);
+  background: transparent;
+}
+
+.donut__legend-label {
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.donut__legend-value {
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.donut__legend-share {
+  min-width: 4ch;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ---------- axis ---------- */.axis__grid {
   stroke: var(--chart-grid);
   stroke-width: 1;
 }
@@ -166,8 +489,7 @@
   fill: var(--text-muted);
   font-family: var(--font-sans);
   font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
 }
 
 /* ---------- legend and readout ---------- */
@@ -198,7 +520,7 @@
 .chart__readout {
   margin: var(--space-3) 0 0;
   padding: var(--space-2) var(--space-3);
-  border-left: 2px solid var(--accent);
+  border-left: 2px solid var(--accent-alt);
   background: var(--surface-raised);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   font-family: var(--font-mono);
@@ -281,9 +603,14 @@
   stroke-width: 2;
 }
 
+/*
+ * The selected point keeps the bright green *fill* - that is the one place a mark may use
+ * it, because a forest stroke draws its boundary - so "selected" reads as the brand green
+ * without depending on a 1.47:1 edge to be visible at all.
+ */
 .profile__point--selected .profile__dot {
-  fill: var(--accent-face);
-  stroke: var(--accent-strong);
+  fill: var(--accent);
+  stroke: var(--primary);
   stroke-width: 2;
 }
 
@@ -322,8 +649,7 @@
   fill: var(--text-muted);
   font-family: var(--font-sans);
   font-size: 10px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
 }
 
 .profile__grid-line {
@@ -358,7 +684,7 @@
 }
 
 .profile__select:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -430,40 +756,6 @@
   color: var(--danger);
 }
 
-.rolling-stats {
-  display: grid;
-  gap: var(--space-3);
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  margin: 0 0 var(--space-4);
-}
-
-.rolling-stats__item {
-  padding: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-raised);
-}
-
-.rolling-stats__label {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.rolling-stats__value {
-  margin: var(--space-1) 0;
-  font-size: var(--text-xl);
-  font-variant-numeric: tabular-nums;
-}
-
-.rolling-stats__note {
-  margin: 0;
-  color: var(--text-faint);
-  font-size: var(--text-xs);
-  line-height: 1.4;
-}
-
 .rolling__sample {
   margin: 0 0 var(--space-2);
   color: var(--text-muted);
@@ -477,6 +769,29 @@
   background: var(--surface);
 }
 
+/*
+ * The two analysis sections' own rhythm.
+ *
+ * Both had no container rule. Their children carry their own `margin-bottom`, which is
+ * why the authorised path looked spaced: the gaps there are 16/16/24/8/8/12 and
+ * 16/12/24/0/12, and only one is zero. The zero is not random - it is where a child sets
+ * `margin-top` but its *predecessor* is a `.state` or a `.chart__readout` whose own
+ * margin is 0, so nothing collapses to fill the step. The refusal branch of the rolling
+ * card is worse: `.state` is `margin: 0` and `.rolling__unavailable` sets no margin at
+ * all, so two consecutive gaps measured 0px.
+ *
+ * `--space-2` is the floor, chosen so it is invisible wherever a gap already exists.
+ * Adjacent vertical margins in a block container collapse to the larger of the two, so a
+ * floor at the smallest step the children already use (8px) leaves every existing gap
+ * byte-for-byte the same and only fills the zeros. A `gap` on a flex column would be the
+ * wrong tool: flex items' margins do not collapse, so every 16px and 24px gap would have
+ * gained another 8px.
+ */
+.rolling > * + *,
+.stability > * + * {
+  margin-top: var(--space-2);
+}
+
 @media (max-width: 620px) {
   .chart {
     padding: var(--space-2);
@@ -484,5 +799,50 @@
 
   .chart__legend {
     gap: var(--space-3);
+  }
+}
+
+/* ---------- chart legibility on a narrow screen ---------- */
+
+/*
+ * ## Why this block is last in the file
+ *
+ * These rules override `.axis__text`, `.axis__label`, `.chart__stat-label` and
+ * `.chart__guide-label`, which are all defined above at the same specificity (one class). A
+ * media query adds no specificity of its own, so a `@media` block placed *before* the rules it
+ * means to change loses to them and is silently discarded — which is what happened to the first
+ * attempt at this fix. It sits at the end of the file so source order decides in its favour.
+ *
+ * ## Why the numbers are what they are
+ *
+ * The scale factor at 480px is 0.63, so a viewBox unit paints at 0.63 of a pixel. 11 units —
+ * the desktop size — becomes 7px, below the 12px floor the rest of the page holds to. 15 units
+ * paints at ~9.5px and 14 at ~8.8px; both are chosen against the *scale*, not the viewBox,
+ * because the scale is what the reader sees.
+ *
+ * The tick counts do not change, so the larger labels still fit. The bottom axis places five
+ * labels across 664 viewBox units — 166 units apart — and the widest is seven characters at
+ * about 60 units. The value axis' widest label is nine characters and it has the 72-unit
+ * margin to itself.
+ *
+ * The minimum width itself is on `.chart__svg`, above, because it is what *creates* the
+ * overflow this block compensates for.
+ */
+@media (max-width: 640px) {
+  .chart__svg {
+    min-width: 480px;
+  }
+
+  .axis__text {
+    font-size: 15px;
+  }
+
+  .axis__label {
+    font-size: 15px;
+  }
+
+  .chart__stat-label,
+  .chart__guide-label {
+    font-size: 14px;
   }
 }

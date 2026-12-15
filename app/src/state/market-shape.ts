@@ -1,5 +1,5 @@
 /**
- * Runtime checks for what the market bridge sends back.
+ * Runtime checks for what the market bridge sends back: pools, search, feeds.
  *
  * ## Why the browser cannot trust the type
  *
@@ -15,36 +15,28 @@
  * half a record is worse than no record, because the half that survives looks
  * complete.
  *
+ * ## Why the field checks live in `market-shape-primitives.ts`
+ *
+ * Four payloads cross this boundary and all four share an envelope, a freshness
+ * triple and a completeness triple. Writing those rules once means a change to
+ * what "a freshness triple" means cannot be applied to three payloads and
+ * forgotten in the fourth. The history payload is in `market-history-shape.ts`
+ * for the reason given there: its coverage object is a different kind of check.
+ *
  * ## Why the checks stop at what the UI reads
  *
  * This is the same rule as `snapshot-shape.ts`. Verifying every field of every
  * `Observed<T>` would duplicate the mapper's contract in a second place, and the
- * two would drift. What is checked is what a component dereferences: the origin
- * vocabulary, the freshness triple, the completeness triple, the address, and
- * the shape of each figure the card prints.
- *
- * ## Why `Observed` is checked and not normalised
- *
- * A payload saying `{present: false, reason: "…"}` is a *correct* answer and must
- * survive as one. Rewriting an absent value to `null` here would destroy the
- * reason, and the surface would then have to invent one — which is how a missing
- * fee becomes `0.00%`.
+ * two would drift.
  */
-import type {
-  Completeness,
-  DataOrigin,
-  Freshness,
-  MarketPoolRecord,
-  Observed,
-} from "../../../core/types/market-data.js";
+import type { Completeness, MarketPoolRecord } from "../../../core/types/market-data.js";
+import { isCompleteness, isPoolRecord, readEnvelope, refuse } from "./market-shape-primitives.js";
+import type { Verified } from "./market-shape-primitives.js";
 
-/** The origins the bridge may send. `committed-snapshot` is a file, not a response. */
-const ORIGINS: readonly DataOrigin[] = ["live", "cached-live", "derived"];
-const FRESHNESS = ["fresh", "stale", "unknown"];
-const COMPLETENESS = ["complete", "incomplete"];
-
-/** One field's verdict, paired with the field's name so a refusal can be reported. */
-type Check = readonly [boolean, string];
+export { readError } from "./market-shape-primitives.js";
+export type { Verified } from "./market-shape-primitives.js";
+export { verifyHistoryPayload } from "./market-history-shape.js";
+export type { CandleTuple, HistoryCoverage, HistoryPayload } from "./market-history-shape.js";
 
 /** The search payload, as the bridge sends it. */
 export type SearchPayload = {
@@ -52,125 +44,139 @@ export type SearchPayload = {
   readonly completeness: Completeness;
 };
 
-/** One verified success, or the reason the payload was refused. */
-export type Verified<T> =
-  | { readonly ok: true; readonly origin: "live" | "cached-live"; readonly data: T }
-  | { readonly ok: false; readonly error: string };
+/** The discovery-feed payload, as the bridge sends it. */
+export type FeedPayload = SearchPayload & {
+  /** `new` or `trending`. Carried so a surface cannot label one as the other. */
+  readonly kind: "new" | "trending";
+  /** What the feed covers, stated by the bridge so a surface cannot paraphrase it. */
+  readonly scope: string;
+};
 
-/** A bridge error body, or a sentence describing why the body was not one. */
-export function readError(value: unknown): string {
-  if (!isRecord(value) || typeof value.error !== "string" || value.error === "") {
-    return "The market service returned an unrecognised error.";
-  }
+/**
+ * The discovery payload: top pools or the megafilter.
+ *
+ * Same shape as a feed — records, a verdict, and the two facts that describe the
+ * list — because the product rule is identical: a ranking of a moment must not be
+ * rendered as a complete set, and a surface must not compose its own wording for
+ * what the list covers.
+ */
+export type DiscoveryPayload = SearchPayload & {
+  /** Which list this is. Carried so a surface cannot label one as the other. */
+  readonly kind: "top" | "megafilter";
+  /** What the list covers, stated by the bridge so a surface cannot paraphrase it. */
+  readonly scope: string;
+};
 
-  return value.error;
-}
-
-/** Verifies a detail payload. */
 export function verifyPoolPayload(value: unknown): Verified<MarketPoolRecord> {
   const envelope = readEnvelope(value);
   if (!envelope.ok) return envelope;
 
-  if (!isRecord(envelope.data)) {
-    return refuse("The pool payload is not a market record.");
+  if (!isPoolRecord(envelope.data)) {
+    return refuse("The pool payload is missing fields.");
   }
-  if (!isPoolRecord(envelope.data)) return refuse("The pool payload is missing fields.");
 
   return { ok: true, origin: envelope.origin, data: envelope.data };
 }
 
-/** Verifies a search payload. */
 export function verifySearchPayload(value: unknown): Verified<SearchPayload> {
   const envelope = readEnvelope(value);
   if (!envelope.ok) return envelope;
 
   const data = envelope.data;
-  if (!isRecord(data) || !Array.isArray(data.records)) {
-    return refuse("The search payload is not a result set.");
-  }
+  if (!isRecordWithRecords(data)) return refuse("The search payload is not a result set.");
   if (!isCompleteness(data.completeness)) {
     // A result set with no verdict would be rendered as exhaustive by any UI
     // that did not think about it, so the absence is fatal rather than defaulted.
     return refuse("The search payload carries no completeness verdict.");
   }
 
-  const records = data.records.filter(isPoolRecord);
-  return { ok: true, origin: envelope.origin, data: { records, completeness: data.completeness } };
+  return {
+    ok: true,
+    origin: envelope.origin,
+    data: { records: data.records.filter(isPoolRecord), completeness: data.completeness },
+  };
 }
 
-type Envelope = { readonly ok: true; readonly origin: "live" | "cached-live"; readonly data: unknown };
+/**
+ * The discovery-feed payload.
+ *
+ * Verified with the same rules as search — the records and the completeness
+ * verdict mean the same things — plus `kind` and `scope`, because those are what
+ * let a surface say *which* list it is showing and what that list covers. A feed
+ * payload with no `kind` could be rendered as the other feed; a payload with no
+ * `scope` would leave the surface to invent the 48-hour caveat, and the invented
+ * one would eventually be wrong.
+ */
+export function verifyFeedPayload(value: unknown): Verified<FeedPayload> {
+  const envelope = readEnvelope(value);
+  if (!envelope.ok) return envelope;
 
-/** The `{ ok, origin, data }` wrapper, verified before its contents. */
-function readEnvelope(value: unknown): Envelope | { readonly ok: false; readonly error: string } {
-  if (!isRecord(value)) return refuse("The market service returned something that is not an object.");
-  if (value.ok !== true) return refuse(readError(value));
-
-  if (value.origin !== "live" && value.origin !== "cached-live") {
-    return refuse("The market service returned a payload with an unrecognised origin.");
+  const data = envelope.data;
+  if (!isRecordWithRecords(data)) return refuse("The feed payload is not a result set.");
+  if (data.kind !== "new" && data.kind !== "trending") {
+    return refuse("The feed payload does not say which feed it is.");
+  }
+  if (typeof data.scope !== "string" || data.scope === "") {
+    return refuse("The feed payload does not say what the feed covers.");
+  }
+  if (!isCompleteness(data.completeness)) {
+    return refuse("The feed payload carries no completeness verdict.");
   }
 
-  return { ok: true, origin: value.origin, data: value.data };
+  return {
+    ok: true,
+    origin: envelope.origin,
+    data: {
+      records: data.records.filter(isPoolRecord),
+      completeness: data.completeness,
+      kind: data.kind,
+      scope: data.scope,
+    },
+  };
 }
 
-function refuse(error: string): { readonly ok: false; readonly error: string } {
-  return { ok: false, error };
+/**
+ * The discovery payload: top pools or filtered pools.
+ *
+ * Verified with the same rules as the feeds — records plus a completeness verdict,
+ * plus the `kind` and `scope` that let a surface say which list it is showing and
+ * what that list covers. `kind` is checked against the two the bridge serves, so a
+ * payload from an older deployment that sent something else is refused rather than
+ * rendered under a label nobody chose.
+ */
+export function verifyDiscoveryPayload(value: unknown): Verified<DiscoveryPayload> {
+  const envelope = readEnvelope(value);
+  if (!envelope.ok) return envelope;
+
+  const data = envelope.data;
+  if (!isRecordWithRecords(data)) return refuse("The discovery payload is not a result set.");
+  if (data.kind !== "top" && data.kind !== "megafilter") {
+    return refuse("The discovery payload does not say which list it is.");
+  }
+  if (typeof data.scope !== "string" || data.scope === "") {
+    return refuse("The discovery payload does not say what the list covers.");
+  }
+  if (!isCompleteness(data.completeness)) {
+    return refuse("The discovery payload carries no completeness verdict.");
+  }
+
+  return {
+    ok: true,
+    origin: envelope.origin,
+    data: {
+      records: data.records.filter(isPoolRecord),
+      completeness: data.completeness,
+      kind: data.kind,
+      scope: data.scope,
+    },
+  };
 }
 
-/** The fields a card dereferences. */
-function isPoolRecord(value: unknown): value is MarketPoolRecord {
-  if (!isRecord(value)) return false;
-
-  const checks: readonly Check[] = [
-    [typeof value.poolAddress === "string", "poolAddress"],
-    [value.network === "solana", "network"],
-    [ORIGINS.includes(value.origin as DataOrigin), "origin"],
-    [isFreshness(value.freshness), "freshness"],
-    [isCompleteness(value.completeness), "completeness"],
-    [Array.isArray(value.provenance), "provenance"],
-    [isObserved(value.name, isText), "name"],
-    [isObserved(value.dex, isText), "dex"],
-    [isObserved(value.priceUsd, isText), "priceUsd"],
-    [isObserved(value.liquidityUsd, isText), "liquidityUsd"],
-    [isObserved(value.volumeUsd24h, isText), "volumeUsd24h"],
-    [isObserved(value.poolFeePercentage, isText), "poolFeePercentage"],
-  ];
-
-  return checks.every(([holds]) => holds);
-}
-
-/** A decimal string, which is how every figure and price crosses the wire. */
-function isText(part: unknown): boolean {
-  return typeof part === "string";
-}
-
-function isFreshness(value: unknown): value is Freshness {
-  if (!isRecord(value)) return false;
-
+/** Whether a value is an object carrying a `records` array. */
+function isRecordWithRecords(
+  value: unknown,
+): value is Record<string, unknown> & { readonly records: readonly unknown[] } {
   return (
-    FRESHNESS.includes(String(value.status)) &&
-    (value.ageMs === null || typeof value.ageMs === "number") &&
-    (value.reason === null || typeof value.reason === "string")
+    typeof value === "object" && value !== null && "records" in value && Array.isArray(value.records)
   );
-}
-
-function isCompleteness(value: unknown): value is Completeness {
-  if (!isRecord(value)) return false;
-
-  return (
-    COMPLETENESS.includes(String(value.status)) &&
-    (value.reason === null || typeof value.reason === "string") &&
-    typeof value.pages === "number"
-  );
-}
-
-/** An `Observed<T>` whose present branch satisfies `holds`. */
-function isObserved(value: unknown, holds: (part: unknown) => boolean): value is Observed<unknown> {
-  if (!isRecord(value)) return false;
-  if (value.present === true) return holds(value.value);
-
-  return value.present === false && typeof value.reason === "string" && value.reason !== "";
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

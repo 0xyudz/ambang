@@ -205,6 +205,7 @@ function readToken(
     address: attributes.address,
     symbol: textOrNull(attributes.symbol),
     name: textOrNull(attributes.name),
+    imageUrl: textOrNull(attributes.image_url),
   });
 }
 
@@ -212,6 +213,7 @@ type RawTokenAttributes = {
   readonly address?: unknown;
   readonly symbol?: unknown;
   readonly name?: unknown;
+  readonly image_url?: unknown;
 };
 
 /** `null` rather than `""` for a token whose symbol was not included. */

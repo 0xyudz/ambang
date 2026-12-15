@@ -1,14 +1,24 @@
 /**
  * Trades, for the on-demand "did the range actually fill?" check.
  *
- * https://docs.coingecko.com/reference/pool-trades
+ * https://docs.coingecko.com/reference/pool-trades-contract-address-range
  *
  * Constraints from the reference page, all of which the caller must respect:
  * `from` and `to` are required ISO dates, the window is at most 30 days, neither
  * may be in the future, and `per_page` is 1..300.
  *
+ * The endpoint is **Analyst plan and above**. That is a plan constraint rather than a
+ * parameter one, so it cannot be enforced here — a Basic key receives an authorization
+ * failure from the transport, and `http-failure.ts` reports it as a failure rather than as
+ * an empty trade list. The distinction matters: "the plan does not include this" and "the
+ * pool did not trade" are different findings and only one of them is about the pool.
+ *
  * `cursor` is passed back **unchanged**. It is an opaque token; reconstructing it
  * from the last trade's id would work until it silently did not.
+ *
+ * The cited slug was `pool-trades` until Phase 10.9.8, which is a 404 — that page is the
+ * *relative-window* trades endpoint, not this one. The page cited now is the range endpoint
+ * this function actually calls.
  */
 import type { ApiClient, ApiResult } from "../client.js";
 

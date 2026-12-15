@@ -1,43 +1,83 @@
-/* Custom Combobox Styling */
+/*
+ * The pool combobox.
+ *
+ * ## Why this file was rewritten
+ *
+ * Every declaration here used to read `var(--color-something, #fallback)`, and not one
+ * of those `--color-*` tokens exists in `tokens.css`. The fallback was therefore always
+ * what rendered, which made this the only widget in the product painted from a generic
+ * light-theme palette: `#2a2a2a` panels, `#444` borders, `#999` labels and a `#4a9eff`
+ * blue accent, sitting inside a dark-green page. The label measured 3.06:1 against the
+ * `--canopy-mid` (`#335400`) panel it sat on, below the 4.5:1 body-text threshold (D-8).
+ *
+ * `.combobox-button:focus` also set `outline: none` and replaced it with a translucent
+ * blue shadow, which removes the one focus cue `tokens.css` guarantees (G-4).
+ *
+ * So the rules below use the real palette, and the focus rule is the forest ring every
+ * other control uses. Behaviour is untouched: the component's markup, its ARIA, and its
+ * keyboard handling are the same.
+ *
+ * ## Why the button borrows the input's shape
+ *
+ * A combobox *is* an input with a list attached, so it takes `--radius-input`, the
+ * `--border-strong` edge and the `--surface` fill that `.ui-input` uses. A reader who has
+ * filled in the Planner should recognise the control on the Research page without
+ * having to learn a second visual language.
+ */
 
 .combobox-wrapper {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
 }
 
+/*
+ * Muted, not faint: the label is the only word that says what the control chooses, so it
+ * has to clear 4.5:1. `--text-muted` on `--surface` is 9.37:1. `--text-faint` on the same
+ * surface is 5.30:1, which passes but with little margin for a size or weight change — and
+ * faint is the system's caption tone, not a control label.
+ */
 .combobox-label {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--color-text-secondary, #999);
   display: block;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
 }
 
 .combobox-button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.75rem 1rem;
-  background-color: var(--color-bg-secondary, #2a2a2a);
-  color: var(--color-text-primary, #fff);
-  border: 1px solid var(--color-border, #444);
-  border-radius: 0.375rem;
-  font-size: 1rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-input);
+  background: var(--surface);
+  color: var(--text);
   font-family: inherit;
+  font-size: var(--text-base);
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 120ms ease-out,
+    background-color 120ms ease-out;
 }
 
 .combobox-button:hover {
-  border-color: var(--color-border-active, #666);
-  background-color: var(--color-bg-hover, #333);
+  border-color: var(--primary);
 }
 
-.combobox-button:focus {
-  outline: none;
-  border-color: var(--color-primary, #4a9eff);
-  box-shadow: 0 0 0 3px rgba(74, 158, 255, 0.1);
+/*
+ * The forest ring, exactly as `tokens.css` draws it for every other focusable thing. The
+ * offset keeps it clear of the border so it reads as a ring and not as a second edge.
+ * This rule exists only to pair the ring with a matching border; it never removes it.
+ */
+.combobox-button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+  border-color: var(--primary);
 }
 
 .combobox-button:disabled {
@@ -51,58 +91,77 @@
 }
 
 .combobox-button__icon {
-  margin-left: 0.5rem;
-  font-size: 0.75rem;
-  color: var(--color-text-secondary, #999);
-  transition: transform 0.2s ease;
+  margin-left: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  transition: transform 120ms ease-out;
 }
 
 .combobox-button[aria-expanded="true"] .combobox-button__icon {
   transform: rotate(180deg);
 }
 
+/*
+ * The list floats over the page, so it is the one place a shadow is honest. It takes
+ * `--surface-raised` — the surface that means "this sits above the card" — and the
+ * strong border, because the list's edge is the boundary a reader aims at.
+ */
 .combobox-listbox {
   position: absolute;
   top: 100%;
   left: 0;
   right: 0;
-  margin-top: 0.25rem;
-  padding: 0.5rem 0;
-  background-color: var(--color-bg-secondary, #2a2a2a);
-  border: 1px solid var(--color-border, #444);
-  border-radius: 0.375rem;
-  list-style: none;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   z-index: 1000;
   max-height: 300px;
+  margin-top: var(--space-1);
+  padding: var(--space-1) 0;
   overflow-y: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-input);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow);
+  list-style: none;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
+/*
+ * Options are body text on `--surface-raised`, where `--text` is 16.98:1. The highlighted
+ * and selected states are distinguished by more than tone: highlighted adds a left
+ * accent edge, selected adds a check glyph (already in the stylesheet below) and keeps
+ * the full-strength text colour.
+ */
 .combobox-option {
-  padding: 0.75rem 1rem;
-  color: var(--color-text-primary, #fff);
+  padding: var(--space-2) var(--space-4);
+  border-left: 2px solid transparent;
+  color: var(--text);
   cursor: pointer;
-  transition: background-color 0.15s ease;
   user-select: none;
+  transition: background-color 120ms ease-out;
 }
 
 .combobox-option:hover,
 .combobox-option--highlighted {
-  background-color: var(--color-bg-hover, #333);
+  border-left-color: var(--primary);
+  background: var(--surface);
 }
 
+/*
+ * The selected option states itself with full-strength `--text` plus a forest edge and
+ * the check glyph — never with green type as the only cue. Selection is not an action,
+ * so it does not take the bright green fill either: the check and the edge carry it.
+ */
 .combobox-option--selected {
-  background-color: rgba(74, 158, 255, 0.2);
-  color: var(--color-primary, #4a9eff);
-  font-weight: 500;
+  border-left-color: var(--primary);
+  color: var(--text);
+  font-weight: 600;
 }
 
 .combobox-option--selected::before {
   content: "✓ ";
-  margin-right: 0.25rem;
+  margin-right: var(--space-1);
+  color: var(--accent-text);
 }
 
-/* Scrollbar styling */
 .combobox-listbox::-webkit-scrollbar {
   width: 8px;
 }
@@ -112,15 +171,10 @@
 }
 
 .combobox-listbox::-webkit-scrollbar-thumb {
-  background: var(--color-border, #444);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--border-strong);
 }
 
 .combobox-listbox::-webkit-scrollbar-thumb:hover {
-  background: var(--color-border-active, #666);
-}
-
-/* Firefox scrollbar */
-.combobox-listbox {
-  scrollbar-color: var(--color-border, #444) transparent;
+  background: var(--text-muted);
 }

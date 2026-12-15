@@ -67,6 +67,14 @@ export type TokenRef = {
   /** `null` when the token resource was not requested; never invented from the pair name. */
   readonly symbol: string | null;
   readonly name: string | null;
+  /**
+   * The provider's artwork URL, or `null` when it published none.
+   *
+   * Only `included` carries this, so it is `null` on any response that did not ask for
+   * the token resources. It is never derived from the symbol or the address: a guessed
+   * logo URL is a request to a host we did not choose, for an image we cannot check.
+   */
+  readonly imageUrl: string | null;
 };
 
 /**
@@ -135,6 +143,83 @@ export type MarketTrade = {
   readonly priceFromUsd: Observed<string>;
   /** The API's own flag. Passed through, never recomputed. */
   readonly isAnomalous: boolean;
+};
+
+/**
+ * Which way a trade went **relative to one token**, and what that token did.
+ *
+ * ## Why this is not `MarketTrade.kind`
+ *
+ * Measured live (2026-12-12): the token trade tape's `kind` field is relative to the *pool's*
+ * base token, not to the token that was queried. Over the USDC tape, four of eight rows had
+ * USDC as `from_token_address` and were labelled `buy`. Reading that `kind` as USDC's direction
+ * would report a wallet selling USDC as a purchase of USDC — roughly half the rows, in the
+ * wrong direction, in a series whose whole purpose is to say what happened to one token.
+ *
+ * So direction here is *derived* from `from_token_address`/`to_token_address` against the
+ * queried token, and the provider's `kind` is not read at all. `"unknown"` exists because the
+ * two addresses may be absent or may name neither side — and a direction that cannot be
+ * established must be reportable, not guessed.
+ *
+ * ## Why the counterparty is carried rather than dropped
+ *
+ * A token's trades span every venue and every counterparty. "USDC moved" is only meaningful
+ * with "against what", so the other token's address and the venue are on the row. Both are
+ * `Observed` because the provider omitted neither in any measured row but is not documented
+ * to guarantee them.
+ */
+export type TokenTrade = {
+  /** The provider's `block_timestamp`, ISO8601 UTC. */
+  readonly blockTimestamp: string;
+  /** Whether the queried token was bought, sold, or neither side of this row. */
+  readonly direction: "buy" | "sell" | "unknown";
+  /** The token on the other side of the trade. */
+  readonly counterTokenAddress: Observed<string>;
+  /** The pool this trade happened in. Present on every measured row. */
+  readonly poolAddress: Observed<string>;
+  /** The venue that pool belongs to. */
+  readonly poolDex: Observed<string>;
+  /** Decimal string, kept as a string for the same reason as `liquidityUsd`. */
+  readonly volumeUsd: Observed<string>;
+  /** The provider's own flag. Passed through, never recomputed. */
+  readonly isAnomalous: boolean;
+};
+
+/**
+ * One liquidity add or remove event on a pool.
+ *
+ * ## Why this is not a `MarketTrade`
+ *
+ * They look similar — both have a timestamp, a transaction hash and a USD figure — and
+ * they answer opposite questions. A trade is someone exchanging one token for another and
+ * leaves the pool's reserve roughly where it was; a liquidity event is someone depositing
+ * into or withdrawing from the pool and *changes* the reserve. A depth reading that treated
+ * a withdrawal as a trade would explain a liquidity collapse as trading volume.
+ *
+ * ## Why the amounts are decimal strings
+ *
+ * Measured live: one `volume_in_usd` carried 88 decimal places. Parsing to a double would
+ * round it, and every consumer would inherit this file's rounding. Kept as sent.
+ *
+ * ## Why `kind` is a union and not a string
+ *
+ * The provider documents exactly two directions, and the whole reason to read this series
+ * is to tell them apart. A free string would let an unrecognised kind render as neither,
+ * which is the state a reader most needs to be warned about — so the mapper refuses a row
+ * whose kind is neither, and counts it as dropped rather than guessing.
+ */
+export type LiquidityEvent = {
+  readonly kind: "add" | "remove";
+  /** The provider's `block_timestamp`, ISO8601 UTC. */
+  readonly blockTimestamp: string;
+  readonly txHash: Observed<string>;
+  readonly blockNumber: Observed<number>;
+  readonly txFromAddress: Observed<string>;
+  readonly baseTokenAddress: Observed<string>;
+  readonly baseTokenAmount: Observed<string>;
+  readonly quoteTokenAddress: Observed<string>;
+  readonly quoteTokenAmount: Observed<string>;
+  readonly volumeInUsd: Observed<string>;
 };
 
 /**

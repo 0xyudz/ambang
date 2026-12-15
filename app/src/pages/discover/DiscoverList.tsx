@@ -4,6 +4,23 @@
  * Split from the page because the list has one job — order and key the rows — and the
  * page has another — own the query. A component that did both would need a test that
  * stubs the query state to say anything about the order.
+ *
+ * ## Why this module is still here although Discover no longer renders it
+ *
+ * Discover used to open on a browsable list of the pools with a committed snapshot, and
+ * that list was this component. Discover now leads with live CoinGecko data, so the
+ * browse surface is gone and `DiscoverList` has no production caller at the moment.
+ *
+ * It is kept deliberately rather than deleted, for two reasons. `sortRows` and `tvlOf`
+ * below are the ordering rules — "largest TVL first, a pool with no snapshot last, ties
+ * broken by address so the order is total" — and they are covered by six tests that
+ * would go with the file. And the browse surface is a presentation decision that has now
+ * changed once; the rules it depends on are not what was wrong with it. Deleting a
+ * tested rule because the screen that called it is temporarily gone is how a product
+ * loses the knowledge of why the rule existed.
+ *
+ * The honest statement of the current state: unreferenced from `app/`, still typechecked,
+ * still tested.
  */
 import { PoolCard } from "./PoolCard.js";
 import type { DiscoverRow } from "./discover-rows.js";

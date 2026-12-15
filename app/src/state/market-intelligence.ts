@@ -12,7 +12,9 @@
  *
  * The full `MarketPoolRecord` (which includes `ohlcv`, `tradeActivity`, etc.),
  * but we only use it to build the two panels that work with live data.
- * Capability stays `data-unavailable` via the same logic as `LivePoolDetail`.
+ * Capability is `research-only` via `liveCapability`, the same constructor the live card
+ * uses: this hook exists precisely because there *is* data to read, so the state must not
+ * say otherwise.
  */
 import { useEffect, useState } from "react";
 

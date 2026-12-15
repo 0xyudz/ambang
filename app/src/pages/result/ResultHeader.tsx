@@ -22,9 +22,38 @@
  * The receipt, the snapshot file and the registry all name the venue `raydium-clmm`. A
  * reader comparing this screen against a committed file needs the string they will find
  * there. The mechanism *is* worded, because `clmm` is not the phrase a reader uses for it.
+ *
+ * ## Why the address is printed under the identity row
+ *
+ * The pair name is not an identifier: three of this repository's six pools quote SOL/USDC.
+ * A receipt is issued against a pool *address*, so the screen that shows one has to name
+ * the address it was issued against — truncated for reading, copyable in full, and the
+ * same value the snapshot and the registry use.
  */
+import { CopyableAddress } from "../discover/CopyableAddress.js";
+import { ScreenHead } from "../../components/ScreenHead.js";
 import { mechanismWord, plannerHref, poolHref } from "../discover/card-links.js";
 import type { Snapshot } from "../../../../core/types/snapshot.js";
+import type { Crumb } from "../../components/ScreenHead.js";
+
+/**
+ * The trail, which cannot include the pool until a snapshot has been resolved.
+ *
+ * The pool crumb is a link to the pool's own page, and before the loader answers there is no
+ * address to link to. A crumb pointing at `#/pool/null` would be a link to a page that does
+ * not exist, so the trail is built from what is known and the pool segment appears when it is.
+ *
+ * The label is the pool's own name, not the word "Pool". Every other crumb in the product
+ * names the thing it points at — `Discover`, `Intelligence`, `USDT / USDC` — and a generic
+ * "Pool" between two named segments read as a section heading rather than as a link to one
+ * specific pool. The pair name is what the pool's own page titles itself with.
+ */
+function trailOf(snapshot: Snapshot | null): readonly Crumb[] {
+  const planner: Crumb = { label: "Planner", href: "#/planner" };
+  if (snapshot === null) return [planner];
+
+  return [planner, { label: snapshot.pool.name, href: poolHref(snapshot.pool.address) }];
+}
 
 export function ResultHeader({
   snapshot,
@@ -36,22 +65,16 @@ export function ResultHeader({
   readonly date: string | null;
 }) {
   return (
-    <header className="ui-page-head result__head">
-      <p className="result__crumb">
-        <a href="#/planner">Planner</a>
-        {snapshot === null ? null : (
-          <>
-            {" / "}
-            <a href={poolHref(snapshot.pool.address)}>pool</a>
-          </>
-        )}
-        {" / result"}
-      </p>
-      <h1 className="ui-page-head__title">Simulation result</h1>
+    <div className="result__head">
+      <ScreenHead
+        trail={trailOf(snapshot)}
+        title="Simulation result"
+        lede="One path through this pool's recorded history, at the range and window you configured. The receipt names every input, so the arithmetic can be checked against the file it came from."
+      />
       {snapshot === null || date === null ? null : (
         <Identity snapshot={snapshot} date={date} />
       )}
-    </header>
+    </div>
   );
 }
 
@@ -65,6 +88,7 @@ function Identity({ snapshot, date }: { readonly snapshot: Snapshot; readonly da
         <span>{mechanismWord(snapshot.pool.type)}</span>
         <span className="num">snapshot {date}</span>
       </p>
+      <CopyableAddress value={snapshot.pool.address} what="pool address" />
       <p className="result__actions">
         <a className="ui-button ui-button--secondary" href={plannerHref(snapshot.pool.address)}>
           Adjust the position

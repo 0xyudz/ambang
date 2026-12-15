@@ -27,7 +27,22 @@
  * same builder the configurator uses — so the door opens on the position the product would have
  * offered anyway. The screen's own header prints the width it is measuring, so the reader is never
  * guessing which one they are looking at.
+ *
+ * ## Why the stability card no longer states a finding
+ *
+ * Its detail line used to end *"On the committed data two of six pools have no width that holds
+ * across every period — which is the finding, not a failure to find one."* That is a hardcoded
+ * result of a measurement this screen has not run, printed on a card whose whole purpose is to
+ * offer the run. It is exactly the fabricated-data rule: a number about the committed snapshots
+ * that no code computed, that would go stale the moment a snapshot was added, and that a reader
+ * has no way to check from the page.
+ *
+ * What the card can honestly say is what the screen *does* — how many period lengths it re-runs,
+ * which is `config.json`'s own `stability.windowDays` and is printed by the destination screen
+ * too. Whether any width survives is what the reader clicks to find out, and the finding belongs
+ * on the screen that measured it, where the sample size and the failures are beside it.
  */
+import { APP_CONFIG } from "../../state/app-config.js";
 import { positionHref } from "../position/position-link.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
 
@@ -55,9 +70,10 @@ export function intelligenceSteps(
       href: hrefFor("stability", position),
       label: "Window stability",
       detail:
-        "The same range re-run from every starting point the snapshot holds, at five period " +
-        "lengths. On the committed data two of six pools have no width that holds across " +
-        "every period — which is the finding, not a failure to find one.",
+        `The same range re-run from every starting point the snapshot holds, at ` +
+        `${String(APP_CONFIG.stability.windowDays.length)} period lengths. Whether any width ` +
+        "survives all of them is the question the screen answers — with the sample size and the " +
+        "failures beside it, rather than as a claim here.",
       runsEngine: true,
     },
     {

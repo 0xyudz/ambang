@@ -25,31 +25,55 @@
  * when a classification actually granted a run.
  */
 
+/* ---------- the page itself ---------- */
+
+/*
+ * The page wrapper.
+ *
+ * `.section-page` already sets the column and the gap; this exists so the Intelligence page has
+ * a hook of its own and so a later rule can widen it without touching every other section page.
+ * Without it the class was applied and defined nowhere, which the class audit reports as a
+ * missing rule — the same defect class as a typo, and indistinguishable from one at runtime.
+ */
+.intelligence-page {
+  min-width: 0;
+}
+
+/*
+ * The panels, stacked.
+ *
+ * A column with the group gap, so the two live panels and the eight committed ones are spaced by
+ * the same rhythm. `min-width: 0` is what lets a wide coverage table scroll inside the column
+ * instead of pushing the document sideways at 360px.
+ */
+.intelligence-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+/*
+ * A sentence that qualifies a panel from outside it.
+ *
+ * It sits below the panel rather than inside it because it is about what the panel could *not*
+ * be built from — a live window, a missing snapshot — which is a fact about the page's inputs
+ * rather than a part of the panel's own five explanations.
+ */
+.intelligence-panel-note {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
 /* ---------- the head ---------- */
 
 .intelligence-head {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-}
-
-.intelligence-head__crumb {
-  margin: 0;
-  color: var(--text-faint);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.intelligence-head__crumb a {
-  color: var(--text-muted);
-  text-decoration: none;
-}
-
-.intelligence-head__crumb a:hover,
-.intelligence-head__crumb a:focus-visible {
-  color: var(--accent);
 }
 
 .intelligence-head__status {
@@ -95,7 +119,7 @@
   padding: var(--space-2) var(--space-5);
   border: 1px solid var(--border);
   border-radius: var(--radius-button);
-  background: var(--bg);
+  background: var(--surface-raised);
 }
 
 .subject-strip__row {
@@ -114,8 +138,7 @@
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
 }
 
 .subject-strip__body {
@@ -224,7 +247,7 @@
   border: 1px solid var(--border);
   border-left: 3px solid var(--border-strong);
   border-radius: var(--radius-button);
-  background: var(--bg);
+  background: var(--surface-raised);
 }
 
 /*
@@ -288,8 +311,7 @@
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
 }
 
 .panel-guide__text {
@@ -342,7 +364,8 @@
 }
 
 .coverage__caption {
-  padding-bottom: var(--space-2);
+  margin: 0;
+  padding: 0 var(--space-3) var(--space-2);
   color: var(--text-muted);
   font-size: var(--text-sm);
   text-align: left;
@@ -379,6 +402,18 @@
 }
 
 /*
+ * A row of the inventory.
+ *
+ * The class carries no decoration of its own — the cells' `border-bottom` draws the table — but
+ * it is defined so the audit can tell a deliberate row hook from a typo, and so the absent
+ * modifier below has a base to modify. A row that exists and a row that does not are one table
+ * with two states, not two tables.
+ */
+.coverage__row {
+  background: transparent;
+}
+
+/*
  * An absent recording is dimmed rather than hidden: the row has to stay in the table, because a
  * list with the hole removed looks complete. The note still names the command that would create
  * the file, so the dimming marks the state and never softens the instruction.
@@ -396,36 +431,14 @@
   line-height: 1.6;
 }
 
-/* ---------- the reason the run group has no figures ---------- */
-
-.run-notice {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--border-strong);
-  border-radius: var(--radius-button);
-  background: var(--surface-raised);
-}
-
-.run-notice__reason,
-.run-notice__missing {
-  margin: 0;
-  max-width: var(--measure);
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  line-height: 1.6;
-}
-
 /*
- * The missing evidence is the actionable half of a refusal, so it is brighter than the reason
- * above it. It is still not lime: a refusal grants no action, and colouring it with the
- * product's action colour would contradict the sentence.
+ * `.run-notice` moved to `system.css`.
+ *
+ * It was written here for the four Intelligence run panels, but `RunRefusal` — the shared
+ * component the stability and rolling screens render — uses the same class, and a page that
+ * imports no Intelligence code must not depend on this stylesheet to style its own refusal. The
+ * class is a component's now, so it lives with the other shared primitives.
  */
-.run-notice__missing {
-  color: var(--text);
-}
 
 /* ---------- the two analysis doors ---------- */
 
@@ -451,6 +464,363 @@
   line-height: 1.6;
 }
 
+/*
+ * The list of things a live reading cannot show.
+ *
+ * Set as a plain list rather than a warning box: these are limits of the source, not defects,
+ * and a red or lime frame would say the live read failed. Each item names its reason, so the
+ * list is readable without the paragraph above it.
+ */
+.intelligence-footnote {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-5);
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.intelligence-footnote strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ---------- the Basic view: a visual dashboard ---------- */
+
+/*
+ * The dashboard's six sections.
+ *
+ * ## Why the dashboard is a column of sections and not one card grid
+ *
+ * The brief forbids a grid of unrelated metrics. Six named sections, each stating what its cards
+ * have in common, is the structure that keeps a reader able to skip a section they are not asking
+ * about. So the section is the layout unit and the cards live inside it, rather than one flat grid
+ * of twelve tiles where nothing says which tile belongs with which.
+ */
+.dash {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+/* ---------- the section index ---------- */
+
+/*
+ * Six sections is a long scroll on a phone, so the index is the shortest path to one of them. It
+ * is a bordered block rather than a floating sidebar for the same reason the methodology
+ * contents is: the page is one reading column at every width, and a sticky rail would compete
+ * with the sections it exists to navigate.
+ */
+.dash-index {
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.dash-index__title {
+  margin: 0 0 var(--space-3);
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.dash-index__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dash-index__item {
+  margin: 0;
+}
+
+.dash-index__link {
+  display: inline-block;
+  /* A pill hit area, using the same negative-margin trick as the methodology contents. */
+  padding: var(--space-2) var(--space-3);
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3));
+  border-radius: var(--radius-pill);
+  color: var(--accent-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.dash-index__link:hover,
+.dash-index__link:focus-visible {
+  background: var(--surface-tint);
+}
+
+/* ---------- one section ---------- */
+
+.dash-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.dash-section__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.dash-section__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  /* The index scrolls to this heading, so it needs a gap above it. */
+  scroll-margin-top: var(--space-6);
+}
+
+.dash-section__title:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: var(--space-2);
+}
+
+.dash-section__lede {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+/*
+ * The cards.
+ *
+ * `auto-fit` with a 260px floor rather than a fixed column count: two cards sit side by side at
+ * 1440px and one above the other at 360px without a media query per section, and a section with
+ * three cards does not leave a hole where a fourth would be.
+ */
+.dash-section__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* ---------- one card ---------- */
+
+/*
+ * A flat surface, like every other card in this system: one border, the card radius, no shadow.
+ * The shadow is reserved for `.ui-card--elevated`, which is the one surface that overlaps another.
+ */
+.dash-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+/*
+ * A card with no figure.
+ *
+ * It keeps its surface and its border. Dimming the whole card would say the panel failed, and the
+ * reason printed inside it says it did not: it says a measurement was never taken, which is a
+ * different statement. Only the figure and the track step back.
+ */
+.dash-card--unavailable .dash-card__figure,
+.dash-card--unavailable .dash-bars {
+  color: var(--text-faint);
+}
+
+.dash-card__title {
+  margin: 0;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+/*
+ * The figure.
+ *
+ * Set large, because it is the thing the card exists to show, and in tabular figures so two cards
+ * side by side line up on the decimal. `--text-xl` is the display step and is already a clamp, so
+ * the figure scales with the viewport without a second breakpoint.
+ */
+.dash-card__value {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: baseline;
+  margin: 0;
+}
+
+.dash-card__figure {
+  color: var(--text);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * A value that is a state word or a phrase rather than a measurement.
+ *
+ * ## Why a status is set one step below the figure
+ *
+ * `--text-xl` is the display step, and it is what makes a figure findable without reading the card.
+ * A word at that size is a word shouting: measured at 1440px, `163 days of daily candles` wrapped
+ * to three 40px lines in a 279px card, and three `Recorded` cards beside it each took a full 44px
+ * line to say one word. A status takes the step below the figure — `--text-lg` where the figure is
+ * `--text-xl`, `--text-base` where the narrow-screen rule brings the figure down to `--text-lg` —
+ * so a card whose answer is a word is still a value, just never the size of a measurement it is not
+ * comparable to.
+ *
+ * ## Why the weight and the tracking stay
+ *
+ * The figure's `600` and `-0.02em` are what make a value read as a value rather than as body text.
+ * Dropping them for statuses would make the two kinds differ in three ways at once and read as two
+ * different components; keeping them means the only difference is size, which is the one thing the
+ * value's kind actually decides.
+ */
+.dash-card__figure--status {
+  font-size: var(--text-lg);
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.dash-card__unit {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.dash-card__reading {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+/*
+ * The availability line.
+ *
+ * Always rendered and never collapsed: a caveat behind a control is a caveat the reader will not
+ * meet. It is separated by a hairline because it qualifies the figure above rather than continuing
+ * the sentence about it, and it is set in the muted colour because it is the qualifier, not the
+ * claim.
+ */
+.dash-card__availability {
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.55;
+}
+
+.dash-card__actions {
+  margin: 0;
+  margin-top: auto;
+}
+
+/*
+ * The evidence door.
+ *
+ * A quiet button rather than a link: it does not navigate, it switches this page's own view, and a
+ * link that changed nothing about the URL would be a promise the control cannot keep.
+ */
+.dash-card__open {
+  font-size: var(--text-xs);
+}
+
+/* ---------- the distribution bars ---------- */
+
+.dash-bars {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dash-bars__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.5rem auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/*
+ * The reader's own pool or wrapper.
+ *
+ * Marked rather than moved to the top: the rows are ranked, and reordering to put the reader's row
+ * first would destroy the ranking that makes the list readable. Weight is the mark, because the
+ * bars are already carrying a length and a colour here would read as a second measurement.
+ */
+.dash-bars__row--this .dash-bars__label {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.dash-bars__label {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash-bars__track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+}
+
+/*
+ * The fill is the chart series colour, not the action colour: a bar is a measurement and must never
+ * be mistakable for a control. `--accent-text` is the same step `charts.css` uses for the series.
+ */
+.dash-bars__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--chart-bar);
+}
+
+.dash-bars__value {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- narrow screens ---------- */
+
+@media (max-width: 640px) {
+  .dash-index,
+  .dash-card {
+    padding: var(--space-4);
+  }
+
+  /* The figure is the card's reason to exist, so it keeps its size when the card narrows. */
+  .dash-card__figure {
+    font-size: var(--text-lg);
+  }
+}
+
 /* ---------- narrow screens ---------- */
 
 @media (max-width: 640px) {
@@ -462,4 +832,1426 @@
   .subject-strip {
     padding: var(--space-2) var(--space-4);
   }
+}
+
+/* ============================================================ the volume-by-price chart */
+
+/*
+ * The shaded position band behind the histogram bars.
+ *
+ * The fill is a wash of the series colour rather than the lime: the band is the *question* being
+ * asked of the recording, not an action and not a state. It sits behind the bars so it can never
+ * hide the volume it is meant to be compared against.
+ */
+.chart__band {
+  fill: var(--chart-bar);
+  fill-opacity: 0.1;
+}
+
+/* ============================================================ the dashboard's bands */
+
+/*
+ * The design's five bands, at the design's proportions.
+ *
+ * ## Why the page is bands and not a column of sections
+ *
+ * Measured on the design sheet at 1536 wide: a four-up figure row, a 2:1 chart-beside-list band,
+ * a three-up panel row, and a 2:1 table-beside-record band, all inside a 1116-unit content
+ * column. The previous page was six stacked sections of equal-weight cards, which is the
+ * "dashboard of unrelated metrics" the brief forbids and which also buried the two charts the
+ * page can draw. The bands are the layout; the sections are inside the disclosure at the foot.
+ *
+ * ## Why `.ui-split--aside` and not a new ratio
+ *
+ * The chart band is the same 7:5 the results screen uses for "chart beside its breakdown", and
+ * the table band is the same pair. One ratio for every wide-beside-narrow row in the product
+ * means a reader moving between screens sees the same proportions, and there is one place to
+ * change it.
+ */
+.dash {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+/*
+ * A card in a band.
+ *
+ * `.ui-card` is a column with a gap, which is what every band card wants; the only thing added
+ * here is `min-width: 0` so a wide table inside one can scroll instead of stretching the grid
+ * track it sits in.
+ */
+.intel-card {
+  min-width: 0;
+}
+
+/* ---------- the concentration ring and its facts ---------- */
+
+/*
+ * The index figures, under the ring.
+ *
+ * The design prints its three shares as a legend beside the ring. The legend is the ring's own
+ * key and carries the shares; these rows carry the *properties* of the distribution — the index,
+ * the effective venue count and the route count — which are sentences rather than slices and
+ * would be unreadable inside the ring's hole.
+ */
+.intel-facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.intel-facts__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.intel-facts__label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.intel-facts__value {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- the key insights ---------- */
+
+.intel-insights__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * One insight: the icon disc, the finding's name, and the panel's own sentence.
+ *
+ * A `<button>` because it switches this page's view rather than navigating. The whole row is the
+ * hit area — the affordance is exactly as large as the thing it does, and a text selection inside
+ * it is still a selection because the button is not a link.
+ */
+.intel-insight {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  width: 100%;
+  padding: var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.intel-insight:hover {
+  background: var(--surface-raised);
+}
+
+.intel-insight:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/*
+ * A finding that was never measured.
+ *
+ * The disc steps back to the neutral surface and the text keeps its size: the row is still a
+ * member of the list, and dimming the whole row would read as a disabled control rather than as
+ * an absence of evidence.
+ */
+.intel-insight--absent .intel-insight__icon {
+  background: var(--surface-raised);
+  color: var(--text-muted);
+}
+
+.intel-insight__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-wash);
+  color: var(--primary);
+}
+
+.intel-insight__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.intel-insight__title {
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.intel-insight__text {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+/* ---------- the pool activity grid ---------- */
+
+.intel-activity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/*
+ * 24 cells in one row.
+ *
+ * `repeat(24, 1fr)` rather than a wrapping grid: the row *is* the day, and a grid that wrapped at
+ * 18 cells would put 18:00 on a second line and destroy the shape the design's heatmap carries.
+ * The cells are square because an hour is one unit of the same size whatever the card's width.
+ */
+.intel-activity__grid {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.intel-activity__cell {
+  aspect-ratio: 1;
+  min-height: 14px;
+  border-radius: 3px;
+  background: var(--accent-wash);
+}
+
+/* Four steps of the same green family, so the ramp reads in greyscale too. */
+.intel-activity__cell--1 {
+  background: var(--accent-wash);
+}
+
+.intel-activity__cell--2 {
+  background: var(--accent-wash-strong);
+}
+
+.intel-activity__cell--3 {
+  background: var(--chart-series-1);
+  opacity: 0.55;
+}
+
+.intel-activity__cell--4 {
+  background: var(--chart-series-1);
+}
+
+/*
+ * An hour with no candle.
+ *
+ * Outlined, not filled: a pale fill would say "traded a little", and no observation at all is a
+ * different fact from a small measurement.
+ */
+.intel-activity__cell--none {
+  border: 1px dashed var(--border-strong);
+  background: transparent;
+}
+
+.intel-activity__axis {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.intel-activity__peak {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.intel-activity__finding {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+/* ---------- the routes table ---------- */
+
+/*
+ * The caption is a sibling of the scroll region rather than a `<caption>` inside the table: a
+ * caption is laid out at the table's width, which at 390px is wider than the region it scrolls
+ * in, so the one sentence saying what the rows are would be clipped mid-word.
+ */
+.intel-routes__caption {
+  margin: 0 0 var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  text-align: left;
+}
+
+.intel-routes__row--this .intel-routes__venue {
+  font-weight: var(--weight-semibold);
+}
+
+.intel-routes__rank {
+  width: 2ch;
+  color: var(--text-muted);
+}
+
+.intel-routes__venue {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: baseline;
+  font-weight: var(--weight-medium);
+  text-align: left;
+}
+
+.intel-routes__dex {
+  color: var(--text);
+}
+
+.intel-routes__address {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.intel-routes__pair {
+  color: var(--text-muted);
+}
+
+.intel-routes__reserve,
+.intel-routes__share {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- what the record covers ---------- */
+
+.intel-record__finding {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.intel-record__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.intel-record__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.intel-record__row:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.intel-record__label {
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+
+.intel-record__value {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* A row whose file does not exist: the value word is what carries the state, not a colour. */
+.intel-record__row--absent .intel-record__value {
+  color: var(--text-muted);
+}
+
+.intel-record__note {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+/*
+ * A card's door into the sub-screen that continues it.
+ *
+ * `margin-top: auto` in a flex-column card pushes the door to the card's bottom edge, so the
+ * three cards of the panel band and the two of the table band end on one baseline. One rule,
+ * because all four doors are now rendered by one component (`CardDoor`) and a second class
+ * would be a second place for the door's position to be decided.
+ */
+.intel-door {
+  margin: 0;
+  margin-top: auto;
+}
+
+/* ---------- the disclosure holding the six sections ---------- */
+
+/*
+ * The design has no such block, and the six sections are not decoration: they are twelve cards,
+ * each with its figure, its reading and its caveat. They sit in a disclosure so the design's
+ * composition is what a reader meets, and the full argument is one click away rather than deleted.
+ */
+.intel-more {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.intel-more__summary {
+  padding: var(--space-4) var(--space-5);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.intel-more__summary:hover {
+  color: var(--primary);
+}
+
+.intel-more[open] > .intel-more__summary {
+  border-bottom: 1px solid var(--border);
+}
+
+.dash-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-5);
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .intel-more__summary,
+  .dash-sections {
+    padding: var(--space-4);
+  }
+}
+
+/* ---------- the three subject facts, at the design's density ---------- */
+
+/*
+ * Three columns, not three stacked rows.
+ *
+ * Measured on the pool above: the stacked strip was 393px tall, so the first figure a reader
+ * reached sat 898px down the page — the design's whole first screen is 1,000px. The rows are
+ * three *parallel* facts (what data exists, what research can run, what a run is authorized to
+ * do), not a sequence, so side by side is also the truer shape: the reader compares them.
+ *
+ * Each column keeps all three of its parts — the label, the state word and the sentence — so
+ * nothing is hidden to save the space. The sentence gets the column's full measure, which is
+ * about 330px at the content width.
+ *
+ * Below 1080px they go back to the stacked rows with a rule between them, because three 220px
+ * columns would wrap every sentence to eight lines.
+ */
+@media (min-width: 1080px) {
+  .subject-strip {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-5);
+    align-items: start;
+  }
+
+  .subject-strip__row {
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: 0;
+  }
+
+  .subject-strip__row + .subject-strip__row {
+    padding-left: var(--space-5);
+    border-top: 0;
+    border-left: 1px solid var(--border);
+  }
+
+  .subject-strip__label {
+    flex: 0 0 auto;
+  }
+}
+
+/* ---------- the panel band: three cards at the design's weights ---------- */
+
+/*
+ * The design gives the third card of this row half again the width of the other two, because its
+ * content is a grid of 24 cells rather than a ring or a paragraph. `auto-fit` at a 240px floor
+ * gave three equal thirds, which left the activity grid's 24 cells about 11px wide and wrapped
+ * the fee panel's reason into a column of short lines.
+ */
+.dash__panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (max-width: 1080px) {
+  .dash__panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- the concentration ring's own key ---------- */
+
+/*
+ * The ring's arcs as rows, under the ring rather than beside it.
+ *
+ * `Donut`'s legend is a four-column line beside the ring, which is right where a label is a word
+ * ("Top 1", "Others"). A route's label is `meteora · 13MEx6…`, so in a 356px card the legend's
+ * label column measured 134px and every row was 399px tall — the address wrapped one character
+ * per line. This key takes the card's full width and keeps all three of the slice's facts: the
+ * route, its reserve and its share.
+ *
+ * The swatch is the ring's own class, so an arc and its row cannot drift to different colours.
+ */
+.intel-ring-key {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.intel-ring-key__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.intel-ring-key__row:last-child {
+  border-bottom: 0;
+}
+
+.intel-ring-key__label {
+  color: var(--text);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+
+.intel-ring-key__value {
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.intel-ring-key__share {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/*
+ * The activity cells, taller than they are wide.
+ *
+ * The design's heatmap is a five-row grid of square cells, so a single row of squares in this
+ * card was 13px tall and read as a dotted rule rather than as a band of the day. The row is still
+ * the day — 24 cells, left to right, one per UTC hour — but each cell now fills the height its
+ * card gives it, so the intensity ramp is legible at a glance.
+ */
+.intel-activity__cell {
+  aspect-ratio: auto;
+  min-height: 0;
+  height: 30px;
+}
+
+/* ---------- the prelude: control strip and facts, at the design's density ---------- */
+
+/*
+ * The view control as one strip rather than a column.
+ *
+ * It was a stack: a 32px segmented control above a two-line hint, 97px tall in total. The design's
+ * head has one control row and no explanatory paragraph, and every 50px spent here is 50px the
+ * first figure sits below the fold. So the toggle and its sentence share a row, and the sentence
+ * takes the leftover width at the small size — it is still visible, which it has to be, because it
+ * is the only thing that says what the switch changes.
+ */
+.intelligence-page__view {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.intelligence-page__view .ui-hint {
+  flex: 1 1 18rem;
+  margin: 0;
+  font-size: var(--text-xs);
+}
+
+/*
+ * The three facts, tightened.
+ *
+ * The column layout is set above; this is the type scale inside it. A subject sentence at
+ * `--text-sm` with a 1.55 line height ran to five lines per column; at `--text-xs` with 1.45 it is
+ * three, and the whole strip loses about 60px without a word being removed.
+ */
+.subject-strip {
+  padding: var(--space-3) var(--space-5);
+}
+
+.subject-strip__state {
+  font-size: var(--text-sm);
+}
+
+.subject-strip__detail {
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+/* ---------- equal card heights across a band ---------- */
+
+/*
+ * The design's cards in a row are the same height: three panels at one top edge and one bottom
+ * edge. Left at `align-items: start` this row measured 563 / 402 / 332, which reads as three
+ * panels of three different weights rather than as one band.
+ *
+ * The cards are still their own content — nothing is padded to fill — so the shorter ones simply
+ * end at the row's bottom edge with their caveat pushed down to it. That is where a card's closing
+ * sentence belongs anyway: under the thing it qualifies, not floating mid-card.
+ */
+.dash__panels {
+  align-items: stretch;
+}
+
+.dash__panels > .intel-card {
+  height: 100%;
+}
+
+.dash__panels .intel-card > .ui-hint:last-child {
+  margin-top: auto;
+}
+
+/*
+ * The activity cells, taller than the design's squares.
+ *
+ * The design's heatmap is five rows of 24 squares, so a cell is about 20x20. This card holds one
+ * row — the pool's own day — and at 380px of card width each cell is 13px, so a square would be a
+ * 13px dot and the ramp unreadable. The cell keeps the row's full height instead, which is what
+ * makes the intensity legible; the width is the day's 24 units and cannot be wider without
+ * dropping hours.
+ */
+.intel-activity__cell {
+  height: 44px;
+}
+
+/* ---------- the activity matrix: a label column and the day ---------- */
+
+/*
+ * The design's heatmap is a labelled matrix: five pool names down the left, 24 hour cells across,
+ * and one time axis under both. This card has one row rather than five, but it keeps the matrix
+ * shape — a label column, the cells, and the axis under the cells only — because the label is what
+ * tells a reader whose day they are looking at, and the axis has to start where the cells start.
+ *
+ * The axis spans the second column only: an axis under the label column would put `00:00` under
+ * the pool's name.
+ */
+.intel-activity__matrix {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+}
+
+.intel-activity__row-label {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.intel-activity__matrix .intel-activity__axis {
+  grid-column: 2;
+}
+
+
+/*
+ * The activity grid fills the card's height.
+ *
+ * The design's heatmap is five rows deep, so its card is full. This card has one row — the pool's
+ * own day — and at a fixed 44px the panel band's equal-height row left about 250px of blank space
+ * under it, which reads as a panel that failed to draw rather than as a panel with one row.
+ *
+ * So the matrix takes the space the card has: the cells keep the 24 units of the day across and
+ * grow to the height available, and the axis stays at its own height under them. The cell is not a
+ * square any more, which is a real difference from the design — a 24-square row at 380px would be
+ * 13px cells and the ramp would be unreadable — and the height is not a measurement, so growing it
+ * claims nothing.
+ *
+ * `align-items: end` on the matrix puts the row label at the cells' baseline rather than halfway
+ * up a tall cell, and the grid's own `align-items: stretch` is what lets a cell fill its row.
+ */
+.intel-activity {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  flex: 1;
+  min-height: 0;
+}
+
+.intel-activity__matrix {
+  grid-template-rows: minmax(44px, 1fr) auto;
+  align-items: end;
+  min-height: 0;
+}
+
+.intel-activity__grid {
+  align-items: stretch;
+  height: 100%;
+}
+
+.intel-activity__cell {
+  height: auto;
+}
+
+/* ---------- the two wide bands: cards at one height ---------- */
+
+/*
+ * The design pairs a wide card with a narrow one at the same height: the chart band's two cards
+ * are both 303 units tall, and the table band's are both 232. Left at `align-items: start` the
+ * chart band measured 545 / 351, which reads as a list that ran out rather than as a pair.
+ *
+ * Nothing is padded to fill: the shorter card's own content keeps its size and its last element
+ * is pushed to the bottom edge, so the two cards agree on where they end without either claiming
+ * more than it has.
+ */
+.dash .ui-split {
+  align-items: stretch;
+}
+
+.dash .ui-split > * {
+  height: 100%;
+}
+
+/*
+ * The three insights, spread over the card's height.
+ *
+ * The design's list has a rule between rows and a generous gap, and its three findings fill the
+ * card beside the chart. Here the rows are buttons, so each one grows with its share of the list
+ * and the whole row stays clickable — the affordance is larger, not smaller, and the sentences
+ * keep their own line height.
+ */
+.intel-insights {
+  min-height: 0;
+}
+
+.intel-insights__list {
+  flex: 1;
+  gap: 0;
+}
+
+.intel-insights__list > li {
+  display: flex;
+}
+
+.intel-insights__list > li + li {
+  border-top: 1px solid var(--border);
+}
+
+.intel-insights__list .intel-insight {
+  height: 100%;
+  align-items: center;
+}
+
+/*
+ * The activity row's height.
+ *
+ * The design's heatmap is five rows of 24 squares, so its card is full. This card has one row —
+ * the pool's own day — and the panel band gives all three cards the tallest one's height. Filling
+ * that space made the cells 300px tall, which reads as a bar chart with no axis rather than as a
+ * band of the day; a fixed 44px left 250px of white, which reads as a panel that failed to draw.
+ *
+ * 112px is the compromise the picture wants: the ramp is legible at a glance, the row still reads
+ * as one day left to right, and the card's closing caveat sits at the bottom edge where it
+ * belongs. The height is not a measurement, so choosing it claims nothing about the data.
+ */
+.intel-activity__matrix {
+  grid-template-rows: 112px auto;
+}
+
+/* ---------- the data coverage page: five bands ---------- */
+
+/*
+ * The page is five bands, at the design's own weights.
+ *
+ * The previous composition was one `ui-split` holding the inventory table beside a `ui-grid` of
+ * four `Unavailable` panels: the table got two thirds of the width and the four gaps stacked in a
+ * single 356px column, so the reader met a wall of dashed apologies and the one real inventory was
+ * squeezed. The design is not that shape. It is a ring beside a trend, then three panels, then a
+ * strip of findings beside a closing card, and each band's cards are the same height.
+ *
+ * Every card in these bands carries a real measurement, so the bands are the page rather than a
+ * wrapper around prose. The one panel this build cannot compute keeps the design's slot.
+ */
+.cov-band {
+  display: grid;
+  gap: var(--space-4);
+  align-items: stretch;
+  min-width: 0;
+}
+
+/*
+ * The first band: the ring is the narrower card.
+ *
+ * The design measures 543 : 715 here. `ui-split--aside` is 7 : 5, which would put the ring *wider*
+ * than the plot and leave the chart about 400px at the content width — the opposite of the design,
+ * where the chart is the wide half because it carries two axes.
+ */
+.cov-band--overview {
+  grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+}
+
+/*
+ * The second band: the table a little wider than the two cards beside it.
+ *
+ * The design measures 461 : 394 : 396. The extra width is for the request column, which holds a
+ * request's own key/value pairs beneath its name; `ui-grid`'s `auto-fit` gives three equal columns.
+ */
+.cov-band--panels {
+  grid-template-columns: minmax(0, 1.17fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+
+/* The closing band: the findings are three columns of one strip, so it takes the wider half. */
+.cov-band--closing {
+  grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr);
+}
+
+/*
+ * One column below 1080px.
+ *
+ * At 1080 the narrowest card in the second band falls under 300px, which wraps the request column
+ * to one pair per line and the feature notes to five lines each. Below that the cards stack and
+ * each takes the width it needs.
+ */
+@media (max-width: 1080px) {
+  .cov-band--overview,
+  .cov-band--panels,
+  .cov-band--closing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Every card in a band is its own content, but the band agrees on where they end. */
+.cov-card {
+  height: 100%;
+  min-width: 0;
+}
+
+/* A card's closing caveat sits at its bottom edge, under the thing it qualifies. */
+.cov-card > .ui-hint:last-child {
+  margin-top: auto;
+}
+
+/* ---------- the ring and its key ---------- */
+
+/*
+ * Ring beside key, stacked when the card is narrow.
+ *
+ * The design puts a 148px ring on the left and five legend rows on the right. Here the rows are
+ * four recordings, and each carries a state word and a sentence rather than a percentage — so they
+ * need more than a legend's value column. The pair collapses to one column below 640px, where the
+ * key's sentences would otherwise be 150px wide.
+ */
+.cov-overview {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .cov-overview {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .cov-overview__key {
+    width: 100%;
+  }
+}
+
+/*
+ * The ring is the design's 148px and the centre is written for it.
+ *
+ * `4 of 4` in the display face at `--type-title-sm` measured 74px wide inside a 108px hole, so
+ * `recordings present` broke as `recordings presen` / `t` — the label's last letter clipped by the
+ * hole's own padding. The centre is one step down at this size and the label is given the full hole
+ * width, so both lines fit without shrinking the ring.
+ */
+.cov-overview .donut__value {
+  font-size: var(--text-lg);
+}
+
+.cov-overview .donut__centre {
+  padding: 0 var(--space-2);
+}
+
+.cov-overview .donut__label {
+  max-width: 92px;
+}
+
+/*
+ * The key: one row per recording, at the design's one-line density.
+ *
+ * The design's legend is a swatch, a label and a value, one line each, and at four entries that is
+ * what fits beside a 148px ring. A sentence under every row made this key 312px tall against the
+ * ring's 148px, which set the card to 559px where the design's is 305px — so a present row is now
+ * the design's own shape (label left, state word right) and only an absent row carries a sentence.
+ *
+ * The mark is a small disc rather than a swatch, because these rows are states and not slices of
+ * the ring — the ring has two arcs (recorded, not recorded) and four rows, so a swatch per row
+ * would imply four arcs. The disc carries the same check/alert vocabulary the rest of the product
+ * uses for present and absent, and the state word beside the label is the accessible version.
+ */
+.cov-overview__key {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cov-overview__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: center;
+}
+
+/* An absent row carries a sentence, so its disc aligns to the label rather than to the middle. */
+.cov-overview__row--absent {
+  align-items: start;
+}
+
+.cov-overview__mark {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-wash);
+  color: var(--primary);
+}
+
+.cov-overview__mark .icon {
+  width: 13px;
+  height: 13px;
+}
+
+/*
+ * A recording that does not exist.
+ *
+ * The disc steps back to the neutral surface rather than turning amber or red: a missing file is a
+ * fact about this deployment's recorders, not a fault in the pool, and the product's absence tone
+ * is neutral everywhere else.
+ */
+.cov-overview__row--absent .cov-overview__mark {
+  background: var(--surface-raised);
+  color: var(--text-muted);
+}
+
+.cov-overview__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Label left, state word right: the design's legend line, with the file's own vocabulary. */
+.cov-overview__label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+  justify-content: space-between;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.cov-overview__state {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.cov-overview__note {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+/*
+ * The sentence that stops the ring being read as a grade.
+ *
+ * It is the panel's own disclosure — the same text the Intelligence landing page prints beneath its
+ * inventory table — and it sits under the key rather than inside it, because it qualifies all four
+ * rows and the ring together.
+ */
+.cov-overview__disclosure {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+/* ---------- the trend ---------- */
+
+/*
+ * The plot at the design's height.
+ *
+ * `.chart` carries a bottom margin meant for a chart standing alone in a page column; inside a card
+ * whose own gap already separates it from the caption, that margin doubles the space. The plot
+ * keeps a 260px floor so the shape is readable at the band's width.
+ */
+.cov-trend__chart .chart {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.cov-trend__chart .chart__plot,
+.cov-trend__chart .chart__svg {
+  min-height: 260px;
+}
+
+.cov-trend__chart .chart__caption {
+  font-size: var(--text-xs);
+}
+
+/* The three counts the line was built from, above the chart's own caption. */
+.cov-trend__reading {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+/* ---------- the source table ---------- */
+
+/*
+ * Three columns on one row, at the card's width.
+ *
+ * The design's table is a source, a coverage, a status and an age. This one is a request, the
+ * status code and the instant — and the request is the wide column, because it is the one a reader
+ * reads first.
+ *
+ * ## Why the endpoint and parameters are behind a disclosure
+ *
+ * At the content width this card is 394px. Four columns gave the parameters 96px, where
+ * `aggregate 1 · limit 1000 · currency usd · before 2026-12-04` wrapped to seven lines and made each
+ * row 130px tall — so this card measured 756px and its two neighbours in the band stretched to
+ * match, against a design band of 290px. A second line inside the request cell fixed the row count
+ * but still cost two lines per row. The parameters are what a reader consults *after* deciding the
+ * request matters, so they move into `<details>`: the rows keep the design's one-line density and
+ * the exact values stay on the page rather than being truncated.
+ */
+.cov-sources {
+  font-size: var(--text-xs);
+}
+
+.cov-sources thead th,
+.cov-sources tbody td,
+.cov-sources tbody th {
+  padding: var(--space-2) var(--space-3);
+}
+
+.cov-sources__label {
+  color: var(--text);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.cov-sources__status,
+.cov-sources__fetched {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/*
+ * The instant, split into its day and its time.
+ *
+ * `2026-12-04T04:37:53.193Z` is 24 characters, and in a right-aligned column beside a status column
+ * it wrapped after the `T` — so the row read `2026-12-04T04:37:53.1` then `93Z`, which is a
+ * timestamp split mid-number. The day stays on one line and the time sits under it, so the column
+ * is two short lines rather than one broken one.
+ */
+.cov-sources__fetched {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.cov-sources__date {
+  color: var(--text);
+}
+
+.cov-sources__time {
+  color: var(--text-muted);
+}
+
+/* A request that did not answer 2xx: the code carries the fact, so only the row steps back. */
+.cov-sources__row--failed .cov-sources__status {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+/*
+ * The disclosure holding every endpoint and its exact parameters.
+ *
+ * A disclosure rather than a tooltip, because the values are the thing a reader re-running a request
+ * needs and a `title` is unavailable to every reader on a phone. The summary states what is inside
+ * and how many requests it covers, so it is not a mystery box.
+ */
+.cov-sources__more {
+  border-top: 1px solid var(--border);
+}
+
+.cov-sources__summary {
+  padding: var(--space-2) 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.cov-sources__summary:hover {
+  color: var(--text);
+}
+
+.cov-sources__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+}
+
+.cov-sources__item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.cov-sources__item-name {
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+/*
+ * `anywhere` rather than `break-all`: the path and the parameters are separated by `/` and `·`, so
+ * the browser finds a wrap point at a segment boundary and never splits `2026-12-04` mid-number.
+ */
+.cov-sources__item-path,
+.cov-sources__item-params {
+  margin: 0;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- the feature bars ---------- */
+
+/*
+ * One recording per row: label and figure on one line, the track across the width beneath them.
+ *
+ * `Bars` puts a label, a track and a figure on one line, which is right in a card 430px wide. This
+ * card is 337px, and three columns left the label 90px — `Hourly history (hours)` truncated to
+ * `Hourly history (h…`. The two-line row keeps all three facts, the same 6px fill on `--chart-bar`,
+ * and the label unabbreviated.
+ */
+.cov-features {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cov-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+}
+
+.cov-feature__label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+  justify-content: space-between;
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.cov-feature__value {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cov-feature__track {
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+}
+
+.cov-feature__fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--chart-bar);
+}
+
+/*
+ * A row with no denominator.
+ *
+ * The track stays drawn and empty, which is the statement `Bars` makes for a share it cannot
+ * compute: the row is still a member of the set, and an empty track says "no fraction" where a
+ * missing row would say "not part of the set". The reason sits under the list, naming the row.
+ */
+.cov-feature__track--none {
+  background: transparent;
+  border: 1px dashed var(--border-strong);
+}
+
+/*
+ * Why the two scan rows carry no bar.
+ *
+ * Only these rows get a sentence, and the reason is the same one `Unavailable` states for every
+ * absent figure: a reader deciding what to do next needs to know which layer is missing. It is
+ * visible text beneath the list rather than a `title`, and each line opens with the row's own label
+ * so the two cannot be confused.
+ */
+.cov-features__notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cov-features__note {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.cov-features__note-label {
+  color: var(--text);
+  font-weight: var(--weight-medium);
+}
+
+/* ---------- the insights strip ---------- */
+
+/*
+ * Three findings in one card, as the design draws them.
+ *
+ * The design's strip is one bordered block with a rule between its three columns. Three separate
+ * cards would put three borders where the design has one, and the KPI row above already owns the
+ * "four boxes in a row" shape — a reader would then see eight boxes and no way to tell which row
+ * is the summary.
+ */
+.cov-insights__list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 900px) {
+  .cov-insights__list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.cov-insight {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: start;
+  padding-left: var(--space-4);
+  border-left: 1px solid var(--border);
+}
+
+.cov-insight:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+@media (max-width: 900px) {
+  .cov-insight,
+  .cov-insight:first-child {
+    padding-top: var(--space-3);
+    padding-left: 0;
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+
+  .cov-insight:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+/*
+ * A neutral disc, not the positive tint.
+ *
+ * Two of these three findings are absences ("3 of 4 recorded", "166 hours missing"), and painting
+ * every disc green would say the file is fine before the sentence has been read.
+ */
+.cov-insight__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--primary);
+}
+
+.cov-insight__icon .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.cov-insight__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cov-insight__title {
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.cov-insight__text {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+/* ---------- the closing card ---------- */
+
+/*
+ * The design's green promo panel, on the tint the spec reserves for a highlighted surface.
+ *
+ * The tint is `--surface-tint` rather than a saturated field: the card is a footnote beside the
+ * findings, not an action, and a strong green at this size would read as the page's primary call.
+ * Nothing here is lime — that colour is reserved for a control the reader can act on, and the
+ * card's one control is a secondary button.
+ */
+.cov-assurance {
+  height: 100%;
+  border-color: var(--accent-alt);
+  background: var(--surface-tint);
+}
+
+.cov-assurance__lede {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.cov-assurance__facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.cov-assurance__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.cov-assurance__label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.cov-assurance__value {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The hash wraps rather than truncating.
+ *
+ * A truncated hash cannot be compared with the one `npm run verify` prints, and the whole point of
+ * the row is that a reader can check it. `anywhere` rather than `break-all` keeps the wrap points
+ * at the hex pairs where the browser can find them without splitting mid-glyph.
+ */
+.cov-assurance__value--hash {
+  flex: 1 1 100%;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.cov-assurance__actions {
+  margin: 0;
+  margin-top: auto;
 }

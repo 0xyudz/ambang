@@ -1,12 +1,23 @@
 /**
- * Discover's data: the catalogue, one snapshot per pool, the recordings beside it, and
- * the evidence that decides each pool's capability.
+ * Discover's data: the catalogue, one snapshot per pool, the recordings beside it, and the
+ * server's authorization decision for each pool.
  *
- * ## Why the evidence is loaded here rather than per card
+ * ## Why the decisions are loaded here rather than per card
  *
- * `loadGateEvidence` caches one read per page load, and `capabilityOf` is a pure call on
- * the result. Loading it once and passing it down means two cards cannot classify
- * against two reads of the same file, and a card never fetches anything itself.
+ * A card is a render function: it cannot await, and one `useEffect` per card would issue a
+ * request per render of a six-pool catalogue. So the page asks once per visible pool,
+ * `loadDecision` coalesces concurrent callers through a shared cache, and the answers arrive as
+ * values the cards render. A card therefore never fetches anything and cannot form an opinion of
+ * its own.
+ *
+ * ## Why the browser no longer classifies the registry
+ *
+ * It used to, with `capabilityOf` over the raw committed `registry.json`. That file never carries
+ * the deployment's freshness policy — the operator supplies it through the environment and the
+ * server merges it before classifying — so the browser's answer was R36 for every pool, and every
+ * card rendered "Research only / R36" on a deployment that would have authorized the run. The
+ * decision now comes from the server, which already holds the policy, the trust anchor and the
+ * clock.
  *
  * ## Why every optional file is allowed to fail
  *
@@ -16,22 +27,24 @@
  * it means a committed file is wrong — and it is reported as a sentence rather than
  * swallowed, because a page that silently shows nothing is worse than one that says why.
  *
- * ## Why the instant is read once per mount
+ * ## Why a decision is asked for every pool in the catalogue, not only the visible ones
  *
- * `classify` decides freshness against the instant it is given. A fresh `Date` on every
- * render would reclassify the whole catalogue on each keystroke and could judge two rows
- * rendered a moment apart at two different instants.
+ * "Visible" depends on a filter the page holds above this hook, and a decision requested only
+ * when a row is rendered would arrive after the reader has already read the card. The catalogue is
+ * six pools here, and the requests are coalesced and issued in parallel, so asking for all of them
+ * once is both simpler and what makes a card's first paint already correct.
  */
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
-import { loadGateEvidence, trustedNow } from "../../state/run-gate.js";
 import { getState, loadIndex, loadSnapshot, subscribe } from "../../state/snapshot-store.js";
+import { loadDecision, resetDecisionCache } from "./discover-authorizations.js";
 import { latestByPool } from "../pool-picker/pool-selection.js";
+import { modelFor } from "../configurator/param-fields.js";
 import { buildRow } from "./discover-rows.js";
 import { loadSides } from "./discover-sides.js";
+import type { AuthorizationOutcome } from "../../state/authorization-client.js";
 import type { DiscoverRow, RowSources } from "./discover-rows.js";
 import type { Sides } from "./discover-sides.js";
-import type { GateEvidence } from "../../../../application/gate-run.js";
 import type { Snapshot, SnapshotIndexEntry } from "../../../../core/types/snapshot.js";
 
 export type DiscoverState = {
@@ -49,6 +62,8 @@ const NO_SIDES: Sides = {
   warnings: [],
 };
 
+const NO_DECISIONS: ReadonlyMap<string, AuthorizationOutcome> = new Map();
+
 export function useDiscover(): DiscoverState {
   // The third argument is the server snapshot. `getState` is a plain module-level read
   // with no I/O, so it is safe to call during server rendering, and supplying it is what
@@ -58,14 +73,12 @@ export function useDiscover(): DiscoverState {
   const store = useSyncExternalStore(subscribe, getState, getState);
   const [details, setDetails] = useState<ReadonlyMap<string, Snapshot>>(() => new Map());
   const [sides, setSides] = useState<Sides>(NO_SIDES);
-  const [evidence, setEvidence] = useState<GateEvidence | null>(null);
-  const [asOf] = useState(trustedNow);
+  const [decisions, setDecisions] = useState(NO_DECISIONS);
   const entries = useMemo(() => latestByPool(store.entries), [store.entries]);
 
   useEffect(() => {
     loadIndex().catch(() => undefined);
     void loadSides().then(setSides);
-    void loadGateEvidence().then(setEvidence);
   }, []);
 
   useEffect(() => {
@@ -80,15 +93,19 @@ export function useDiscover(): DiscoverState {
     };
   }, [store.status, entries]);
 
-  return assemble({
-    storeStatus: store.status,
-    storeError: store.error,
-    entries,
-    details,
-    sides,
-    evidence,
-    asOf,
-  });
+  useEffect(() => {
+    if (store.status !== "ready") return;
+
+    let cancelled = false;
+    void loadDecisions(entries).then((loaded) => {
+      if (!cancelled) setDecisions(loaded);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [store.status, entries]);
+
+  return assemble({ storeStatus: store.status, storeError: store.error, entries, details, sides, decisions });
 }
 
 type AssembleInput = {
@@ -97,14 +114,13 @@ type AssembleInput = {
   readonly entries: readonly SnapshotIndexEntry[];
   readonly details: ReadonlyMap<string, Snapshot>;
   readonly sides: Sides;
-  readonly evidence: GateEvidence | null;
-  readonly asOf: string;
+  readonly decisions: ReadonlyMap<string, AuthorizationOutcome>;
 };
 
 /** The page state, once every input is known. */
 function assemble(input: AssembleInput): DiscoverState {
-  const status = statusOf(input.storeStatus, input.evidence);
-  if (status !== "ready" || input.evidence === null) {
+  const status = statusOf(input.storeStatus);
+  if (status !== "ready") {
     return { status, rows: [], error: input.storeError, warnings: input.sides.warnings };
   }
 
@@ -113,8 +129,7 @@ function assemble(input: AssembleInput): DiscoverState {
     symbols: input.sides.symbols,
     basisPools: input.sides.basisPools,
     exitPools: input.sides.exitPools,
-    evidence: input.evidence,
-    asOf: input.asOf,
+    decisions: input.decisions,
   };
 
   return {
@@ -125,12 +140,19 @@ function assemble(input: AssembleInput): DiscoverState {
   };
 }
 
-function statusOf(storeStatus: string, evidence: GateEvidence | null): DiscoverState["status"] {
+/**
+ * The page's own status.
+ *
+ * Deliberately blind to the decisions. Whether a pool may be simulated is a fact about one pool,
+ * and a decision that has not arrived is rendered on the card that needs it — never by closing
+ * the page. Folding the decisions in here would make a failed authorization request hide the
+ * whole catalogue, which is exactly the coupling this page exists to avoid: research must stay
+ * open in every authorization state.
+ */
+function statusOf(storeStatus: string): DiscoverState["status"] {
   if (storeStatus === "idle" || storeStatus === "loading") return "loading";
   if (storeStatus === "error") return "error";
   if (storeStatus === "empty") return "empty";
-  // A row cannot claim a capability before the evidence that decides it has arrived.
-  if (evidence === null) return "loading";
   return "ready";
 }
 
@@ -147,3 +169,38 @@ async function loadDetails(
 
   return new Map(pairs.filter((pair): pair is readonly [string, Snapshot] => pair[1] !== null));
 }
+
+/**
+ * The server's decision for every pool, in parallel, keyed by address.
+ *
+ * `modelFor` reads the mechanism from the snapshot's own `pool.type`, which is the same rule the
+ * configurator uses to choose the engine — so Discover cannot ask about a model the Planner would
+ * never request for that pool. A snapshot that could not be read has no mechanism to ask about, so
+ * it is skipped: `buildRow` reports it as `data-unavailable`, which is the fact about the file.
+ */
+async function loadDecisions(
+  entries: readonly SnapshotIndexEntry[],
+): Promise<ReadonlyMap<string, AuthorizationOutcome>> {
+  const pairs = await Promise.all(
+    entries.map(async (entry) => {
+      const snapshot = await loadSnapshot(entry.pool, entry.date).catch(() => null);
+      if (snapshot === null) return null;
+
+      const outcome = await loadDecision({
+        pool: entry.pool,
+        date: entry.date,
+        model: modelFor(snapshot.pool.type),
+      });
+      return [entry.pool, outcome] as const;
+    }),
+  );
+
+  return new Map(
+    pairs.filter(
+      (pair): pair is readonly [string, AuthorizationOutcome] => pair !== null,
+    ),
+  );
+}
+
+/** Test-only: forget cached decisions, so a case can supply its own answers. */
+export { resetDecisionCache };

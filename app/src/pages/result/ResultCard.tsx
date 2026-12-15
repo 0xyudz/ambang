@@ -29,11 +29,14 @@
  * an argument rather than a layout choice. `ResultPanels` owns that argument so this
  * component reads as verdict → figures → qualifications → links → receipt.
  */
+import { AnswerCards } from "./AnswerCards.js";
 import { NextSteps } from "./NextSteps.js";
+import { ParamsBar } from "./ParamsBar.js";
 import { RangeVerdict } from "./RangeVerdict.js";
 import { ReceiptFooter } from "./ReceiptFooter.js";
-import { ResultFigures } from "./ResultFigures.js";
 import { ResultPanels } from "./ResultPanels.js";
+import { AbsentPanels } from "./AbsentPanels.js";
+import { figuresView } from "./figures-view.js";
 import type { ResolutionGapOutcome } from "../../../../application/compute-resolution-gap.js";
 import type { Receipt } from "../../../../application/build-receipt.js";
 import type { PositionDiagnosis } from "../../../../core/types/diagnosis.js";
@@ -41,6 +44,7 @@ import type { SimParams } from "../../../../core/types/sim-params.js";
 import type { SimulateOutput } from "../../../../core/types/simulate-io.js";
 import type { Snapshot } from "../../../../core/types/snapshot.js";
 import type { HourProfileOutcome } from "../../../../core/types/trading-hours.js";
+import type { PanelDetail } from "../../components/panel-detail.js";
 import type { WrapperBasisState } from "../basis/useWrapperBasis.js";
 import type { ExitDependencyState } from "../exit/useExitDependency.js";
 import type { FeeAuditState } from "./useFeeAudit.js";
@@ -65,6 +69,8 @@ export type ResultCardProps = {
   readonly wrapperBasis: WrapperBasisState;
   /** When this pool's volume happens, or the reason it could not be measured. */
   readonly hours: HourProfileOutcome;
+  /** `verdict` collapses the two evidence tables; every claim and caveat still renders. */
+  readonly detail: PanelDetail;
 };
 
 export function ResultCard({
@@ -79,12 +85,21 @@ export function ResultCard({
   exitDependency,
   wrapperBasis,
   hours,
+  detail,
 }: ResultCardProps) {
+  // Resolved once: the performance card's KPI row and the figure panel below it print the same
+  // four values, so they must come from one derivation rather than two.
+  const view = figuresView({ output, params, snapshot });
+
   return (
     <section className="result-card">
       <RangeVerdict output={output} params={params} />
 
-      <ResultFigures output={output} params={params} snapshot={snapshot} />
+      <ParamsBar params={params} output={output} />
+
+      <AnswerCards output={output} view={view} />
+
+      <AbsentPanels pool={snapshot.pool.address} />
 
       <ResultPanels
         output={output}
@@ -96,6 +111,7 @@ export function ResultCard({
         exitDependency={exitDependency}
         wrapperBasis={wrapperBasis}
         hours={hours}
+        detail={detail}
       />
 
       {/*

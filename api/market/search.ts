@@ -3,6 +3,8 @@
  *
  * A Vercel Node.js function, and the same delegation as `pool.ts`: the
  * environment is read here, the answer is decided in `application/market-api/`.
+ * `api/` is in `tsconfig.json`, and `check-arch.mjs`'s `api delegation` check
+ * refuses any value import that does not resolve into `application/`.
  *
  * Search is never cached. Its result is a page-bounded window, so replaying it
  * to a later caller would assert a completeness verdict about a moment that has

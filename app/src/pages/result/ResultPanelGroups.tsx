@@ -39,6 +39,7 @@ import type { PositionDiagnosis } from "../../../../core/types/diagnosis.js";
 import type { PoolMeta } from "../../../../core/types/pool-meta.js";
 import type { SimulateOutput } from "../../../../core/types/simulate-io.js";
 import type { HourProfileOutcome } from "../../../../core/types/trading-hours.js";
+import type { PanelDetail } from "../../components/panel-detail.js";
 import type { WrapperBasisState } from "../basis/useWrapperBasis.js";
 import type { ExitDependencyState } from "../exit/useExitDependency.js";
 import type { FeeAuditState } from "./useFeeAudit.js";
@@ -52,6 +53,8 @@ export type SeriesPanelProps = {
   readonly venues: VenueComparisonState;
   readonly exitDependency: ExitDependencyState;
   readonly wrapperBasis: WrapperBasisState;
+  /** `verdict` collapses the exit and wrapper tables; every claim and caveat still renders. */
+  readonly detail: PanelDetail;
 };
 
 /**
@@ -63,6 +66,14 @@ export type SeriesPanelProps = {
  * cannot — the series is computed from the pool's own trades, so a pool holding most of
  * a token's way out, and a pool quoting one issuer's wrapper, both look exactly like a
  * healthy pool from the numbers above.
+ *
+ * ## Why only two of the four take `detail`
+ *
+ * Resolution and venue comparison render their findings as sentences with no table behind
+ * them, so there is nothing for Basic to withhold. Exit dependency and wrapper basis each
+ * put eight to fourteen evidence rows under a claim, and those rows are the audit — the
+ * same pair `PoolDetailPage` collapses. Passing `detail` only where it changes something
+ * keeps the prop from looking like a page-wide switch it is not.
  */
 export function SeriesPanels({
   output,
@@ -71,13 +82,14 @@ export function SeriesPanels({
   venues,
   exitDependency,
   wrapperBasis,
+  detail,
 }: SeriesPanelProps) {
   return (
     <>
       <ResolutionPanel panel={resolutionPanel(resolution, output.summary)} />
       <VenuePanel panel={venuePanel(venues)} />
-      <ExitPanelView panel={exitPanel(exitDependency, pool.address)} />
-      <BasisPanelView panel={basisPanel(wrapperBasis)} />
+      <ExitPanelView panel={exitPanel(exitDependency, pool.address)} detail={detail} />
+      <BasisPanelView panel={basisPanel(wrapperBasis)} detail={detail} />
     </>
   );
 }

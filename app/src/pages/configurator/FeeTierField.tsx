@@ -41,7 +41,7 @@ export function FeeTierField({
   return (
     <div className="field">
       <label className="field__label" htmlFor="fee">
-        Fee tier (%)
+        Fee tier (%) <span className="field__flag">Required</span>
       </label>
       <input
         id="fee"
@@ -56,11 +56,23 @@ export function FeeTierField({
         aria-describedby="fee-note"
         onChange={(event) => onChange(event.target.value)}
       />
-      <p className="field__note" id="fee-note">
+      <p className={noteClass(raw, error, source)} id="fee-note">
         {note(raw, error, source)}
       </p>
     </div>
   );
+}
+
+/**
+ * Whether the note is a rejection this time.
+ *
+ * The same condition `note` uses to decide *what* to print, so the colour and the
+ * sentence cannot disagree: an untouched empty field is explained rather than rejected,
+ * and a field the reader emptied after typing is a real error.
+ */
+function noteClass(raw: string, error: string | null, source: FeeTierSource | null): string {
+  const rejected = error !== null && !(raw.trim() === "" && source === null);
+  return rejected ? "field__note field__note--error" : "field__note";
 }
 
 /**

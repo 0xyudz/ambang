@@ -21,43 +21,57 @@
  * stops a reader treating a table value as a measurement. So it renders in both views.
  * Advanced adds the sentence explaining *why*, which is detail rather than a caveat.
  */
-import { KIND_LABEL } from "./param-provenance.js";
+import { kindLabel } from "./param-provenance.js";
+import { COMMITTED_WORDS } from "./sizing-subject.js";
 import type { ProvenanceRow } from "./param-provenance.js";
+import type { SeriesWords } from "./sizing-subject.js";
 import type { PanelDetail } from "../../components/panel-detail.js";
+import { ScrollableTable } from "../../components/ScrollableTable.js";
 
 export function ProvenanceTable({
   rows,
   caption,
   detail,
+  words = COMMITTED_WORDS,
 }: {
   readonly rows: readonly ProvenanceRow[];
   readonly caption: string;
   readonly detail: PanelDetail;
+  /**
+   * The vocabulary of the series, which decides one word in the source column.
+   *
+   * `KIND_LABEL.recorded` says "Recorded in the snapshot", true of a committed file and false of a
+   * CoinGecko response this browser read a moment ago. The default keeps the committed table
+   * byte-identical.
+   */
+  readonly words?: SeriesWords;
 }) {
   return (
-    <table className="ui-table provenance">
-      <caption>{caption}</caption>
-      <thead>
-        <tr>
-          <th scope="col">Parameter</th>
-          <th scope="col">Value</th>
-          <th scope="col">Source</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row.id}>
-            <th scope="row">{row.label}</th>
-            <td className="ui-table__num">{row.value}</td>
-            <td>
-              <span className={`provenance__kind provenance__kind--${row.kind}`}>
-                {KIND_LABEL[row.kind]}
-              </span>
-              {detail === "evidence" ? <span className="provenance__note">{row.note}</span> : null}
-            </td>
+    <ScrollableTable label={`Provenance: ${caption}`}>
+      <table className="ui-table provenance">
+        <caption>{caption}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Parameter</th>
+            <th scope="col">Value</th>
+            <th scope="col">Source</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.id}>
+              <th scope="row">{row.label}</th>
+              <td className="ui-table__num">{row.value}</td>
+              <td>
+                <span className={`provenance__kind provenance__kind--${row.kind}`}>
+                  {kindLabel(row.kind, words)}
+                </span>
+                {detail === "evidence" ? <span className="provenance__note">{row.note}</span> : null}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </ScrollableTable>
   );
 }

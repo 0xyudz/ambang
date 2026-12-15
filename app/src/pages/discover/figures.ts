@@ -57,22 +57,64 @@ export function ageFigure(snapshot: Snapshot | null): Figure {
 }
 
 /**
- * The fee tier, with where it came from in parentheses.
+ * The fee tier as a figure and, separately, where it came from.
  *
  * The source is not optional: `0.30%` alone would read as this pool's recorded tier,
  * and for every Solana pool sampled the API recorded none. `prefillFeeTier` resolves the
  * venue-typical tier, and the label says so.
+ *
+ * ## Why the provenance is a second value and not a parenthesis
+ *
+ * A figure cell holds a number. `0.30% (a typical tier for this venue)` is a sentence, and
+ * on a five-up row it is three times the width of every other cell — so on a phone it
+ * wrapped to three lines while its neighbours stayed one, and the row became ragged for a
+ * reason that had nothing to do with the data. The provenance is still printed, one line
+ * under the number, where a caption belongs. Nothing is dropped: the card says the same
+ * two things, in the order a reader needs them.
  */
-export function feeFigure(snapshot: Snapshot | null): Figure {
-  if (snapshot === null) return missing(NOT_LOADED);
+export type FeeParts = {
+  /** The percentage alone, or the dash-and-reason when there is no tier. */
+  readonly figure: Figure;
+  /**
+   * The provenance as the parenthetical fragment it has always been
+   * (`(a typical tier for this venue)`), or `null` when there is no figure to qualify.
+   *
+   * The parentheses travel with the note rather than being added by the renderer: the
+   * fragment is the *claim* — "this is not this pool's tier" — and a caption that read
+   * `a typical tier for this venue` under a number would be the same words making a
+   * weaker point.
+   */
+  readonly note: string | null;
+};
+
+export function feeParts(snapshot: Snapshot | null): FeeParts {
+  if (snapshot === null) return { figure: missing(NOT_LOADED), note: null };
+
   const fee = prefillFeeTier(snapshot);
   if (fee === null) {
-    return missing(
-      "No fee tier from the API and no typical tier recorded for this venue. " +
-        "Open the pool to enter its tier.",
-    );
+    return {
+      figure: missing(
+        "No fee tier from the API and no typical tier recorded for this venue. " +
+          "Open the pool to enter its tier.",
+      ),
+      note: null,
+    };
   }
-  return `${formatPct(fee.value)} (${FEE_SOURCE_SHORT[fee.source]})`;
+
+  return { figure: formatPct(fee.value), note: `(${FEE_SOURCE_SHORT[fee.source]})` };
+}
+
+/**
+ * The fee as one string, for a surface that has no room for a caption.
+ *
+ * Composed from `feeParts` rather than written a second time, so the two can never
+ * disagree about the number or the claim behind it. The parenthesised form is what the
+ * tests pin and what a single-line context gets.
+ */
+export function feeFigure(snapshot: Snapshot | null): Figure {
+  const parts = feeParts(snapshot);
+  if (typeof parts.figure !== "string") return parts.figure;
+  return parts.note === null ? parts.figure : `${parts.figure} ${parts.note}`;
 }
 
 /** The hourly series, as a figure: a row count, or the reason there is none. */

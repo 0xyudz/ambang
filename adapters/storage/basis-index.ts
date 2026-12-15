@@ -20,10 +20,10 @@
  * rewrite the other's rows, and a pool whose exit scan exists but whose basis scan does
  * not would lose its exit entry.
  */
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import type { WrapperBasisIndexEntry } from "../../core/types/wrapper-basis.js";
+import { readCatalogue, upsertCatalogueRow } from "./index-catalogue.js";
 
 export function basisIndexPath(dataDir: string): string {
   return path.join(dataDir, "basis", "index.json");
@@ -31,14 +31,7 @@ export function basisIndexPath(dataDir: string): string {
 
 /** Reads the catalogue. A missing file is an empty catalogue, not an error. */
 export function readBasisIndex(dataDir: string): readonly WrapperBasisIndexEntry[] {
-  const file = basisIndexPath(dataDir);
-  if (!existsSync(file)) return [];
-
-  const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
-  if (!Array.isArray(parsed)) {
-    throw new Error(`readBasisIndex: ${file} is not an array.`);
-  }
-  return parsed as readonly WrapperBasisIndexEntry[];
+  return readCatalogue<WrapperBasisIndexEntry>(basisIndexPath(dataDir), "readBasisIndex");
 }
 
 /**
@@ -48,13 +41,5 @@ export function readBasisIndex(dataDir: string): readonly WrapperBasisIndexEntry
  * two runs that record the same pools produce byte-identical files.
  */
 export function upsertBasisIndex(dataDir: string, entry: WrapperBasisIndexEntry): string {
-  const file = basisIndexPath(dataDir);
-  const others = readBasisIndex(dataDir).filter((row) => row.pool !== entry.pool);
-  const next = [...others, entry].sort((left, right) => left.pool.localeCompare(right.pool));
-
-  mkdirSync(path.dirname(file), { recursive: true });
-  const temporary = `${file}.tmp`;
-  writeFileSync(temporary, `${JSON.stringify(next, null, 2)}\n`, "utf8");
-  renameSync(temporary, file);
-  return file;
+  return upsertCatalogueRow<WrapperBasisIndexEntry>(basisIndexPath(dataDir), "readBasisIndex", entry);
 }

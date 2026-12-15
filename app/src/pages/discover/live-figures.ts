@@ -27,7 +27,9 @@ import { completenessSentence } from "../../../../core/market/completeness.js";
 import { ORIGIN_DETAIL, ORIGIN_LABEL } from "../../../../core/market/origin.js";
 import {
   formatMissing,
+  formatUsd,
   formatUsdCompact,
+  formatUsdFine,
   formatUsdPrice,
   missing,
 } from "../../../../core/format/usd.js";
@@ -41,14 +43,66 @@ import type {
   Observed,
 } from "../../../../core/types/market-data.js";
 
-/** A dollar figure from the API's decimal string, or the reason it is absent. */
+/**
+ * A dollar figure from the API's decimal string, or the reason it is absent.
+ *
+ * ## Why a sub-dollar figure is not printed with `formatUsdCompact`
+ *
+ * `formatUsdCompact` rounds to whole dollars below $1,000 — right for a value axis, wrong for a
+ * reserve. Measured live: the Starknet / SOL pool reports `liquidityUsd` of
+ * `0.0005649615081`, which the compact form printed as `$0`. A positive reserve rendered as zero
+ * is the one substitution this product forbids, and it happened on the page whose top card is
+ * that figure. Below one dollar the exact form is used, so the reading keeps its own precision
+ * instead of being rounded into a claim that the pool holds nothing.
+ */
 export function usdFigure(value: Observed<string>, what: string): Figure {
   if (!value.present) return missing(value.reason);
 
   const parsed = Number(value.value);
   if (!Number.isFinite(parsed)) return missing(`The API sent a ${what} that is not a number.`);
 
-  return formatUsdCompact(parsed);
+  return Math.abs(parsed) < 1 ? formatUsdFine(parsed) : formatUsdCompact(parsed);
+}
+
+/**
+ * A dollar amount for a row, or the words that stand in for one.
+ *
+ * ## Why the raw string was the defect
+ *
+ * Both callers printed `` `$${value.value}` `` — the wire's own decimal string, unformatted. A
+ * liquidity event worth 1.2 million dollars printed as `$1234567.891234`: a number nobody reads
+ * at a glance, whose trailing digits are not a claim the API made. Every other dollar figure in
+ * the product goes through `core/format/usd.ts`; these two rows were the last place that did not.
+ *
+ * ## Why `formatUsd` and not `formatUsdCompact`
+ *
+ * `formatUsdCompact` is the chart-axis formatter and rounds to whole dollars below $1,000 — its
+ * own doc says so. On a liquidity event of `1.16132491` it would print `$1`, and on the tape row
+ * `12.35` it would print `$12`. Both are real amounts whose cents are the only thing
+ * distinguishing them from a much larger one, and a row has the width for them. So the exact
+ * form is used: `$1.16`, `$12.35`, `$1,234,567.89`.
+ *
+ * ## Why this returns display text rather than a `Figure`
+ *
+ * `usdFigure` returns a `Figure` and `figureText` resolves an absence to the em dash, leaving
+ * the reason to the component. That is right on a card, where the reason has a line of its own.
+ * It is wrong inside a `<li>`: `—` between a direction and a timestamp reads as a value the
+ * reader should interpret, and there is nowhere in the row to put the reason. So the two
+ * absences are different sentences instead, and the caller supplies the words for the first:
+ *
+ *   - the API did not report the field → the caller's `absent` phrase ("an unreported value");
+ *   - the API reported the field and it is not a number → a distinct sentence, because that is a
+ *     defect in the response rather than a gap in it.
+ */
+export function usdText(value: Observed<string>, absent: string): string {
+  if (!value.present) return absent;
+
+  const parsed = Number(value.value);
+  if (!Number.isFinite(parsed)) {
+    return "a value the API did not send as a number";
+  }
+
+  return formatUsd(parsed);
 }
 
 /** A price, which needs more digits than a compact figure. */

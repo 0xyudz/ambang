@@ -34,20 +34,28 @@
  * pinning a digest by copying it out of the artifact would launder the same defect. See
  * `docs/PHASE_10_9_3_VERIFIER_HARDENING_REPORT.md` for the operator decision that closes it.
  *
- * ## The pool payload, added in Phase 10.9.4
+ * ## The pool payload, rewritten in Phase 10.9.6
  *
- * The program path has a payload anchor (`programDataHash`). The pool path had none, and
+ * The program path has a real byte anchor (`programDataHash`). The pool path had none, and
  * Phase 10.9.3 §5 measured what that costs: an artifact carrying the configured
  * owner/space/discriminator with an arbitrary payload and a regenerated record digest
  * passed every check and printed `1/1 verified`, exit 0. Those three facts are public and
  * copyable, so nothing in the report distinguished a real capture from a forgery.
  *
- * `payload-authenticity` asks the missing question. When `accounts[address].payloadHash`
- * is configured it compares `sha256` over the payload text; when it is absent it reports
- * `unknown`, which blocks. No pool payload digest is pinned today — the accounts are
- * mutable and a pin would go stale on the next swap — so every pool artifact now fails
- * closed rather than passing on copyable facts. `docs/PHASE_10_9_4_POOL_EVIDENCE_ADR.md`
- * records why pinning is not the right answer and what the real one requires.
+ * Phase 10.9.4 closed the hole by failing closed, and said the *positive* half had no
+ * anchor. It was right that a pinned **payload digest** is the wrong answer: `Whirlpool`,
+ * `PoolState` and `LbPair` are hot mutable, so a payload pin goes stale on the next swap
+ * and would refuse every honest re-capture.
+ *
+ * `payload-authenticity` now asks a question that can actually be anchored: **is this
+ * payload a well-formed instance of a declared account type, owned by a program whose
+ * deployed bytes are pinned?** The anchor is `programs[owner].programDataHash` — the same
+ * pin R35 uses, and stable between upgrades because program bytes are. It is resolved from
+ * the account's *declared owner*, so an artifact cannot choose its own anchor.
+ *
+ * What that establishes is the account **type** on a pinned program. It does not establish
+ * that these are the account's current bytes (S2), and it does not establish who served
+ * them (H1). Both sentences are printed on every run.
  *
  * ## What it refuses to answer
  *
@@ -59,7 +67,8 @@
  * ## Exit codes
  *
  *   0  every artifact verified and every record was consistent
- *   1  at least one check failed, or a record/artifact pair disagreed
+ *   1  at least one check failed, a record/artifact pair disagreed, or a record was
+ *      legacy (`evidence-capture/v1`) and therefore unverifiable under this contract
  *   2  no capture directory, or it held nothing to verify
  */
 import { readdirSync } from "node:fs";
@@ -69,7 +78,8 @@ import { fileURLToPath } from "node:url";
 import { sha256 } from "../adapters/storage/sha256.ts";
 import { readJsonFile } from "../adapters/storage/evidence-writer.ts";
 import { deriveProgramAddress } from "../adapters/solana/program-address.ts";
-import { clusterAgreementOf, isCaptureRecord } from "../core/registry/capture-record.ts";
+import { derivePoolAddress } from "../adapters/solana/pool-address.ts";
+import { captureRecordShapeOf, clusterAgreementOf } from "../core/registry/capture-record.ts";
 import { verifyArtifact } from "../core/registry/verify-artifact.ts";
 import { discriminatorOf, dataByteLengthOf } from "../core/registry/evidence-artifact.ts";
 import { GENESIS_HASHES } from "../adapters/solana/rpc-target.ts";
@@ -117,13 +127,15 @@ function verify(argv) {
 /** One record and the artifact it names. */
 function verifyOne(dir, recordName, expectations) {
   const record = readJsonFile(dir, recordName);
-  if (!isCaptureRecord(record)) {
-    return { ok: false, label: recordName, lines: [`  FAIL  record is not a capture record`] };
-  }
+  const shape = captureRecordShapeOf(record);
+  if (shape !== "v2") return unverifiableShape(shape, recordName, record);
 
   const artifact = readJsonFile(dir, record.artifactPath);
   const expected = expectationsOf(record, expectations);
-  const verdict = verifyArtifact(artifact, expected, sha256, deriveProgramAddress);
+  // Both derivers, because a pool artifact needs the address/payload binding and a program
+  // artifact needs the programdata derivation. Supplying only one would make the other
+  // check report `unknown` and block, which is the fail-closed answer but not a useful one.
+  const verdict = verifyArtifact(artifact, expected, sha256, { deriveProgramAddress, derivePoolAddress });
   const crossChecks = crossCheckRecord(record, artifact, expected);
   const ok =
     verdict.verified &&
@@ -131,13 +143,66 @@ function verifyOne(dir, recordName, expectations) {
 
   return {
     ok,
+    status: ok ? "PASS" : "FAIL",
     label: recordName.replace(/\.record\.json$/, ""),
+    claimed: record.artifactPath,
     lines: render(verdict, crossChecks, expected),
     // Carried so the report can print the disclaimer. It is a constant per build, but a
     // reader who sees `ok` lines is exactly the reader who needs to know what those lines
     // did not establish, so it belongs in the output rather than only in the module docs.
     notEstablished: verdict.notEstablished,
   };
+}
+
+/**
+ * A record the v2 verifier cannot begin on, reported for what it is.
+ *
+ * ## Why legacy and malformed are not the same line
+ *
+ * `data/capture/` holds ten gen-1 records. They are complete records of a contract
+ * that had no measured genesis hash, so the v2 checks cannot read them — but they
+ * are not corrupt, and their artifacts are not orphaned. The earlier report said
+ * "record is not a capture record" for each, then listed the artifacts as unclaimed.
+ * Both sentences were false: the records exist and they name those artifacts. This
+ * function keeps the exit code failing (nothing was verified) while stating the
+ * reason, and never upgrades or reinterprets the bytes.
+ *
+ * A malformed file is the other case: no recognised schema tag, so there is nothing
+ * to say about its generation. It also fails, but the sentence says so.
+ */
+function unverifiableShape(shape, recordName, record) {
+  const label = recordName.replace(/\.record\.json$/, "");
+  const claimed = artifactPathOf(record);
+
+  if (shape === "legacy-v1") {
+    return {
+      ok: false,
+      status: "LEGACY",
+      label,
+      claimed,
+      shape,
+      lines: [
+        "  LEGACY evidence-capture/v1: this record predates the measured genesis hash the v2 contract requires",
+        "         it cannot be verified here, and it is not upgraded or reinterpreted as v2",
+      ],
+    };
+  }
+
+  return {
+    ok: false,
+    status: "FAIL",
+    label,
+    claimed,
+    shape,
+    lines: ["  FAIL  record is malformed: no recognised capture schema"],
+  };
+}
+
+/** The artifact a record names, or `null` when the file cannot say. */
+function artifactPathOf(record) {
+  if (typeof record !== "object" || record === null) return null;
+
+  return typeof record.artifactPath === "string" ? record.artifactPath : null;
 }
 
 /**
@@ -193,7 +258,7 @@ function verifyOne(dir, recordName, expectations) {
  */
 function expectationsOf(record, expectations) {
   const declared = expectations.accounts[record.request.address] ?? null;
-  const program = programExpectationFor(record, expectations.programs);
+  const program = programExpectationFor(record, declared, expectations.programs);
 
   return {
     // Still the record's address: this is the *question* the check asks ("was the read
@@ -212,40 +277,60 @@ function expectationsOf(record, expectations) {
     expectedSpace: declared?.space ?? null,
     expectedDiscriminator: declared?.discriminator ?? null,
     expectedDigest: record.artifactDigest,
-    // The pool payload anchor. `null` unless configuration pins one, because a value read
-    // from the artifact would be the Phase 10.9.3 defect again. No pool payload digest is
-    // pinned today, so this reports `unknown` and blocks — which is why the measured attack
-    // (three copied public facts + a regenerated digest) no longer reaches `1/1 verified`.
-    // Supplying one is operator decision 12 in the 10.9.3 report and is not made here.
-    expectedPayloadHash: declared?.payloadHash ?? null,
+    // For a deployment this is the identity the address is derived from. For a pool it is
+    // the trust anchor: `payload-authenticity` reads `programDataHash` from it, and only
+    // from it. It is resolved from the account's **declared owner**, never from the
+    // artifact, so an artifact cannot pick its own anchor by naming an owner it likes.
     program,
   };
 }
 
 /**
- * The declared program identity for a deployment artifact, or `null` when none applies.
+ * The declared program identity for this artifact, or `null` when none applies.
  *
- * Keyed by the address the artifact was requested against, because that is the only field
- * in a program-deployment record that can be matched to configuration without trusting the
- * record to name its own program. A pool artifact returns `null` immediately: the identity
- * question belongs to deployments, and `program-identity` reports `not-applicable` for the
- * rest by `kind`.
+ * ## Two selectors, because the two kinds can name different things
+ *
+ * A `program-deployment` record has no program id and its `request.address` is the derived
+ * ProgramData PDA, so the only selector available is the **pinned address**: the `programs`
+ * entry whose `programDataAddress` is the one this artifact was requested against. That is
+ * the claim being tested, and `program-identity` then derives the address from the entry's
+ * program id and loader and asks whether the two agree.
+ *
+ * A `pool-selector` record names the account it read, and `accounts[address].owner` names the
+ * program that owns it. So the selector is the **declared owner**. That is the anchor
+ * `payload-authenticity` needs: claiming an owner means having to satisfy that owner's pinned
+ * deployment, and a pool whose owner has no `programs` entry gets `null` here — which the
+ * check reports as `unknown` and blocks.
+ *
+ * Returning `null` rather than a partial entry keeps "no anchor" distinct from "an anchor with
+ * nothing pinned": the check names the difference, and an operator reading the report learns
+ * which file to edit.
  */
-function programExpectationFor(record, programs) {
-  if (record.kind !== "program-deployment") return null;
+function programExpectationFor(record, declared, programs) {
+  if (record.kind === "program-deployment") {
+    const entry = Object.entries(programs).find(
+      ([, value]) => value?.programDataAddress === record.request.address,
+    );
 
-  const entry = Object.entries(programs).find(
-    ([, value]) => value?.programDataAddress === record.request.address,
-  );
+    return entry === undefined ? null : programEntryOf(entry[0], entry[1]);
+  }
 
+  const owner = declared?.owner ?? null;
+  if (owner === null) return null;
+
+  const entry = programs[owner];
   if (entry === undefined) return null;
 
+  return programEntryOf(owner, entry);
+}
+
+/** One `programs` entry, with the key supplied as the program id. Never read from an artifact. */
+function programEntryOf(programId, entry) {
   return {
-    // The key is the program id. It is not copied from the artifact or the record.
-    programId: entry[0],
-    loaderProgramId: entry[1].loaderProgramId,
-    programDataAddress: entry[1].programDataAddress ?? null,
-    programDataHash: entry[1].programDataHash ?? null,
+    programId,
+    loaderProgramId: entry.loaderProgramId,
+    programDataAddress: entry.programDataAddress ?? null,
+    programDataHash: entry.programDataHash ?? null,
   };
 }
 
@@ -415,7 +500,7 @@ function dataOf(artifact) {
 function report(results, dir, names) {
   console.log("");
   for (const result of results) {
-    console.log(`${result.ok ? "PASS" : "FAIL"}  ${result.label}`);
+    console.log(`${result.status}  ${result.label}`);
     for (const line of result.lines) console.log(line);
   }
 
@@ -426,9 +511,15 @@ function report(results, dir, names) {
     for (const name of orphans) console.log(`  ${name}`);
   }
 
-  const passed = results.filter((result) => result.ok).length;
+  const passed = results.filter((result) => result.status === "PASS").length;
+  const legacy = results.filter((result) => result.status === "LEGACY").length;
   console.log("");
   console.log(`${passed}/${results.length} verified in ${path.relative(ROOT, dir).split(path.sep).join("/")}`);
+  if (legacy > 0) {
+    console.log(
+      `${legacy} legacy record(s) (evidence-capture/v1) not verified; they are kept unmodified, not upgraded`,
+    );
+  }
   console.log("planner eligibility is not decided here; see core/registry/classify.ts");
   printNotEstablished(results);
 }
@@ -474,22 +565,28 @@ function render(verdict, crossChecks, expected) {
 /** Where this artifact's independent expectations came from, in one line. */
 function expectationLine(expected) {
   const program = expected.program;
-  if (program !== null) {
+  if (expected.kind === "program-deployment") {
+    if (program === null) {
+      return "  src  program-identity: NO configured expectation names this artifact's programdata address (fails closed)";
+    }
+
     return `  src  program-identity: config/registry-expectations.json programs["${program.programId}"], address derived from its programId + loaderProgramId`;
   }
-  if (expected.kind === "program-deployment") {
-    return "  src  program-identity: NO configured expectation names this artifact's programdata address (fails closed)";
+
+  // A pool artifact. Two different absences produce the same `????`, and a reader needs to
+  // know which one happened: an account that was never declared at all, or an account whose
+  // declared owner has no pinned deployment. They send an operator to different places.
+  if (expected.expectedOwner === null) {
+    return "  src  payload-authenticity: NO account entry declares this address in config/registry-expectations.json (fails closed)";
+  }
+  if (program === null) {
+    return `  src  payload-authenticity: NO programs["${expected.expectedOwner}"] entry, so no deployment anchors the payload (fails closed)`;
+  }
+  if (program.programDataHash === null) {
+    return `  src  payload-authenticity: programs["${program.programId}"].programDataHash is not pinned, so the payload has no trusted deployment to be an instance of (fails closed)`;
   }
 
-  // A pool artifact: say where the payload anchor came from, because a reader who sees
-  // `???? payload-authenticity` needs to know whether the absence is a missing pin or a
-  // missing file. Saying "no pin" is the honest answer today, and it is the sentence that
-  // makes the residual visible instead of leaving it to a reader of this script.
-  if (expected.expectedPayloadHash === null) {
-    return "  src  payload-authenticity: NO payload digest is pinned for this account in config/registry-expectations.json (fails closed)";
-  }
-
-  return "  src  payload-authenticity: config/registry-expectations.json accounts[address].payloadHash";
+  return `  src  payload-authenticity: anchored to programs["${program.programId}"].programDataHash; the account type is checked, the payload's current bytes are not`;
 }
 
 function glyph(state) {
@@ -503,7 +600,10 @@ function glyph(state) {
 /** Artifacts in the directory that no record names. */
 function orphansOf(results, names) {
   const artifacts = names.filter((name) => name.endsWith(".json") && !name.endsWith(".record.json"));
-  const claimed = new Set(results.map((result) => `${result.label}.json`));
+  // `claimed` is the path each record names, not a name derived from the file label:
+  // a legacy record names its artifact even though the v2 verifier cannot read it, so
+  // deriving the claim from the label would report every legacy artifact as orphaned.
+  const claimed = new Set(results.map((result) => result.claimed).filter((name) => name !== null));
 
   return artifacts.filter((name) => !claimed.has(name));
 }

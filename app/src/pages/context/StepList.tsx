@@ -53,7 +53,7 @@ function StepItem({
   readonly step: Step;
   readonly capability: Capability | null;
 }) {
-  const blocked = blockedReason(step, capability);
+  const blocked = stepBlocker(step, capability);
 
   if (blocked !== null) {
     return (
@@ -79,11 +79,32 @@ function StepItem({
  * A step is blocked only when its own screen needs an authorization the pool does not
  * have. `capability === null` is "not yet known", which is not a refusal: the link is
  * withheld while loading rather than shown and then withdrawn.
+ *
+ * ## Why an unobtained decision does not print a rule
+ *
+ * The reason sentence ends with `(rule RNN)` for a refusal, and a reader treats that id as the
+ * finding. When the decision could not be obtained there is no finding to name, so the sentence
+ * says the check could not be made and offers the retry. Printing an id there would be a
+ * fabricated verdict — and on this repository it would be R36, the exact claim the server-side
+ * decision path exists to stop the browser from making.
+ *
+ * ## Why this is exported
+ *
+ * The Planner's landing page renders the same two steps inside its own "Simulation results"
+ * panel, in the design sheet's slot, rather than as a separate list below the fold. Two copies of
+ * this rule is two chances for one screen to offer a door the other withholds — and the copy that
+ * drifts would be the one the reader clicked.
  */
-function blockedReason(step: Step, capability: Capability | null): string | null {
+export function stepBlocker(step: Step, capability: Capability | null): string | null {
   if (!step.runsEngine) return null;
   if (capability === null) return "Checking whether this pool may be simulated…";
   if (capability.state === "simulation-available") return null;
+  if (capability.state === "authorization-unavailable") {
+    return (
+      "Not offered for this pool: whether it may be simulated could not be determined, because " +
+      "the authorization service did not answer. Nothing refused it — retrying would answer it."
+    );
+  }
 
   const rule = capability.rule === null ? "" : ` (rule ${capability.rule})`;
   return (

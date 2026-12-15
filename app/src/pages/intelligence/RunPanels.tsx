@@ -12,15 +12,17 @@
  *
  * ## Why the reason differs by state and is never blank
  *
- * Two states, two different sentences:
+ * Three states, three different sentences:
  *
  *   - `refused` — a classification refused the pool. The sentence is the classifier's own reason
  *     plus the evidence that would close the gap, so a reader can act on it.
+ *   - `unavailable` — the authorization service did not answer. Nothing declined the pool, so the
+ *     sentence says the question could not be put and that retrying is what would answer it.
  *   - `authorized` — the pool may be simulated, and the panel simply lives beside the run. This
  *     one points at the door instead of apologising for an absence.
  *
- * A single sentence for both would either blame the pool for Ambang's missing evidence or promise
- * a number this screen will not produce.
+ * A single sentence for all three would either blame the pool for Ambang's missing evidence or
+ * promise a number this screen will not produce.
  *
  * ## Why the guide renders in every state
  *
@@ -64,7 +66,9 @@ export function RunPanels({
  *
  * A refusal is announced with `role="alert"`, because it is a statement about why the reader
  * cannot do the thing they came for. The authorized sentence is ordinary page content and gets no
- * role: announcing it would interrupt a screen-reader user to tell them nothing is wrong.
+ * role: announcing it would interrupt a screen-reader user to tell them nothing is wrong. An
+ * unavailable service gets no role either — nothing is wrong with the pool, and the retry
+ * instruction is a remark rather than an alarm.
  */
 function RunNotice({ access }: { readonly access: RunAccess }) {
   return (
@@ -90,14 +94,17 @@ function RunPanel({
   readonly mode: ViewMode;
 }) {
   return (
-    <div className={`panel-block panel-block--${id} panel-block--withheld`}>
+    <div
+      className={`panel-block panel-block--${id} panel-block--withheld`}
+      id={`panel-${id}`}
+      tabIndex={-1}
+    >
       <PanelQuestion id={id} />
       <p className="panel-block__withheld">
         {access.state === "authorized"
           ? "No figure here: this panel is read beside the run it compares, on the result screen."
           : "No figure here, for the reason stated above."}
-      </p>
-      <PanelGuideList id={id} mode={mode} />
+      </p>      <PanelGuideList id={id} mode={mode} />
     </div>
   );
 }

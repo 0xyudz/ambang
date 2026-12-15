@@ -23,9 +23,11 @@
  * content - the hardest part to find.
  */
 import { CapabilityStatus } from "../../components/CapabilityStatus.js";
+import { CopyableAddress } from "../discover/CopyableAddress.js";
 import { Loading } from "../../components/Loading.js";
 import { RuleLine } from "../../components/RuleLine.js";
-import { CAPABILITY_DETAIL } from "../../state/capability.js";
+import { capabilityDetail } from "../../state/capability.js";
+import { dexLabel, mechanismWord } from "../discover/card-links.js";
 import type { FocusPool } from "./useFocusPool.js";
 
 export function FocusPoolBanner({ focus }: { readonly focus: FocusPool }) {
@@ -53,18 +55,55 @@ function Failed({ message }: { readonly message: string }) {
   );
 }
 
-/** The pool, its date, its capability and the rule that decided it. */
+/**
+ * The pool, what it is, what data is behind it, and what Ambang may do with it.
+ *
+ * ## Why the identity is four facts and an address
+ *
+ * A reader deciding whether to spend a minute on the configurator needs to know they are
+ * on the pool they meant. The pair name alone does not establish that: three of this
+ * repository's six pools quote SOL/USDC. So the card states the pair, the venue it is
+ * traded on, the mechanism the snapshot records, and the address that identifies the
+ * pool to the snapshot, the registry and the receipt alike.
+ *
+ * ## Why the freshness line is separate from the capability
+ *
+ * "How old is this file" and "may it be simulated" are different questions with different
+ * answers here: the data is present and recent, and the authorization is still absent.
+ * Merging them into one chip is how a reader concludes the prices are stale. So the data
+ * line is stated as data — the day, the number of candles behind it, and when it was
+ * fetched — and the capability is stated below it in its own words.
+ */
 function Ready({ focus }: { readonly focus: Extract<FocusPool, { status: "ready" }> }) {
+  const { entry, snapshot, capability } = focus;
+
   return (
     <div className="focus-pool">
-      <p className="focus-pool__name">
-        <span className="focus-pool__label">Pool in context</span>
-        <a href={`#/pool/${encodeURIComponent(focus.entry.pool)}`}>{focus.entry.name}</a>
-        <span className="focus-pool__date num">{focus.entry.date}</span>
+      <div className="focus-pool__identity">
+        <p className="focus-pool__name">
+          <span className="focus-pool__label">Pool in context</span>
+          <a href={`#/pool/${encodeURIComponent(entry.pool)}`}>{entry.name}</a>
+        </p>
+        <p className="focus-pool__meta">
+          <span className="focus-pool__venue">{dexLabel(entry.dex)}</span>
+          <span>{mechanismWord(snapshot.pool.type)}</span>
+          <span className="mono">{entry.dex ?? "unknown venue"}</span>
+        </p>
+        <CopyableAddress value={entry.pool} what="pool address" />
+      </div>
+
+      <p className="focus-pool__data">
+        <span className="focus-pool__data-label">Data</span>
+        <span className="num">{entry.date}</span>
+        <span className="num">{entry.candles} daily candles</span>
+        <span className="num">fetched {snapshot.fetchedAt}</span>
       </p>
-      <CapabilityStatus state={focus.capability.state} />
-      <p className="focus-pool__detail">{CAPABILITY_DETAIL[focus.capability.state]}</p>
-      <RuleLine capability={focus.capability} className="focus-pool__rule" />
+
+      <div className="focus-pool__capability">
+        <CapabilityStatus state={capability.state} />
+        <p className="focus-pool__detail">{capabilityDetail(capability)}</p>
+        <RuleLine capability={capability} className="focus-pool__rule" />
+      </div>
     </div>
   );
 }

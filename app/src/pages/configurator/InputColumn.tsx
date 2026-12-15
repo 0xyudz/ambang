@@ -28,26 +28,24 @@ import { CostFields } from "./CostFields.js";
 import { PositionFields } from "./PositionFields.js";
 import { lookbackOf, widthPctOf } from "./form-window.js";
 import type { SimulationParamsState } from "./useSimulationParams.js";
-import type { Snapshot } from "../../../../core/types/snapshot.js";
+import type { SizingSubject } from "./sizing-subject.js";
 
 export function InputColumn({
   form,
-  candles,
-  tvlUsd,
+  subject,
 }: {
   readonly form: SimulationParamsState;
-  readonly candles: Snapshot["series"]["day"];
-  /** The pool's reserve, or `null` when the API's string is not a usable number. */
-  readonly tvlUsd: number | null;
+  readonly subject: SizingSubject;
 }) {
   return (
     <div className="configurator__inputs">
       <PositionFields
         form={form}
-        candles={candles}
-        tvlUsd={tvlUsd}
+        candles={subject.candles}
+        tvlUsd={subject.tvlUsd}
         width={widthPctOf(form)}
         lookback={lookbackOf(form)}
+        words={subject.words}
       />
       <CostFields form={form} />
     </div>

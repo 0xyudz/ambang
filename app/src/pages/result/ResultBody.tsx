@@ -19,20 +19,53 @@
  *
  * Hooks cannot run after a conditional return. `useRunSimulation` starts in `loading`, so
  * the first render always takes the early return — which means the panel hooks must be
- * above it or they would never run at all.
+ * above it or they would never run at all. The view mode's `useState` is above them for
+ * the same reason.
+ *
+ * ## Why this page now has a view toggle
+ *
+ * The two evidence tables it renders — the stable-exit venues and the wrapper prices — are
+ * the same two `PoolDetailPage` renders, and that page has had a Basic/Advanced control
+ * since it shipped. Both panels defaulted to `detail="evidence"`, so the result page
+ * printed eight to fourteen rows of evidence under a card whose own figures are seven
+ * numbers, and a reader who wanted the claim without the audit had no way to ask for it.
+ *
+ * The toggle is *below* the run, not above it: the card's own figures, the verdict, every
+ * finding line, every disclosure and the receipt render in both views. Only the two
+ * evidence tables collapse — the same rule `panel-detail.ts` states, and the reason a
+ * refusal or a loading line has no toggle beside it: there are no panels to collapse yet.
  */
+import { useState } from "react";
+
 import { ResultCard } from "./ResultCard.js";
+import { ResultRefusal, ResultUnavailable } from "./ResultNotice.js";
+import { failureOf } from "./result-failures.js";
+import { Loading } from "../../components/Loading.js";
+import { ViewToggle } from "../../components/ViewToggle.js";
 import { useExitDependency } from "../exit/useExitDependency.js";
 import { useFeeAudit } from "./useFeeAudit.js";
 import { useRunSimulation } from "./useRunSimulation.js";
 import { useVenueComparison } from "./useVenueComparison.js";
 import { useWrapperBasis } from "../basis/useWrapperBasis.js";
 import { tradingHoursProfile } from "../../../../core/engine/hours/trading-hours.js";
+import type { PanelDetail } from "../../components/panel-detail.js";
 import type { RunRequest, SimulationRun } from "./useRunSimulation.js";
+import type { ViewMode } from "../../components/ViewToggle.js";
 import type { WrapperBasisState } from "../basis/useWrapperBasis.js";
 import type { ExitDependencyState } from "../exit/useExitDependency.js";
 import type { FeeAuditState } from "./useFeeAudit.js";
 import type { VenueComparisonState } from "./useVenueComparison.js";
+
+/**
+ * What Basic withholds here, said in this page's own terms.
+ *
+ * `VIEW_HINT` is written for the pool page and promises "the snapshot list", which the
+ * result page does not render. A hint that describes a different screen's contents is
+ * worse than none: it tells the reader to look for something that is not there.
+ */
+const RESULT_VIEW_HINT =
+  "Basic shows the verdict, the figures, every finding and the receipt. Advanced adds the " +
+  "stable-exit and wrapper-price tables behind the two scans.";
 
 /** The four qualification panels, each with its own load state. */
 export type Panels = {
@@ -53,11 +86,31 @@ export type Panels = {
 export function ResultBody({ request }: { readonly request: RunRequest }) {
   const run = useRunSimulation(request);
   const panels = usePanels(run);
+  // Basic by default: the card's figures and findings are the answer, and the two evidence
+  // tables are the audit of two of them.
+  const [mode, setMode] = useState<ViewMode>("basic");
 
-  if (run.status === "loading") return <p className="state">Computing…</p>;
-  if (run.status === "error") return <Refused message={run.message} />;
+  if (run.status === "loading") {
+    return <Loading>Computing the position against the snapshot’s own candles.</Loading>;
+  }
+  if (run.status === "error") {
+    // A refusal is the server deciding about the pool; everything else is a failure to get a
+    // decision. They are rendered differently because they are different facts, and the
+    // refusal's sentence comes from `refusalMessage` rather than from the wire string.
+    if (run.gate !== null) return <ResultRefusal gate={run.gate} />;
 
-  return <Ready run={run} panels={panels} />;
+    return <ResultUnavailable {...failureOf(run)} />;
+  }
+
+  return (
+    <>
+      <div className="result__view">
+        <ViewToggle mode={mode} onChange={setMode} label="How much detail to show" />
+        <p className="ui-hint">{RESULT_VIEW_HINT}</p>
+      </div>
+      <Ready run={run} panels={panels} detail={mode === "advanced" ? "evidence" : "verdict"} />
+    </>
+  );
 }
 
 /** The four panels, read beside the run rather than inside it. */
@@ -74,7 +127,9 @@ function usePanels(run: SimulationRun): Panels {
   // The fee audit reads a 104 KB tape, so it is fetched after the run is ready rather
   // than with it.
   const feeAudit = useFeeAudit(
-    ready === null ? null : { snapshot: ready.snapshot, output: ready.output, params: ready.params },
+    ready === null
+      ? null
+      : { snapshot: ready.snapshot, bounds: ready.output.bounds, params: ready.params },
   );
   // The exit scan is a separate recorded file keyed by token.
   const exitDependency = useExitDependency(
@@ -89,13 +144,18 @@ function usePanels(run: SimulationRun): Panels {
   return { venues, feeAudit, exitDependency, wrapperBasis };
 }
 
-/** The card, once every number it needs exists. */
+/**
+ * The card, once every number it needs exists.
+ */
 function Ready({
   run,
   panels,
+  detail,
 }: {
   readonly run: Extract<SimulationRun, { status: "ready" }>;
   readonly panels: Panels;
+  /** `verdict` collapses the two evidence tables; every claim and caveat still renders. */
+  readonly detail: PanelDetail;
 }) {
   return (
     <ResultCard
@@ -110,26 +170,9 @@ function Ready({
       exitDependency={panels.exitDependency}
       wrapperBasis={panels.wrapperBasis}
       hours={tradingHoursProfile(run.snapshot.series.hour)}
+      detail={detail}
     />
   );
 }
 
-/**
- * A run that did not happen.
- *
- * The message is the gate's own sentence when the pool was refused, and the engine's when
- * something else failed. Neither is reworded here: a second phrasing would be a second
- * claim about why the card is absent.
- */
-function Refused({ message }: { readonly message: string }) {
-  return (
-    <div className="result__notice">
-      <p className="state state--error" role="alert">
-        {message}
-      </p>
-      <p className="state">
-        <a href="#/discover">Pick a pool</a> and size the position again.
-      </p>
-    </div>
-  );
-}
+

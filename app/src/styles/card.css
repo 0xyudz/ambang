@@ -1,5 +1,5 @@
 /*
- * The card architecture: `.ts-card`, `.ts-card-head`, `.ts-sec`, `.ts-comp`, `.ts-meter`.
+ * The card architecture: `.ts-sec`, `.ts-comp`, `.ts-meter`.
  *
  * ## Why this file exists at all
  *
@@ -28,69 +28,15 @@
  * A score out of 100 is a magnitude, and a magnitude needs a length before it needs a
  * hue. The bar is drawn with `--accent` and the remainder with `--border`; the number is
  * printed beside it, so the bar is the second cue and never the only one.
+ *
+ * ## Why there is no `.ts-card` rule here
+ *
+ * There used to be: `.ts-card` and `.ts-card-head*` dressed the `Card`/`CardHead`
+ * components in `app/src/components/Card.tsx`. Nothing ever rendered those components, so
+ * the rules had no producer and were removed with them. The surface, padding and head
+ * baseline they described are still provided - by `.ui-card` and `.ui-card__head` in
+ * `system.css`, which is what every screen actually uses.
  */
-
-.ts-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--card-gap, var(--space-5));
-  padding: var(--space-5);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--surface);
-}
-
-/*
- * A card nested inside another card recedes to the vault floor, so the two surfaces are
- * distinguishable without a second border colour.
- */
-.ts-card .ts-card {
-  background: var(--bg);
-  border-color: var(--border);
-}
-
-/* ---------- the head ---------- */
-
-.ts-card-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  align-items: flex-start;
-  justify-content: space-between;
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--border);
-}
-
-.ts-card-head__text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.ts-card-head__title {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  color: var(--text);
-}
-
-.ts-card-head__qualifier {
-  margin: 0;
-  max-width: 68ch;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  line-height: 1.5;
-}
-
-.ts-card-head__aside {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
 
 /* ---------- sections ---------- */
 
@@ -111,8 +57,7 @@
   font-family: var(--font-mono);
   font-size: var(--text-xs);
   font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
 }
 
 /* ---------- the comparison ---------- */
@@ -153,6 +98,39 @@
   color: var(--text-muted);
   font-size: var(--text-xs);
   font-weight: 500;
+}
+
+/*
+ * A caption under a figure: where the value came from, or what qualifies it.
+ *
+ * The fee tier's provenance lives here rather than inside the value. Inline, the sentence
+ * `0.30% (a typical tier for this venue)` made one cell in a five-up row three times the
+ * width of its neighbours, so on a phone it wrapped to three lines while the rest stayed
+ * one and the row read as broken. Under the number it is a caption, which is what it is.
+ *
+ * `--text-faint` (5.30:1 on the card surface) rather than a lighter grey: this is the
+ * sentence that stops a venue-typical tier being read as this pool's own, so it has to be
+ * legible, not decorative.
+ */
+.ts-comp__note {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  font-style: italic;
+  line-height: 1.4;
+}
+
+/*
+ * A cell that may take a whole row when the grid narrows.
+ *
+ * Only a figure carrying a caption asks for this: `(a typical tier for this venue)` needs
+ * about twice a number's width to stay on one line. `grid-column: 1 / -1` is a no-op in a
+ * five-column track and a full row in a two-column one, so the desktop layout is unchanged.
+ */
+@media (max-width: 560px) {
+  .ts-comp__item--wide {
+    grid-column: 1 / -1;
+  }
 }
 
 /*
@@ -208,11 +186,6 @@
 }
 
 @media (max-width: 640px) {
-  .ts-card {
-    padding: var(--space-4);
-    border-radius: var(--radius-button);
-  }
-
   .ts-comp {
     gap: var(--space-3) var(--space-4);
   }

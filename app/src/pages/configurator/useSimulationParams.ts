@@ -13,7 +13,9 @@
 import { useCallback, useMemo, useState } from "react";
 
 import { buildParams, modelFor, readField } from "./param-fields.js";
+import { COMMITTED_WORDS } from "./sizing-subject.js";
 import type { FieldName, FieldRead } from "./param-fields.js";
+import type { SeriesWords } from "./sizing-subject.js";
 import type { FeeTier, PoolType } from "../../../../core/types/pool-meta.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
 
@@ -45,6 +47,14 @@ export type UseSimulationParamsInput = {
   readonly feeTier: FeeTier | null;
   readonly defaultLookbackDays: number;
   readonly defaultSizeUsd: number;
+  /**
+   * The vocabulary of the series, for the one message that names a unit.
+   *
+   * A lookback outside the clamp prints `Lookback must be between 7 and 730 days.` on a committed
+   * file. A live response's candles are hourly, and the same sentence would call the bound 730
+   * days when the field counts hours. The default keeps the committed message byte-identical.
+   */
+  readonly words?: SeriesWords;
 };
 
 export const FIELD_ORDER: readonly FieldName[] = ["size", "widthPct", "lookbackDays", "feeTier"];
@@ -57,12 +67,12 @@ function feeAsPercent(feeTier: FeeTier | null): string {
 type RawFields = Record<FieldName, string>;
 type Reads = Record<FieldName, FieldRead>;
 
-function readAll(raw: RawFields): Reads {
+function readAll(raw: RawFields, words: SeriesWords): Reads {
   return {
-    size: readField("size", raw.size),
-    widthPct: readField("widthPct", raw.widthPct),
-    lookbackDays: readField("lookbackDays", raw.lookbackDays),
-    feeTier: readField("feeTier", raw.feeTier),
+    size: readField("size", raw.size, words),
+    widthPct: readField("widthPct", raw.widthPct, words),
+    lookbackDays: readField("lookbackDays", raw.lookbackDays, words),
+    feeTier: readField("feeTier", raw.feeTier, words),
   };
 }
 
@@ -82,6 +92,7 @@ function firstBlocker(reads: Reads): string | null {
 }
 
 export function useSimulationParams(input: UseSimulationParamsInput): SimulationParamsState {
+  const words = input.words ?? COMMITTED_WORDS;
   const [raw, setRaw] = useState<RawFields>(() => ({
     size: String(input.defaultSizeUsd),
     widthPct: "10",
@@ -96,7 +107,7 @@ export function useSimulationParams(input: UseSimulationParamsInput): Simulation
     if (name === "feeTier") setFeeEdited(true);
   }, []);
 
-  const reads = useMemo(() => readAll(raw), [raw]);
+  const reads = useMemo(() => readAll(raw, words), [raw, words]);
   const fields = useMemo(() => toFieldStates(raw, reads), [raw, reads]);
   const params = useMemo(
     () => buildParams({ values: pickValues(reads), includeCosts, model: modelFor(input.poolType) }),

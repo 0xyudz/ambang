@@ -1,0 +1,66 @@
+{
+  "_comment": "Phase 10.4 candidate accounts. Addresses are copied from config/pools.json and config/stock-pools.json, which are the repository's own operational lists. Program ids are the owner programs measured on-chain in Phase 10.3. No entry here authorizes anything: this file is an input to a read-only capture, and a captured account is not a classification.",
+  "_provenance": "pool addresses: config/pools.json + config/stock-pools.json. program ids: docs/PHASE_10_3_REGISTRY_PROVENANCE_ASSESSMENT.md section 3.1, measured via getAccountInfo.",
+  "captures": [
+    {
+      "id": "ev-pool-orca-sol-usdc",
+      "kind": "pool-selector",
+      "label": "Orca SOL/USDC",
+      "address": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE"
+    },
+    {
+      "id": "ev-pool-raydium-clmm-sol-usdc",
+      "kind": "pool-selector",
+      "label": "Raydium CLMM SOL/USDC",
+      "address": "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv"
+    },
+    {
+      "id": "ev-pool-pancakeswap-usdt-usdc",
+      "kind": "pool-selector",
+      "label": "PancakeSwap v3 USDT/USDC",
+      "address": "4sC7TFsmHodm4sfFFBcKXKbL1K2V5pav52zAiokufnQy"
+    },
+    {
+      "id": "ev-pool-meteora-mu-usdc",
+      "kind": "pool-selector",
+      "label": "MU/USDC (Meteora)",
+      "address": "13MEx6gjRadJNUdmToaGSzgeWHLH7FzScUQS9Mc5nYF5"
+    },
+    {
+      "id": "ev-pool-raydium-clmm-spcx-usdc",
+      "kind": "pool-selector",
+      "label": "SPCX/USDC (Raydium CLMM)",
+      "address": "FjuBy7jjf9DXj9d3R7cHpvcnoFW2iQxf7F7P3vqx4Jza"
+    },
+    {
+      "id": "ev-pool-meteora-skhy-usdc",
+      "kind": "pool-selector",
+      "label": "SKHY/USDC (Meteora)",
+      "address": "DPAU7wDyMXDgNAfzQYMfyNqmTjzcoRsSPA2LeGH71hgi"
+    },
+    {
+      "id": "ev-program-orca-whirlpool",
+      "kind": "program-deployment",
+      "label": "Orca Whirlpool program",
+      "address": "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc"
+    },
+    {
+      "id": "ev-program-raydium-clmm",
+      "kind": "program-deployment",
+      "label": "Raydium CLMM program",
+      "address": "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK"
+    },
+    {
+      "id": "ev-program-pancakeswap-v3",
+      "kind": "program-deployment",
+      "label": "PancakeSwap v3 program",
+      "address": "HpNfyc2Saw7RKkQd8nEL4khUcuPhQ7WwY1B2qjx8jxFq"
+    },
+    {
+      "id": "ev-program-meteora-dlmm",
+      "kind": "program-deployment",
+      "label": "Meteora DLMM program",
+      "address": "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo"
+    }
+  ]
+}

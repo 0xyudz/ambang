@@ -35,7 +35,7 @@
  * there is one place per shape where the payload is defined
  * (`core/receipt/receipt-payload.ts`) and one place that decides the shape.
  */
-import { recomputeIssuedHash, recomputeLegacyHash } from "./build-receipt.js";
+import { recomputeIssuedHash, recomputeLegacyHash } from "./receipt-hash.js";
 import { readReceiptShape } from "../core/receipt/receipt-shape.js";
 import { asAuthorization } from "../core/receipt/receipt-shape.js";
 import type { Hasher } from "../core/hash/digest.js";
@@ -61,6 +61,8 @@ export type ReplayReceipt = {
   readonly snapshotHash: string;
   readonly params: SimParams;
   readonly authorization?: unknown;
+  /** P2-a. `unknown` for the same reason as `authorization`: parsed, not yet trusted. */
+  readonly configDigest?: unknown;
   readonly [key: string]: unknown;
 };
 
@@ -109,9 +111,10 @@ export function recomputeLegacyReceipt(input: ReplayInput): ReplayOutcome {
 /**
  * Replays an issued receipt.
  *
- * The authorization is read **from the receipt**, which is what makes the
- * authorization part of the claim: editing it changes the hash this function
- * returns, so the receipt stops matching itself.
+ * The authorization and the config digest are read **from the receipt**, which is what
+ * makes both part of the claim: editing either changes the hash this function returns,
+ * so the receipt stops matching itself. Neither can be supplied by the caller, so
+ * replay cannot be used to launder a substituted config.
  */
 export function recomputeIssuedReceipt(input: ReplayInput): ReplayOutcome {
   const shape = readReceiptShape(input.receipt);
@@ -127,6 +130,7 @@ export function recomputeIssuedReceipt(input: ReplayInput): ReplayOutcome {
         params: input.receipt.params,
         result: input.result,
         authorization: asAuthorization(input.receipt.authorization),
+        configDigest: asConfigDigest(input.receipt.configDigest),
       },
       hasher: input.hasher,
     }),
@@ -150,4 +154,20 @@ export function recomputeReceipt(input: ReplayInput): ReplayOutcome {
 
 function refused(problem: string): ReplayOutcome {
   return { kind: "malformed", problems: [problem] };
+}
+
+/**
+ * Narrows a config digest for a caller that has already read the shape.
+ *
+ * The shape reader has validated its form, so this is the cast that follows a check
+ * rather than one that replaces it — the same arrangement as `asAuthorization`. The
+ * guard is kept because `readReceiptShape` is not the only way to reach this module
+ * from untyped code, and a digest that is not a string must not be hashed as one.
+ */
+function asConfigDigest(value: unknown): string {
+  if (typeof value !== "string" || !/^sha256:[0-9a-f]{64}$/.test(value)) {
+    throw new Error("asConfigDigest: called on a config digest that was not validated first.");
+  }
+
+  return value;
 }

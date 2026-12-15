@@ -1,136 +1,407 @@
 /**
- * Pool Risk Passport styles
+ * Research module styles — Pool Risk Passport, Historical Analysis, 
+ * Cross-Venue Intelligence, and Strategy Autopsy.
+ *
+ * Uses canonical design tokens from tokens.css. No custom color definitions.
+ * All surfaces, text, and accents follow the established Ambang design direction.
  */
 
-.passport-page {
-  /* Page layout */
+/* ============================================================ research landing page */
+
+/*
+ * The four modules, as a two-column grid above the tablet breakpoint.
+ *
+ * ## Why a grid and not a vertical stack
+ *
+ * These are four *sibling* investigations of the same pool, and the reader's first job is
+ * to compare them — "which of these can answer my question". A stack makes that comparison
+ * a scroll: the availability chip of the fourth card is 900px below the first, so the four
+ * cannot be seen at once and the reader re-reads each card to remember the others. A grid
+ * puts all four in one field of view, which is what makes the set legible as a set.
+ *
+ * ## Why `minmax(0, 1fr)` and not `1fr`
+ *
+ * A bare `1fr` is `minmax(auto, 1fr)`, and `auto` resolves to min-content. The cards hold
+ * a 44-character pool address in their link text, so `auto` would let one card's
+ * unbreakable token widen its column and push the page into a horizontal scroll. The zero
+ * minimum is load-bearing here for the same reason it is in `.research-analysis-grid`.
+ *
+ * ## Why it collapses at 1024px and not 768px
+ *
+ * Two cards need ~480px each to keep their question sentence on one or two lines. Below
+ * that the question wraps to four lines, the two columns become uneven, and the comparison
+ * the grid exists for is lost — so the grid becomes a stack one step earlier than the
+ * narrowest breakpoint that could technically fit it.
+ */
+.research-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
+/*
+ * The card fills its grid cell so that two cards in one row are the same height.
+ *
+ * Without this a short card leaves a ragged gap under it and the row reads as a mistake
+ * rather than as a set. `height: 100%` is on the card, not the `li`, because the `li` is
+ * already stretched by the grid's default `align-items: stretch`.
+ */
+.research-list > li {
+  display: flex;
+}
+
+.research-list .research-card {
+  flex: 1;
+}
+
+.research-modules {
+  margin-top: var(--space-5);
+}
+
+.research-modules h2 {
+  margin: 0 0 var(--space-3) 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* Research module cards */
+
+/*
+ * One module, as a card. The card is a column: a head with the name and its availability
+ * chip, then the question it answers, then what it can do with the data actually committed,
+ * then the link.
+ *
+ * The left edge is the only coloured part. A module is either available or research-only —
+ * both are real, both are openable — so the edge is a neutral `--border-strong` rather than
+ * lime, which in this product means "a run was authorized" and would be a false claim on a
+ * card that opens a reading screen.
+ */
+.research-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-strong);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+}
+
+.research-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+/*
+ * The two states, distinguished by edge rather than by colour.
+ *
+ * `live` is a module that answers its question from committed data today. `research-only` is
+ * a module that explains and qualifies but cannot compute a number without a Planner result
+ * handed to it. Both are real and both open, so the difference is drawn as a solid versus a
+ * dashed edge — the same cue the old `.research-card--planned` used — and the chip above the
+ * card carries the words. A reader who cannot see the edge loses nothing.
+ */
+.research-card--live {
+  border-left-style: solid;
+}
+
+.research-card--research-only {
+  border-left-style: dashed;
+}
+
+.research-card__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--text);
+}
+
+.research-card__question {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text);
+  font-size: var(--text-base);
+}
+
+.research-card__today,
+.research-card__availability {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.research-card__link {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.research-card__link a {
+  color: var(--accent-text);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.research-card__link a:hover {
+  text-decoration: underline;
+}
+
+/* Badge variants for card status */
+
+.research-badge {
+  display: inline-block;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-button);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+/*
+ * An unremarkable trade.
+ *
+ * ## Why this is neutral and no longer the accent wash
+ *
+ * It was `--accent-wash` with `--accent-text` ink, i.e. the product's green tint — so on a table
+ * of fifty trades, fifty chips reading "Normal" were painted in the one colour the design system
+ * reserves for actions and granted states. Measured on `#/research-historical`, that column of
+ * green pills was the brightest thing on the page and read as fifty affirmative verdicts, when the
+ * only fact each one carries is that nothing was flagged. A status that means "no finding" is
+ * exactly what `.ui-tag` is for: a neutral metadata chip that is never lime.
+ *
+ * The amber `--warning` variant stays as it was. An anomaly is a finding, and the pair still
+ * differs in tone, in background and in the badge's own word — colour was never the only cue.
+ */
+.research-badge--normal {
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  font-weight: var(--weight-medium);
+}
+
+.research-badge--warning {
+  background: color-mix(in oklab, var(--warning) 15%, transparent);
+  color: var(--warning-text);
+}
+
+/* ============================================================ pool risk passport */
+
+/*
+ * The passport's four sections stack. `.passport-page` used to repeat what `.section-page`
+ * already does; the shell now supplies the wrapper, so this file only owns the content.
+ */
 .passport-content {
   display: flex;
   flex-direction: column;
-  gap: 2rem;
+  gap: var(--space-5);
 }
 
 .passport-section {
-  padding: 1.5rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.5rem;
-  background: var(--color-surface);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  background: var(--surface);
 }
 
 .passport-section__title {
-  font-size: 1.25rem;
+  margin: 0;
+  font-size: var(--text-lg);
   font-weight: 600;
-  margin-bottom: 1rem;
-  color: var(--color-text-primary);
+  color: var(--text);
 }
 
 .passport-section__hint {
-  font-size: 0.875rem;
-  color: var(--color-text-secondary);
-  margin-top: 1rem;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
   font-style: italic;
 }
 
-/* Fields layout */
+/* Definition list fields (Identity, Coverage, etc.) */
+
 .passport-fields {
   display: grid;
   grid-template-columns: 150px 1fr;
-  gap: 1rem 2rem;
-  margin-bottom: 1rem;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+}
+
+@media (max-width: 768px) {
+  .passport-fields {
+    grid-template-columns: 1fr;
+    gap: var(--space-3);
+  }
 }
 
 .passport-fields__term {
+  margin: 0;
   font-weight: 600;
-  color: var(--color-text-primary);
+  color: var(--text);
+  font-size: var(--text-base);
 }
 
 .passport-fields__value {
-  color: var(--color-text-primary);
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-base);
 }
 
 .passport-fields__value--code {
-  font-family: monospace;
-  font-size: 0.875rem;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
   word-break: break-all;
+  color: var(--text-muted);
 }
 
-.passport-freshness {
-  margin-top: 0.5rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--color-border);
+/*
+ * A short explanation inside a field's value, for the cases where a chip alone would leave
+ * the reader guessing (why a scan is absent, why completeness has no verdict).
+ *
+ * `--text-muted` on `--surface` is 9.37:1, so this is body copy and not a footnote. The top
+ * margin keeps it from touching the chip above it.
+ */
+.passport-fields__note {
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  max-width: var(--measure);
 }
 
-.passport-freshness p {
-  font-size: 0.875rem;
-  color: var(--color-text-secondary);
-  margin: 0.25rem 0;
+/* The prose a field carries when the whole value is a sentence rather than a chip. */
+.passport-fields__value-text {
+  display: inline-block;
+  max-width: var(--measure);
 }
 
+/* Coverage info and freshness */
+
+.passport-freshness,
 .passport-completeness {
-  margin-top: 0.5rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--color-border);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
 }
 
+.passport-freshness p,
 .passport-completeness p {
-  font-size: 0.875rem;
-  color: var(--color-text-secondary);
-  margin: 0.25rem 0;
+  margin: var(--space-1) 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
 }
 
 .passport-error {
-  color: var(--color-error);
-  font-size: 0.875rem;
-  margin-top: 0.5rem;
+  color: var(--danger);
+  font-size: var(--text-sm);
+  margin-top: var(--space-2);
+  font-weight: 500;
 }
 
 /* Risk observations */
+
 .passport-observations {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .passport-observation {
-  padding: 1rem;
-  background: var(--color-surface-secondary);
-  border-radius: 0.25rem;
-  border-left: 3px solid var(--color-accent);
+  padding: var(--space-4);
+  background: var(--surface-raised);
+  border-radius: var(--radius-button);
+  border-left: 3px solid var(--accent-alt);
 }
 
 .passport-observation__title {
   font-weight: 600;
-  font-size: 1rem;
-  margin-bottom: 0.5rem;
-  color: var(--color-text-primary);
+  font-size: var(--text-base);
+  margin: 0 0 var(--space-2);
+  color: var(--text);
 }
 
 .passport-observation__content {
-  font-size: 0.95rem;
-  color: var(--color-text-primary);
+  font-size: var(--text-base);
+  color: var(--text);
   line-height: 1.5;
+  margin: 0;
+}
+
+/*
+ * The classifier's own sentence, below the state's generic meaning.
+ *
+ * Quieter than the content above it on purpose: the meaning is what a reader needs first, and
+ * the rule id is the traceable detail. It carries its own top margin so it reads as a second
+ * line rather than as a continuation of the sentence before it.
+ */
+.passport-observation__reason {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin: var(--space-2) 0 0;
 }
 
 /* Limitations */
+
 .passport-limitations {
   list-style: none;
   padding: 0;
-  margin: 1rem 0;
+  margin: var(--space-4) 0;
 }
 
 .passport-limitation {
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--color-border);
-  font-size: 0.95rem;
-  color: var(--color-text-primary);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border);
+  font-size: var(--text-base);
+  color: var(--text);
 }
 
-.passport-limitation::before {
-  content: "⚠ ";
-  color: var(--color-warning);
-  margin-right: 0.5rem;
+/*
+ * The limitation's kind, printed before its sentence.
+ *
+ * This chip is the whole of D-14 in one element: it says whether the sentence below is a
+ * finding about the pool or a fact about the record. Both are neutral — neither is a
+ * failure — so neither takes the warning tone; the word carries the distinction, and the
+ * border style carries it a second time for a reader who cannot separate the two tones.
+ */
+.passport-limitation__kind {
+  display: inline-flex;
+  margin-right: var(--space-2);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+
+/* A finding is a live question about the pool: solid border, muted tone. */
+.passport-limitation__kind--finding {
+  border-style: solid;
+  color: var(--text-muted);
+}
+
+/* A record is a fact about what was written down: dashed, faint. */
+.passport-limitation__kind--metadata {
+  border-style: dashed;
+  color: var(--text-faint);
+}
+
+.passport-limitation__text {
+  color: var(--text);
 }
 
 .passport-limitation:last-child {
@@ -138,18 +409,19 @@
 }
 
 /* Next steps */
+
 .passport-next-steps {
-  margin-top: 2rem;
-  padding: 1.5rem;
-  background: var(--color-surface-secondary);
-  border-radius: 0.5rem;
+  margin-top: var(--space-6);
+  padding: var(--space-5);
+  background: var(--surface-raised);
+  border-radius: var(--radius-button);
 }
 
 .passport-next-steps__title {
   font-weight: 600;
-  font-size: 1.1rem;
-  margin-bottom: 1rem;
-  color: var(--color-text-primary);
+  font-size: var(--text-lg);
+  margin: 0 0 var(--space-4);
+  color: var(--text);
 }
 
 .passport-next-steps__list {
@@ -159,80 +431,1375 @@
 }
 
 .passport-next-steps__list li {
-  padding: 0.5rem 0;
-  font-size: 0.95rem;
-  color: var(--color-text-primary);
+  padding: var(--space-2) 0;
+  font-size: var(--text-base);
+  color: var(--text);
 }
 
 .passport-next-steps__list strong {
   font-weight: 600;
 }
 
-/* Footer */
-.passport-footer {
-  margin-top: 2rem;
-  padding-top: 2rem;
-  border-top: 1px solid var(--color-border);
-}
+/* Coverage issues and items */
 
-.passport-footer a {
-  color: var(--color-link);
-  text-decoration: none;
-}
-
-.passport-footer a:hover {
-  text-decoration: underline;
-}
-
-/* Research page pool selector */
-.research-passport-access {
-  margin-bottom: 3rem;
-  padding: 1.5rem;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 0.5rem;
-}
-
-.research-passport-access h2 {
-  font-size: 1.25rem;
-  font-weight: 600;
-  margin-bottom: 0.5rem;
-}
-
-.research-passport-access p {
-  color: var(--color-text-secondary);
-  margin-bottom: 1rem;
-}
-
-.research-passport-selector {
+.research-coverage-status {
   display: flex;
-  gap: 1rem;
-  align-items: center;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
-.research-passport-selector label {
-  font-weight: 500;
+.research-coverage-issue {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-button);
+  background: color-mix(in oklab, var(--warning) 10%, transparent);
+  border: 1px solid var(--warning);
 }
 
-.research-passport-selector select {
-  padding: 0.5rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.25rem;
-  background: white;
-  font-size: 0.95rem;
-}
-
-.research-passport-selector .ui-button {
+.research-coverage-issue__icon {
+  font-size: var(--text-lg);
   flex-shrink: 0;
 }
 
-.research-modules {
-  margin-top: 2rem;
+.research-coverage-issue__text {
+  font-size: var(--text-sm);
+  color: var(--text);
 }
 
-.research-modules h2 {
-  font-size: 1.25rem;
+.research-coverage-item {
+  display: grid;
+  grid-template-columns: 100px 1fr;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.research-coverage-item:last-child {
+  border-bottom: none;
+}
+
+.research-coverage-item__label {
+  font-weight: 500;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.research-coverage-item__value {
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+
+/*
+ * The two coverage tones, resolved here because the class audit (E-6) found them applied
+ * from TSX with no rule at all. Neither is a failure tone: `--complete` is fern (the same
+ * green `.ui-status--present` uses for "something exists") and `--partial` is muted, because
+ * a partial window is a smaller amount of real data rather than a fault.
+ */
+.research-coverage-item__value--complete {
+  color: var(--accent-alt-text);
   font-weight: 600;
-  margin-bottom: 1rem;
+}
+
+.research-coverage-item__value--partial {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.research-coverage-notes {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.research-coverage-notes__title {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: var(--space-2);
+}
+
+.research-coverage-notes__list {
+  margin: 0;
+  padding-left: var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.research-coverage-notes__list li {
+  margin: var(--space-1) 0;
+}
+
+/* The counts strip above a table: one bordered figure per measured value. */
+
+/*
+ * ## Why the figures are tiles in a grid rather than label-left/value-right rows
+ *
+ * The strip used to be a column of full-width rows: the label at the left edge, the value at the
+ * right. That worked while the panels were 570px wide, but with the analysis panels now spanning
+ * the full content width it put a label and the figure it names more than a thousand pixels apart,
+ * so a reader's eye had to cross the page to pair them — and the eye does that badly. A tile keeps
+ * a label directly above its own value, and the grid puts the tiles side by side, which is how the
+ * figures were meant to be compared in the first place.
+ *
+ * `auto-fit` with a 200px floor rather than a fixed column count: the same strip is used by the
+ * OHLCV, volume and trades panels, which carry four, four and three figures respectively, and it
+ * has to hold up at 1164px, at 720px and at 358px without a breakpoint per panel.
+ */
+.research-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: var(--space-3);
+}
+
+.research-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-button);
+  background: var(--surface-raised);
+  border-left: 3px solid var(--accent-alt);
+}
+
+.research-stat__label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1.4;
+}
+
+.research-stat__value {
+  color: var(--text);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-title-sm);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.research-stat__value--warning {
+  color: var(--warning-text);
+}
+
+/* Limitations list */
+
+.research-limitations-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/*
+ * A scenario is a heading, a one-line summary, and an explanation.
+ *
+ * The three parts sit side by side while there is room for them; `flex-wrap`
+ * lets the explanation drop to its own full-width line when there is not. The
+ * row used to be `nowrap`, so at 390px and at the three-across 1024px layout the
+ * explanation was pushed past the card and sheared off at the viewport edge
+ * (measured 25px and 29px of document overflow).
+ */
+/*
+ * One range-width scenario.
+ *
+ * ## Why the three parts are stacked rather than laid in a row
+ *
+ * The card used to be a wrapping row: the name, then the description beside it, then the
+ * explanation on a full-width line below. At 1440px the grid is three columns of about 370px,
+ * and a row leaves the description roughly 200px — measured on the live page as four lines of
+ * three words each ("Tight around entry; / more fee exposure / but higher risk / of exit") beside
+ * a one-line title, which is unreadable and makes the three cards different heights.
+ *
+ * A column gives every part the card's full width, so the title is a title, the description is a
+ * one-line subtitle under it, and the explanation reads as a paragraph.
+ */
+.research-scenario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border-radius: var(--radius-button);
+  background: var(--surface-raised);
+  border-left: 3px solid var(--warning);
+}
+
+.research-scenario__name {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title-sm);
+}
+
+/*
+ * The subtitle.
+ *
+ * Muted and a step down from the name, so the pair reads as a heading and its gloss rather than
+ * as two sentences at the same weight. It is the scenario's one-line summary; the explanation
+ * below carries the argument.
+ */
+.research-scenario__description {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.research-scenario__explanation {
+  margin: var(--space-2) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+/* Footer and next steps */
+
+/* ============================================================ historical market analysis */
+
+.research-time-selector {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  flex-wrap: wrap;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+}
+
+/*
+ * The four analysis panels.
+ *
+ * ## Why this is a single column
+ *
+ * It used to be `repeat(auto-fit, minmax(400px, 1fr))`, which at 1440px made two 570px columns.
+ * Measured on the live page, that produced two defects at once:
+ *
+ *   1. the OHLCV and Trades panels each hold a six-column table, and 518px of usable width for
+ *      six columns of timestamped figures is cramped enough that the price and volume columns
+ *      sit close together and are easy to misread across a row;
+ *   2. the panels are wildly different heights — OHLCV 2115px, Trades 3050px, Volume 312px — so
+ *      the grid paired the short Volume panel against a tall table and left the second row with
+ *      Trades alone in the left column and 570px of empty space beside it, three thousand pixels
+ *      tall.
+ *
+ * A column of full-width panels fixes both: each table gets the whole content width, and no panel
+ * is ever paired with one of a different height. The Volume panel is the only short one, and it
+ * reads as a compact strip rather than as a tall empty card because `.research-stats` lays its
+ * figures out in a row once it has the width.
+ *
+ * ## Why `minmax(0, 1fr)` and not `1fr`
+ *
+ * A bare `1fr` is `minmax(auto, 1fr)`, and `auto` resolves to the track's min-content width, so a
+ * panel holding a wide table forced the track wider than the viewport (measured 541px inside a
+ * 358px box at 390px). A zero minimum lets the track shrink and leaves the table to scroll inside
+ * `.research-table-container`.
+ */
+.research-analysis-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-5);
+}
+
+@media (max-width: 1024px) {
+  /*
+   * The module grid stacks at this breakpoint: two cards need ~480px each before their question
+   * sentence stops wrapping to four lines, and an uneven two-column row loses the side-by-side
+   * comparison the grid exists for.
+   *
+   * `.research-analysis-grid` is not listed here any more: it is a single column at every width,
+   * so it has nothing to stack.
+   */
+  .research-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.research-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+}
+
+.research-panel__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--text);
+}
+
+/*
+ * The coverage figures: label and value in two columns.
+ *
+ * A two-column grid rather than a table because this is a list of facts about one
+ * read, not a comparison across rows. `auto minmax(0, 1fr)` gives the labels their
+ * natural width and lets a long value (an ISO instant, a stop-reason sentence) wrap
+ * inside the remaining space instead of pushing the panel wider than the viewport.
+ *
+ * The values are monospaced below because they are figures a reader may compare down
+ * the column, and tabular digits are what make that possible.
+ */
+.research-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  max-width: var(--measure);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.research-facts dt {
+  color: var(--text-faint);
+  font-weight: var(--weight-semibold);
+}
+
+.research-facts dd {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+/* ============================================================ cross-venue intelligence */
+
+/*
+ * One step of the comparison flow: a heading and its content.
+ *
+ * The page had no `<h2>` at all — every state rendered its content directly under the page's
+ * `<h1>`, so a reader navigating by headings saw a single heading on a screen that asks them to
+ * choose a pair, then shows a table of verdicts. Each state is a step, and each step now names
+ * itself.
+ */
+.research-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/*
+ * A pool address inside running prose.
+ *
+ * Inline and monospaced, unlike `.research-table__pool-address` (which is a block built for a
+ * table cell). The sentence it sits in must stay a sentence, and a 44-character base58 token has
+ * no break opportunity — so it is abbreviated to the form the cards use, with the full value in
+ * the `title`.
+ */
+.research-address {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.95em;
+  font-weight: 400;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.research-pool-selector {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  flex-wrap: wrap;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+}
+
+.research-pair-selector {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.research-pair-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-3);
+}
+
+@media (max-width: 768px) {
+  .research-pair-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}
+
+.research-pair-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  background: var(--surface-raised);
+  cursor: pointer;
+  transition: all 0.15s ease-out;
+}
+
+.research-pair-card:hover {
+  border-color: var(--border-strong);
+  background: var(--surface);
+}
+
+.research-pair-card__title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text);
+  font-size: var(--text-base);
+}
+
+.research-pair-card__count {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.research-comparison-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.research-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+/*
+ * The table's caption, in the `.ui-table` house style: uppercase faint mono above the head.
+ *
+ * §4.10 and F-5 require a caption on every table. It carries the same summary as the
+ * region's accessible name, so a reader who navigates by table (rather than by region) is
+ * told what they landed in — and it is visible, so the sighted reader gets it too.
+ */
+.research-table caption {
+  padding: 0 var(--space-3) var(--space-2);
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+  text-align: left;
+}
+
+.research-table th {
+  text-align: left;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border-strong);
+  color: var(--text-muted);
+  font-weight: 600;
+  background: var(--surface-raised);
+}
+
+.research-table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+
+.research-table--comparison {
+  margin: 0;
+}
+
+.research-table__metric {
+  display: block;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.research-table__reason {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+/*
+ * The row header holds three things: the metric name, its verdict pill, and the reason.
+ * They are a column so the pill sits under the name and the reason under the pill, which
+ * is the order the reader asks the questions in ("what is it / can I compare it / why").
+ * `max-width` keeps a long reason from stretching the header column and squeezing the
+ * pool columns, which is what a reason in a trailing cell used to do.
+ */
+.research-table__metric-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-items: flex-start;
+  max-width: 22rem;
+}
+
+/* A pool's venue in a column header, above its address. */
+.research-table__pool-name {
+  display: block;
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* The shortened address under the venue, so two columns of one pair are told apart. */
+.research-table__pool-address {
+  display: block;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 400;
+}
+
+/*
+ * A stretch of hours the response did not carry.
+ *
+ * Dashed, not solid, and no hover: it is an absence rather than a data row. The tone is
+ * muted because the finding is "we have nothing here", not "something went wrong".
+ */
+.research-table__row--gap td {
+  border-top: 1px dashed var(--border-strong);
+  border-bottom: 1px dashed var(--border-strong);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-style: italic;
+}
+
+.research-table__row--gap strong {
+  color: var(--warning-text);
+  font-style: normal;
+}
+
+/*
+ * A trade the source flagged as anomalous.
+ *
+ * The row tint is the *second* cue: the badge in the Status column already prints the word
+ * `Anomalous`, and §6.6 requires that the distinction survive without colour. So the tint
+ * is a wash rather than a solid fill, and the badge stays the primary signal.
+ */
+.research-table__row--anomalous td {
+  background: color-mix(in oklab, var(--warning) 8%, transparent);
+}
+
+/*
+ * The basis a derived figure was computed over — "over 12 one-hour returns".
+ *
+ * Faint rather than muted, and small, because it qualifies the number beside it rather
+ * than competing with it. It is never the only place the basis appears: the sentence and
+ * the table caption say the same thing in prose.
+ */
+.research-stat__basis {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  line-height: 1.4;
+  font-variant-numeric: normal;
+}
+
+.research-table__cell--monospace {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  word-break: break-all;
+  color: var(--text-muted);
+}
+
+.research-table__code {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* ============================================================ cross-venue verdicts */
+
+/*
+ * The five comparability verdicts, at five distinguishable treatments.
+ *
+ * ## Why this rule had to exist at all (D-4)
+ *
+ * `CrossVenueTable.tsx` has always emitted `research-verdict research-verdict--<verdict>`,
+ * but no stylesheet defined either class. Every verdict therefore rendered as a bare
+ * inline span with the inherited colour, and `Comparable` and `Insufficient data` were
+ * byte-identical on screen (measured: padding 0px, border 0px none, transparent
+ * background, same colour, `display: inline`). The table was printing its most important
+ * judgement — can this metric be compared? — in a form that carried no signal at all.
+ *
+ * ## Why colour is the second cue and not the first
+ *
+ * A reader who cannot separate fern from amber still has to tell "the pools agree" from
+ * "the pools may not hold the same token pair". So the five verdicts differ on three
+ * axes at once, and only one of them is colour:
+ *
+ *   1. **The label text**, which is always printed: `Comparable`, `Partial`,
+ *      `Not comparable`, `Insufficient data`, `Unverified identity`.
+ *   2. **The border style**, which encodes the same distinction `.ui-status` uses:
+ *      solid = a positive finding, dashed/dotted = an absence. `Not comparable` and
+ *      `Insufficient data` are both absences (nothing was established) and so are both
+ *      non-solid — the same reasoning that makes `.ui-status--absent` dashed. They are
+ *      kept apart from each other by dash vs dot.
+ *   3. **The marker glyph**: a filled dot for a settled finding, a hollow ring for a
+ *      partial or undecided one, a diamond for the identity warning. Shape survives
+ *      greyscale, and it survives the two greens being confused.
+ *
+ * ## Why the pill carries its own background (D-8)
+ *
+ * The verdict sits inside a `<th>` of `.research-table th`, whose background is
+ * `--surface-raised`. On that surface the two lightest tones are the reason this pill
+ * paints its own background: `--text-faint` measures 4.68:1 there and
+ * `--accent-alt-text` 4.65:1 — both technically past the 4.5:1 body-text threshold, but
+ * by a margin thin enough that a size, weight or antialiasing change could take them
+ * under. Painting the pill on `--surface` instead (the card tone, one step darker) buys
+ * the margin back without inventing a colour or touching the palette:
+ *
+ *   `--accent-alt-text` on `--surface`  5.27:1
+ *   `--text-muted`      on `--surface`  9.37:1
+ *   `--text-faint`      on `--surface`  5.30:1
+ *   `--warning-text`    on `--surface` 12.44:1
+ *
+ * `--warning-text`, not `--warning`: the amber itself is 1.46:1 on white and is a
+ * stroke-only token, so the pill takes the amber as its *border* and the dark gold as its
+ * text.
+ *
+ * That is also the literal reading of the containment rule: `--text-faint` "never on
+ * `--surface-raised`". Here it never is.
+ *
+ * No new token is introduced. `--warning` and `--danger` keep their meanings; only
+ * `Comparable` earns a green, exactly as §3.4.4 requires.
+ */
+.research-verdict {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  /* Deliberately not `--surface-raised`: see the D-8 note above. */
+  background: var(--surface);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+/* The default marker: a filled dot, for a finding the evidence settled. */
+.research-verdict::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* A hollow ring, for a verdict that is partial or undecided rather than settled. */
+.research-verdict--partial::before,
+.research-verdict--insufficient-data::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+/* Solid border, fern: the one verdict that says the metric was actually established. */
+.research-verdict--comparable {
+  border-color: var(--accent-alt-text);
+  color: var(--accent-alt-text);
+}
+
+/* Solid border, neutral: some pools carry the metric, not all of them do. */
+.research-verdict--partial {
+  border-color: var(--border-strong);
+  color: var(--text-muted);
+}
+
+/*
+ * Dashed border: the pools were both observed and they disagree, so nothing is
+ * comparable. Dashed rather than solid because no measurement survived the comparison.
+ */
+.research-verdict--not-comparable {
+  border-style: dashed;
+  color: var(--text-muted);
+}
+
+/*
+ * Also dashed — the spec is explicit that both absences are dashed (§3.4.4: "`Not
+ * comparable` and `Insufficient data` are dashed because they are absences, not
+ * failures"). The two are told apart by the marker (filled dot vs hollow ring) and by
+ * tone; the label text differs as well. The tone is the lightest of the five, because
+ * this is the least of the five — but it is still 5.30:1 on the `--surface` this pill
+ * paints, because "we cannot tell" is information the reader needs.
+ */
+.research-verdict--insufficient-data {
+  border-style: dashed;
+  color: var(--text-faint);
+}
+
+/*
+ * Solid border, warning tone, diamond marker: the two sides may not be the same token
+ * pair, so the comparison may be between two different assets. `--warning` rather than
+ * `--danger` because nothing failed — the identity is simply unproven.
+ */
+.research-verdict--unverified-identity {
+  border-color: var(--warning);
+  color: var(--warning-text);
+}
+
+.research-verdict--unverified-identity::before {
+  border-radius: 1px;
+  transform: rotate(45deg);
+}
+
+.research-table-container {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+}
+
+.research-table-container .research-table {
+  margin: 0;
+}
+
+.research-comparison-legend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-button);
+  background: var(--surface-raised);
+  font-size: var(--text-sm);
+}
+
+/*
+ * The legend's own heading.
+ *
+ * It was a bare `<h3>`, so it inherited the browser's default 1em bold and sat at the same
+ * weight as the verdict terms beneath it — the heading did not read as a heading. It now uses
+ * the section-head scale so it matches every other sub-heading in the product.
+ */
+.research-comparison-legend__title {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title-sm);
+}
+
+.research-comparison-legend p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.research-comparison-legend strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ============================================================ strategy autopsy */
+
+.research-strategy-analysis {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/*
+ * The limitations disclosure.
+ *
+ * A `<details>` inside the analysis column, so it keeps the column's own rhythm while
+ * `.ui-explainer` supplies the summary typography and the open body. `padding` is the
+ * card's, because this element stands where a `.research-panel` would stand: it is the
+ * last of the three depths, and collapsing it must not make it look like a footnote.
+ */
+.research-limitations {
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+  max-width: none;
+}
+
+/* The summary names what is inside, so a reader knows what they would be opening. */
+.research-limitations summary {
+  font-size: var(--text-base);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.research-limitations[open] summary {
+  margin-bottom: var(--space-4);
+}
+
+/*
+ * A notice that may quote a pool address in running prose.
+ *
+ * A Solana address is 32–44 characters of unbroken base58 — the single most likely string in
+ * this product to overflow a phone. Measured on the autopsy page at 360px, the link notice
+ * holding one was 367px of text in a 278px box and pushed the document 48px wide, which is
+ * how a two-sentence warning became a horizontally scrolling page.
+ *
+ * `overflow-wrap: anywhere` rather than `word-break: break-all`: it only breaks a word that
+ * genuinely cannot fit, so ordinary prose keeps its normal break points and only the address
+ * is split. The address stays printed in full — shortening it here would remove the thing the
+ * sentence exists to let the reader check.
+ */
+.research-notice {
+  overflow-wrap: anywhere;
+}
+
+.research-assumptions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-4);
+}
+
+@media (max-width: 768px) {
+  .research-assumptions-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.research-assumption {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  background: var(--surface-raised);
+}
+
+.research-assumption__label {
+  font-weight: 600;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.01em;
+}
+
+.research-assumption__value {
+  font-size: var(--text-lg);
+  font-weight: 500;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * A cell nothing could fill. Deliberately muted rather than alarming: the reason beside it is
+ * the content, and colouring the word "Unknown" as a warning would present a documented gap as
+ * a defect. It is visually distinct from a measured value so a reader scanning the grid can see
+ * which cells are facts without reading every sentence.
+ */
+.research-assumption__value--unknown {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.research-sensitivity-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-4);
+}
+
+@media (max-width: 768px) {
+  .research-sensitivity-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Pool choice state */
+
+.research-pool-choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-button);
+  background: var(--surface-raised);
+}
+
+.research-actions {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+/* ============================================================ utility tweaks */
+
+/*
+ * Native dropdown popups.
+ *
+ * The closed control is already styled by `.ui-select` in `system.css`. The open
+ * popup list is painted by the OS/browser and ignores the control's own background,
+ * which is what produces a white list on a dark page. Scoping to the Research
+ * selectors keeps this off Discover and Stability, which have their own selects.
+ */
+.research-time-selector select option,
+.research-pool-selector select option {
+  background: var(--surface);
+  color: var(--text);
+}
+
+/*
+ * Mobile: let a table inside a padded panel bleed to the panel edges.
+ *
+ * The negative margin is only correct where the parent already supplies that
+ * 24px — `.research-panel` does, `.research-comparison-view` does not. Applied
+ * unscoped, the Cross-Venue table was pulled 8px past the viewport on each side
+ * (measured: 406px box in a 390px viewport). Scoping it to `.research-panel`
+ * keeps the bleed where the padding exists and leaves every other container
+ * sitting inside its own border.
+ */
+@media (max-width: 768px) {
+  .research-panel .research-table-container {
+    margin-left: calc(var(--space-5) * -1);
+    margin-right: calc(var(--space-5) * -1);
+    border-radius: 0;
+  }
+}
+
+/* ============================================================ historical market analysis — bands */
+
+/*
+ * The page body, as the design's five bands.
+ *
+ * ## Why this replaced a single-column grid of four panels
+ *
+ * `.research-analysis-grid` stacked one column of four `.research-panel` cards at every width. On
+ * the committed MU/USDC snapshot that produced a 2115px OHLCV card, a 3050px trades card and a
+ * 312px volume card in one column — measured at 1440 — so the page was a document with a chart
+ * buried in it. The design is five bands with a picture in the second one.
+ *
+ * `.research-analysis-grid` is still used by the live-history page, so it is untouched.
+ */
+.hist {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/*
+ * A band: the design's row of cards.
+ *
+ * `align-items: stretch` rather than `start`: the design draws a band as one row whose cards share
+ * a bottom edge, and a card that ends 200px short of its neighbour reads as an unfinished row.
+ * `.ui-split` sets `align-items: start`, so it is overridden here rather than at the primitive.
+ */
+.hist-band.ui-split {
+  align-items: stretch;
+}
+
+.hist-band > * {
+  min-width: 0;
+}
+
+/* ---------- the range chips, in the head's control slot ---------- */
+
+/*
+ * Three pills, one on, at the design's own position: the right edge of the head.
+ *
+ * The active chip is the product's one "selected" pairing — the tint wash with forest ink — which
+ * is the same treatment the pool page's window chips and the Planner's use, so a reader moving
+ * between the three screens sees one control.
+ */
+.hist-range {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+}
+
+.hist-range__chip {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.hist-range__chip:hover {
+  color: var(--text);
+}
+
+.hist-range__chip--on,
+.hist-range__chip--on:hover {
+  background: var(--surface-tint);
+  color: var(--primary);
+}
+
+.hist-range__chip:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* ---------- the chart band ---------- */
+
+/*
+ * The picture keeps the whole left column and the findings take the right.
+ *
+ * Measured on the design sheet: the chart card is 922 units and the findings card 340, in a
+ * 1300-unit column — about 5:2. `.ui-split--aside`'s 7fr 5fr gave the findings 41% and left the
+ * plot 582px of a 632px card, so the axis labels crowded the drawing while three short sentences
+ * had room to spare. 5fr 2fr at the app's 1164 wrap is 786 / 314, which is the design's proportion
+ * and still wide enough for the findings to read as sentences.
+ */
+.hist-band--chart {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 2fr);
+}
+
+@media (max-width: 960px) {
+  .hist-band--chart {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.hist-chart .chart {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.hist-chart .chart__plot {
+  min-height: 300px;
+}
+
+/*
+ * The three findings.
+ *
+ * A hairline between rows rather than a card each: they are three sentences about one measurement,
+ * so they must not carry the weight of the KPI row above them.
+ */
+.hist-findings__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hist-findings__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.hist-findings__row:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.hist-findings__title {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: 1.35;
+}
+
+.hist-findings__text {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+/* ---------- the four analysis panels ---------- */
+
+/*
+ * Four panels across, at the design's own widths.
+ *
+ * Measured on the sheet: 274 / 274 / 274 / 274 units in a 1164-unit column, with 16 units between
+ * them. `auto-fit` at a 240px floor reproduces that at the desktop width and wraps to two and then
+ * one as the column narrows, without a breakpoint per count.
+ */
+.hist-analysis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: var(--space-4);
+  align-items: stretch;
+}
+
+.hist-analysis > * {
+  min-width: 0;
+}
+
+.hist-panel {
+  height: 100%;
+}
+
+/*
+ * The headline figure of a lower panel.
+ *
+ * The display face and the design's size, because these are the numbers a reader scans the band
+ * for. An absent figure is a sentence in the sans face, never a zero and never an em dash.
+ */
+.hist-figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.hist-figure__value {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--type-title-sm);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-title-sm);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.hist-figure__absent {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-style: italic;
+  line-height: 1.45;
+}
+
+.hist-figure__basis {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+/*
+ * The label/value rows under a panel's figure.
+ *
+ * `auto minmax(0, 1fr)` so the label keeps its natural width and a long value wraps inside the
+ * remaining space instead of pushing the card wider than its track.
+ */
+.hist-facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.hist-facts__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.hist-facts__label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.hist-facts__value {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- the evidence band ---------- */
+
+/*
+ * The candle table is the wide column and the summary the narrow one, as the design draws it.
+ *
+ * The table's card must be allowed to shrink: a six-column table inside `minmax(auto, 7fr)` would
+ * otherwise force the track to its min-content width and push the page wider than the viewport —
+ * the same defect `.research-analysis-grid` documents. `min-width: 0` on the card plus the table's
+ * own scroll region is what lets it scroll instead.
+ */
+.hist-table-card {
+  min-width: 0;
+}
+
+.hist-table-card .research-table-container {
+  margin: 0;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+/*
+ * No cell in the candle table wraps.
+ *
+ * Measured at 1440 with the default rules: the timestamp cell broke into two lines
+ * (`2026-12-03 0` / `5:00`), so every row was 34px and the timestamp read as two numbers. The
+ * table is inside a scroll region, so its honest minimum width is free — the reader swipes
+ * rather than reads a truncated instant. The gap row is the one exception: its sentence is
+ * prose and must wrap.
+ */
+.hist-table-card .research-table th,
+.hist-table-card .research-table td {
+  white-space: nowrap;
+}
+
+/*
+ * The six columns at 8px of side padding, so the table fits its card at the desktop width.
+ *
+ * Measured: at the house 12px the six columns needed 610px in a 582px region, so the last column
+ * was cut and the reader had to swipe a table that nearly fitted. Six columns × 8px saved 48px and
+ * the table sets at 562px, inside the card, with the scroll region still there for narrow widths.
+ */
+.hist-table-card .research-table th,
+.hist-table-card .research-table td {
+  padding-left: var(--space-2);
+  padding-right: var(--space-2);
+}
+
+.hist-table-card .research-table__row--gap td {
+  white-space: normal;
+}
+
+/*
+ * The summary paragraph.
+ *
+ * `--measure` is the prose width the rest of the product uses, so a paragraph in a 476px card sets
+ * to the same line length as one on a page: the sentence names six figures and a reader comparing
+ * them down the lines needs the ragged edge to stay put.
+ */
+.hist-summary__body {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+/*
+ * The summary card's content sits under its heading, not pinned to the card's floor.
+ *
+ * The card is stretched to the table's height (they share a row), and `margin-top: auto` on the
+ * actions pushed them to the bottom — measured at 1440 that left 240px of blank surface between
+ * the paragraph and the buttons, which reads as a card that failed to load. The paragraph, the
+ * doors and the note are one block; the card's extra height is the row's, not the content's.
+ */
+.hist-summary__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ---------- the secondary band ---------- */
+
+.hist-coverage,
+.hist-tape {
+  min-width: 0;
+}
+
+/*
+ * The foot band's cards are not a designed pair, so they are not equalised.
+ *
+ * Measured at 1440: the coverage card's six rows, caveats and notes come to 740px while the
+ * volume-and-tape card's four figures come to 250px. `align-items: stretch` (which the other
+ * bands want, so a row shares a bottom edge) made the short card 490px of empty surface, which
+ * reads as a card whose content failed to render. These two are stacked evidence rather than a
+ * comparison, so each ends where its content ends.
+ *
+ * The selector repeats `.hist-band` because `.hist-band.ui-split` sets `stretch` at two classes
+ * and a single-class rule here would lose to it.
+ */
+.hist-band.hist-band--secondary {
+  align-items: start;
+}
+
+/*
+ * The trade tape inside the volume card.
+ *
+ * A top rule and a gap rather than a nested card: `.ui-card .ui-card` recedes to the raised
+ * neutral, which would demote the tape to a second-tier surface and read as a separate measurement
+ * of the same thing. It is a section of this card, so it is separated by a hairline.
+ */
+.hist-tape__trades {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.hist-tape__subhead {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.hist-tape__more > summary {
+  padding: var(--space-2) 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+.hist-tape__more > summary:hover {
+  color: var(--text);
+}
+
+.hist-tape__more[open] > summary {
+  margin-bottom: var(--space-2);
+}
+
+.hist-tape__more .research-table-container {
+  margin: var(--space-2) 0 0;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+/* ---------- narrow widths ---------- */
+
+/*
+ * Below 960 the bands are one column (`.ui-split` does that itself) and the plot keeps a minimum
+ * width its axis labels are legible at, scrolling inside its own box — the same rule `.chart__plot`
+ * applies everywhere else.
+ */
+@media (max-width: 960px) {
+  .hist-chart .chart__plot {
+    min-height: 240px;
+  }
+
+  /*
+   * No capped height on a phone or a tablet.
+   *
+   * `ScrollableTable`'s own docstring refuses a `max-height` for exactly this reason: a vertical
+   * scrollbar inside the wrapper traps the page's own scrolling on a touch screen, and the reader
+   * has to hit a 12px scrollbar to get past the table. At this width the table flows in the page
+   * and the reader scrolls one thing.
+   */
+  .hist-table-card .research-table-container {
+    max-height: none;
+    overflow-y: visible;
+  }
+}
+
+/*
+ * At 560px the KPI row is one card per row, so the sparkline gets the whole card width and the
+ * design's glyph shape is lost. Capping it keeps it a glyph rather than a chart.
+ */
+@media (max-width: 560px) {
+  .ui-kpi__spark {
+    max-width: 72px;
+  }
 }

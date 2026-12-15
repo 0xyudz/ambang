@@ -51,26 +51,256 @@
 
 /* ---------- Discover: controls ---------- */
 
-.discover__controls {
+/*
+ * The unified search block.
+ *
+ * One search field, the filters that narrow it, then the results — so the three
+ * read as one control rather than as three unrelated blocks.
+ */
+.unified-search {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-button);
-  background: var(--surface);
 }
 
 /*
- * The filters. A `flex-wrap` row of labelled selects rather than a sidebar: there are at
- * most four, they are one line on a wide screen, and a sidebar would push the first card
- * below the fold on a laptop.
+ * The search row.
+ *
+ * ## Why this is no longer a framed card
+ *
+ * It was a 24px-radius panel holding a labelled input, a button and a paragraph — which is a card
+ * around a single field. The design sheet draws the search as one flat row directly under the
+ * lede: a pill-shaped input with the button inside its right edge. Measured at 1440 the frame cost
+ * 156px of vertical space for one control, and it made the page open with three stacked surfaces
+ * (head, search card, KPI row) before a reader reached a figure.
+ *
+ * The field keeps its visible label and the explanatory sentence stays under the row, so nothing
+ * a reader relies on has gone; what has gone is a border that drew a box around one input.
+ *
+ * ## Why the results are outside this block
+ *
+ * A card inside a card recedes to the raised neutral (`.ui-card .ui-card`), so putting the
+ * pool list inside the search block would have quietly demoted all six cards to a second-tier
+ * surface. The block closes before the list starts.
  */
+.discover__search-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/*
+ * The field and its button on one line, at the shape the sheet draws: a wide pill with the
+ * action nested at its right edge.
+ *
+ * The input takes the row and the button keeps its width — `.ui-search__row` already declares
+ * that, so only the radii are restated here: a 9999px field beside a 24px button reads as two
+ * different controls, while a pill field and a pill button read as one row.
+ */
+.discover__search-panel .ui-search__input {
+  border-radius: var(--radius-pill);
+}
+
+.discover__search-panel .ui-search__row > .ui-button {
+  border-radius: var(--radius-pill);
+}
+
+/*
+ * The filters: a row of labelled selects on a wide screen, a two-column grid on a narrow
+ * one. A sidebar would push the first card below the fold on a laptop, and a single
+ * stacked column at 375px made the block 255px tall — taller than the first pool card.
+ */
+.discover__controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.discover__filters-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.discover__filters-label {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+/*
+ * What the filters are currently doing, in words.
+ *
+ * `--text-muted` rather than `--text-faint`: this sentence is the only statement of the
+ * filter state on a phone, where the selects are two to a row and their chosen values
+ * truncate. It is not decoration.
+ */
+.discover__filters-state {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* An active filter set is a fact the reader needs, so it is stated in body ink. */
+.discover__filters-state--active {
+  color: var(--text);
+}
+
+.discover__filters-clear {
+  min-height: 40px;
+  padding: var(--space-1) var(--space-3);
+}
+
 .discover__filters {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3) var(--space-4);
-  align-items: flex-end;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+
+/*
+ * One scope inside the bar: a sub-label and the controls that belong to it.
+ *
+ * The three scopes are what a reader has to be able to tell apart — a control that costs
+ * an API request, one that narrows the live rows, and one that narrows the committed
+ * catalogue — so each keeps its own caption.
+ *
+ * ## Why the groups are no longer bordered boxes
+ *
+ * They were three hairline panels side by side, which is the "wrap every group in a card" shape
+ * the design sheet does not have: its filter bar is one flat row of pills between two rules, and
+ * the scope is carried by the caption alone. Measured at 1440, the three boxes cost 264px of
+ * vertical space and made the bar read as a section of the page rather than as the control strip
+ * it is — the table began at 1745px, well below the fold.
+ *
+ * The captions still separate the scopes, and the `max-width: 640px` block still stacks them two
+ * to a row, so nothing a reader relies on has gone. What has gone is a second frame around
+ * controls that already sit inside the page's own band.
+ *
+ * ## Why this is a grid as well as a flex item
+ *
+ * The bar above is `display: flex`, so `flex: 1 1 15rem` here decides how the *groups* share
+ * the row: they sit side by side and may shrink to 15rem before wrapping. Inside, each group
+ * is a grid so that its own controls share the group's width instead of stacking in one
+ * column.
+ *
+ * That second part is a measured fix, not a preference. As a flex column the
+ * committed-catalogue group — three selects in a 574px box — was a 299px tall column: one
+ * select per row, each 548px wide, holding a label that needs 221px. It was the tallest
+ * object in the filter bar, the bar was 373px tall, and the live results started at 977px —
+ * below the 900px fold at 1440x900. As a grid the group is 214px, the bar 214px, and the
+ * results start at 892px.
+ *
+ * A group holds one, two or three controls depending on which scopes are present (the floor
+ * and ranking only exist for the megafilter; a catalogue group that cannot discriminate is
+ * dropped). `auto-fit` handles all three cases without a selector that counts children: one
+ * control takes the full width, two or three share it while they fit, and they stack when
+ * they do not.
+ *
+ * ## Why `minmax(min(13rem, 100%), 1fr)` and not `minmax(13rem, 1fr)`
+ *
+ * A bare 13rem floor is a *minimum*, so in a group narrower than 208px it does not shrink —
+ * it overflows. The catalogue group is 171px wide at 390px, and the bare floor measured
+ * 424px of document width in a 390px viewport, which is the horizontal scrollbar this
+ * product has a rule against. `min(13rem, 100%)` keeps the 208px preference where there is
+ * room and collapses to the container's own width where there is not.
+ *
+ * The floor is chosen from measured text: 208px plus the group's 12px padding and the
+ * control's 16px padding is ~236px, which clears the widest option label in the page's own
+ * font ("Mechanism not recorded", 189px). A larger floor drops to one column in a 574px
+ * group and undoes the change; a smaller one truncates that label.
+ *
+ * `1fr` and not `auto`: `auto` resolves to min-content, so a long option label would widen
+ * the track past its container rather than truncating inside the select.
+ *
+ * `flex: 1 1 15rem` does *not* make the groups stack on a phone: flex items shrink rather
+ * than wrap while they can, and below 640px the bar is switched to an explicit two-column
+ * grid anyway (see the `max-width: 640px` block), so this basis is not what decides the
+ * narrow layout.
+ *
+ * ## Why one group takes a wider basis
+ *
+ * The committed-catalogue group holds three selects and the live-rows group holds one. With
+ * both at a 15rem basis the three-control group measured 550px, which is two 208px tracks and
+ * so two rows — the catalogue's third select wrapped under the first two and the bar became
+ * 238px tall with an empty half beside it. `--wide` gives that group the 34rem its three tracks
+ * actually need (3 × 208px + 2 × 8px), so the bar is one row at desktop and the two groups still
+ * wrap onto their own lines below 1080px, where the split would otherwise starve them.
+ */
+.discover__filters-group {
+  display: grid;
+  flex: 1 1 15rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  align-content: start;
+  align-items: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.discover__filters-group--wide {
+  flex: 1 1 34rem;
+}
+
+/*
+ * The scope caption heads the group, so it spans every column rather than sitting in one.
+ *
+ * Without this the caption would be the first grid item and occupy a control-sized track,
+ * leaving a hole beside it.
+ */
+.discover__filters-group > .discover__filters-scope {
+  grid-column: 1 / -1;
+}
+
+/*
+ * A live control's wrapper spans the row: its note is full-width prose, not a control.
+ *
+ * `.asset-filter` holds the asset select *and* the paragraph explaining what the lane means,
+ * so it must not be dropped into a 13rem track beside a select.
+ */
+.discover__filters-group > .asset-filter {
+  grid-column: 1 / -1;
+}
+
+.discover__filters-group > .ui-field {
+  min-width: 0;
+}
+
+/*
+ * The scope's caption: what these controls narrow.
+ *
+ * `--text-muted` and uppercase-ish weight rather than body ink, because it labels the group
+ * and is not a value. It is a `<p>` and not a heading: it does not start a document section,
+ * and the bar's own "Filters" line is already the label for the whole block.
+ */
+.discover__filters-scope {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/*
+ * A filter select fills its track instead of holding the system's 10rem floor.
+ *
+ * The floor is right for a lone select in a form. In a grid of four it is what forces a
+ * single column at 375px, because two 160px controls plus a gap do not fit in a 311px
+ * content box. The chosen value truncates rather than the layout breaking, and
+ * `.discover__filters-state` above prints the full label in words.
+ */
+.discover__filters .ui-select {
+  width: 100%;
+  min-width: 0;
 }
 
 .discover__count {
@@ -81,13 +311,176 @@
   letter-spacing: 0.02em;
 }
 
+/*
+ * `.discover__count` is no longer printed by a browsable catalogue section - that block
+ * is gone - but it is still the count line under a search and under both live panels, so
+ * the rule stays. It is a shared way of printing "how many rows, and how complete", and
+ * three surfaces use it.
+ */
+
+/*
+ * The two discovery feeds, below the search box.
+ *
+ * The same frame as `.discover__search-panel` on purpose: both are "read the market
+ * now" panels on the same page, and a reader should not have to learn two frames for
+ * one idea. The difference is only that this one needs no input, so its action row
+ * sits directly under the hint rather than under a form.
+ */
+.feed-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+}
+
+.feed-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/*
+ * The count beside a block head's title, e.g. "4 live rankings".
+ *
+ * It sits at the far edge of the `.ui-block-head` row, which is already a
+ * `space-between` flex pair, so it needs no positioning of its own — only the type
+ * that says it is a qualifier on the heading rather than a second heading. Muted and
+ * one step down, so it cannot be mistaken for the title when the row wraps on a phone
+ * and the two land on separate lines.
+ */
+.feed-panel__count {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/*
+ * The asset lane: a select, its explanatory sentence, and a retry when the catalogue failed.
+ *
+ * `align-items: end` keeps the note on the select's baseline row on a wide screen; the note
+ * takes `flex-basis: 100%` so it wraps underneath rather than squeezing into a column beside
+ * the control. The failure block is a column of its own because it is news — a sentence and
+ * a button — and it must not sit inline with the label it qualifies.
+ */
+.asset-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.asset-filter > .ui-field {
+  flex: 1 1 12rem;
+}
+
+/*
+ * The asset lane's explanatory sentence, sitting beside its select.
+ *
+ * It takes the whole row because it is a qualification rather than a label: the control
+ * says "Tokenized stock" and this says what that means here — a match by mint address
+ * against CoinGecko's own RWA catalogue, and a filter over the rows already fetched.
+ * `flex-basis: 100%` wraps it under the select instead of squeezing it into a column
+ * beside one.
+ */
+.asset-filter__note {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+/* The catalogue could not be read: a sentence and the control that tries again. */
+.asset-filter__failure {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.asset-filter__failure > .ui-hint {
+  flex: 1 1 14rem;
+  margin: 0;
+}
+
+/*
+ * The provider's own description of what the list covers.
+ *
+ * Its own rule rather than a hint class because it must read as a quotation from the
+ * feed, not as Ambang's advice: full text colour, a left rule, and no muted grey. A
+ * reader who skips it will read "20 pools" as the whole market.
+ */
+.feed-panel__scope {
+  margin: 0;
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--border-strong);
+  max-width: var(--measure);
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+/*
+ * Liquidity events: a flat list, because each row is one fact with an instant and a
+ * direction. The two directions are coloured so a deposit and a withdrawal are not
+ * distinguished by the word alone — a reader scanning the list should not have to read
+ * every row to see which way the depth moved.
+ */
+.liquidity-events {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-width: var(--measure);
+}
+
+.liquidity-events > li {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.liquidity-events > li:last-child {
+  border-bottom: 0;
+}
+
+.liquidity-events__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.liquidity-events__add {
+  color: var(--success, #1a7f5a);
+  font-weight: 600;
+}
+
+.liquidity-events__remove {
+  color: var(--warning, #a8560a);
+  font-weight: 600;
+}
+
+/*
+ * The catalogue's own warnings: recordings that could not be read.
+ *
+ * ## Why the frame is not amber
+ *
+ * `border: 1px solid var(--warning)` was here, and `--warning` is 1.46:1 on white — a
+ * frame that measures as invisible is not a frame. The neutral `--border-strong` is the
+ * boundary (3.14:1) and the amber moves to the left bar, where it is a colour cue beside
+ * dark-gold text that already says what happened. This is the same shape as
+ * `.ui-alert-warning` in `system.css`, for the same reason.
+ */
 .discover__warnings {
   margin: 0;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--warning);
-  border-radius: var(--radius-button);
-  color: var(--warning);
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--warning);
+  border-radius: var(--radius-input);
+  color: var(--warning-text);
   font-size: var(--text-sm);
+  line-height: 1.55;
   list-style: none;
 }
 
@@ -123,7 +516,7 @@
 .live-search__completeness {
   flex: 1 1 20ch;
   margin: 0;
-  color: var(--warning);
+  color: var(--warning-text);
   font-size: var(--text-sm);
 }
 
@@ -158,12 +551,11 @@
   margin: 0;
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
 }
 
 .live-source__origin {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .live-source__freshness {
@@ -191,10 +583,10 @@
 /*
  * The list is a stack of cards, not a bulleted list.
  *
- * `DiscoverList` renders a real `<ul>` so the rows are announced as a list, which is the
- * correct structure - but a card is its own object and a disc marker beside it is visual
- * noise at best and, on a wide gutter, a stray dot floating away from the card at worst.
- * The list semantics stay; only the marker goes.
+ * Every list on this page renders a real `<ul>` so the rows are announced as a list,
+ * which is the correct structure - but a card is its own object and a disc marker
+ * beside it is visual noise at best and, on a wide gutter, a stray dot floating away
+ * from the card at worst. The list semantics stay; only the marker goes.
  */
 .pool-list {
   display: flex;
@@ -210,7 +602,7 @@
  * drawn in the accent. The other two stay moss: they are not failures.
  */
 .pool-card--simulation-available {
-  border-left: 3px solid var(--accent);
+  border-left: 3px solid var(--accent-alt);
 }
 
 .pool-card--research-only,
@@ -218,10 +610,74 @@
   border-left: 3px solid var(--border-strong);
 }
 
+/*
+ * An unobtained decision gets a dashed edge, not the solid moss one.
+ *
+ * The solid bar is the same treatment `research-only` and `data-unavailable` take, and both of
+ * those are findings about Ambang's evidence. "The authorization service did not answer" is not
+ * a finding at all, so it takes the product's "this is not a measurement" treatment instead —
+ * the same one `.ui-status--absent` uses — and the reader can see the difference between a
+ * verdict and an outage before reading a word.
+ */
+.pool-card--authorization-unavailable {
+  border-left: 3px dashed var(--border-strong);
+}
+
+/*
+ * The head: identity on the left, the capability chip on the right.
+ *
+ * `.ui-card__head` already wraps and justifies; this only groups the name and the venue
+ * so they wrap together instead of the venue dropping onto its own line when the chip
+ * takes the remaining width.
+ */
+/*
+ * The pool's name, which is the primary way into the pool's page.
+ *
+ * ## Why the title link gets a target box
+ *
+ * It measured 24px tall — the height of its own 20px line of text. That is the largest and
+ * most obviously clickable-looking thing on the card and it was the second-smallest target
+ * on it. Padding plus a `min-height` gives it a 40px box without changing its type: the
+ * negative inline margin keeps the label on the card's text edge, so the title still lines
+ * up with the venue line under it and the figures below.
+ */
+.pool-card .ui-card__title a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  margin-inline-start: calc(var(--space-2) * -1);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+}
+
+.pool-card .ui-card__title a:hover,
+.pool-card .ui-card__title a:focus-visible {
+  background: var(--surface-raised);
+}
+
+
+/*
+ * The head: identity on the left, the capability chip on the right.
+ *
+ * `.ui-card__head` already wraps and justifies; this only aligns the two to the top so a
+ * chip does not sit halfway down a two-line identity block.
+ */
+.pool-card__head {
+  align-items: flex-start;
+}
+
+.pool-card__identity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
 .pool-card__venue {
   margin: 0;
   color: var(--text-muted);
   font-size: var(--text-sm);
+  overflow-wrap: anywhere;
 }
 
 .pool-card__detail {
@@ -246,42 +702,107 @@
 
 .pool-card__rule code {
   color: var(--text-muted);
+  /*
+   * `code` is 0.92em globally (`tokens.css`), so inside this 12px line the rule id
+   * rendered at 11.04px — under the 12px floor the type scale itself calls "legal". The id
+   * is the one thing on the card a reader may copy into a bug report, so it is the last
+   * place to shrink. Inheriting keeps the monospace face and the 12px size.
+   */
+  font-size: inherit;
 }
 
+/*
+ * The five figures as a grid, not a wrapping row.
+ *
+ * ## Why this is a grid and not `.ts-comp`'s `flex-wrap`
+ *
+ * A wrapping row lays each line out by its own items' widths, so the fee cell — which now
+ * carries a caption under its number — made its line taller than the two beside it and the
+ * labels of the next line no longer sat under the labels of the first. Fixed tracks put
+ * every label on one baseline per row, which is what makes five figures comparable at a
+ * glance. The count comes from the data, not the layout: there are five.
+ *
+ * ## Why the track count steps
+ *
+ * Five across needs ~110px each, which a 1164px card has and a 343px phone does not. Three
+ * at tablet and two at phone keeps every label readable and every number un-truncated;
+ * five stacked in one column would be a 300px-tall block per card.
+ */
 .pool-card__figures {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-5);
   padding-top: var(--space-3);
   border-top: 1px solid var(--border);
 }
 
+/*
+ * A card's way in, as a control rather than a bare inline link.
+ *
+ * ## Why this is not just a link any more
+ *
+ * It was 21px tall — the smallest interactive target on the page, on the element every
+ * reader uses to reach a pool. Wise asks for 40px on a compact control. The padding and
+ * the `min-height` make it one, and the transparent background keeps it text-forward: it
+ * is still a link, not a CTA, and the only filled pill on the card is still the Planner
+ * action, which appears only when a classification authorised the engine.
+ *
+ * ## Why the negative inline margin
+ *
+ * The padding that creates the target also pushes the label 12px right of the card's text
+ * edge, so the link no longer lines up with the title above it. Pulling the start margin
+ * back by the same amount keeps the label on the type grid while the hit area stays wide.
+ */
 .pool-card__open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 40px;
+  margin-inline-start: calc(var(--space-3) * -1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-pill);
   color: var(--text-muted);
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: none;
+}
+
+.pool-card__open::after {
+  content: "→";
+  transition: transform var(--duration-fast) var(--ease-standard);
 }
 
 .pool-card__open:hover,
 .pool-card__open:focus-visible {
-  color: var(--accent);
+  background: var(--surface-raised);
+  color: var(--primary);
+}
+
+.pool-card__open:hover::after,
+.pool-card__open:focus-visible::after {
+  transform: translateX(2px);
 }
 
 /*
- * The one action. Lime fill, dark ink - the only filled lime on a Discover card, and it
+ * The one action. Forest fill, white ink - the only filled pill on a Discover card, and it
  * only exists when a classification authorised the engine.
  */
 .pool-card__action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
   padding: var(--space-2) var(--space-5);
-  border-radius: var(--radius-button);
-  background: var(--accent);
-  color: var(--accent-ink);
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  color: var(--on-primary);
   font-size: var(--text-sm);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   text-decoration: none;
 }
 
 .pool-card__action:hover,
 .pool-card__action:focus-visible {
-  background: var(--accent-strong);
+  background: var(--primary-hover);
 }
 
 .pool-card__unavailable {
@@ -291,31 +812,215 @@
   font-style: italic;
 }
 
-/* ---------- the pool detail page ---------- */
+/* ---------- the live pool table ---------- */
 
-.pool-detail__crumb {
-  margin: 0;
-  color: var(--text-faint);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  letter-spacing: 0.04em;
+/*
+ * The volume ranking as a dense table, because the question it answers is a comparison.
+ *
+ * ## Why the pool column is allowed to wrap and the figures are not
+ *
+ * A pool's name and venue are prose and may break anywhere; a figure that wrapped would
+ * be two numbers in one cell. `.ui-table__num` already sets `white-space: nowrap` on the
+ * figures, so only the identity column needs a rule — and it needs `min-width` as well,
+ * or the widest address would push every figure column off the right edge instead of
+ * letting the wrapper scroll.
+ */
+.pool-table {
+  /* The floor the identity column keeps before the wrapper starts scrolling. */
+  --pool-table-identity: 15rem;
 }
 
-.pool-detail__crumb a {
-  color: var(--text-muted);
+/*
+ * The frame is the scroll window, so its radius has to clip nothing: the caption sits
+ * outside the table's border box and a caption cropped at the first line is the one line
+ * that says what the rows are. `ScrollableTable` owns the frame, so the caption simply
+ * gets its own padding here rather than being clipped by an `overflow: hidden`.
+ */
+.pool-table-wrap {
+  max-width: 100%;
+}
+
+.pool-table__caption {
+  padding: var(--space-2) var(--space-3) 0;
+}
+
+/*
+ * ## Why the head is not sticky
+ *
+ * A sticky header needs a vertical scroll container, and `ScrollableTable` deliberately
+ * has no `max-height`: a scrollbar inside the wrapper traps the page's own scrolling on a
+ * phone, which is worse than the problem it solves. With no vertical scroll of its own the
+ * wrapper's scrollport never moves, so `position: sticky` here would be a rule that looks
+ * like a feature and does nothing. The column names are instead kept in view by the
+ * caption, which repeats what the rows are.
+ */
+
+/*
+ * The row's name, with the pair's discs beside it.
+ *
+ * ## Why the selector carries `.ui-table tbody`
+ *
+ * `.ui-table tbody th` sets `vertical-align: middle` and outranks a bare `.pool-table__pool`
+ * (one class plus two elements beats one class). A centred cell put the identity halfway down
+ * the row, so it floated between the top and the venue line instead of starting at the top.
+ *
+ * `display: flex` is deliberately absent: a flex `<th>` leaves the table's column model
+ * exactly as a flex `<td>` does, and the column boundary then stops being painted where the
+ * columns are.
+ */
+.ui-table tbody .pool-table__pool {
+  min-width: var(--pool-table-identity);
+  vertical-align: top;
+}
+
+/*
+ * The name and its venue, as one 40px target.
+ *
+ * A block rather than an inline-flex column, so the venue line can wrap inside the cell
+ * instead of spilling over the column boundary into the Reading column. The 40px floor is
+ * the repository's target size and it is reached by the two lines together, which is why
+ * the padding is horizontal only.
+ */
+.pool-table__name {
+  display: block;
+  min-height: 40px;
+  max-width: var(--pool-table-identity);
+  margin-inline-start: calc(var(--space-2) * -1);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-button);
+  color: var(--text);
+  font-weight: 500;
   text-decoration: none;
 }
 
-.pool-detail__crumb a:hover,
-.pool-detail__crumb a:focus-visible {
-  color: var(--accent);
+.pool-table__name:hover,
+.pool-table__name:focus-visible {
+  background: var(--surface-raised);
+  color: var(--primary);
 }
 
-.pool-detail__address {
-  margin: 0;
+/*
+ * The name's line: the discs and the ticker pair on one baseline.
+ *
+ * `overflow-wrap: anywhere` because a pair can be long and a table column cannot grow to
+ * fit it without pushing every figure off the screen.
+ */
+.pool-table__label {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.pool-table__label .token-pair {
+  margin-top: calc(var(--space-1) * -1);
+  vertical-align: middle;
+}
+
+/*
+ * The venue, network and shortened address, under the name.
+ *
+ * One line, muted, and allowed to wrap: this is the cell that tells two pools pairing the
+ * same tickers apart, so it may not be truncated to an ellipsis.
+ */
+.pool-table__venue {
+  display: block;
   color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.pool-table__address {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+}
+
+/*
+ * Origin and freshness, stacked, then any limitation.
+ *
+ * Two short words on separate lines rather than one joined phrase: "Live · Fresh" reads
+ * as a single compound claim, and the two are different facts that a cached reading and a
+ * stale one split apart. The limitation is the only text in this cell allowed the body
+ * colour, because it is the one thing here a reader must not miss.
+ *
+ * The spans are `display: block` inside a normal table cell, not a flex column: a flex
+ * `<td>` leaves the table's column model and the column boundary stops being painted where
+ * the columns are.
+ */
+.pool-table__reading {
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+.pool-table__reading > span {
+  display: block;
+  white-space: nowrap;
+}
+
+.pool-table__limitation {
+  max-width: 16rem;
+  color: var(--text-muted);
+  white-space: normal;
+}
+
+/*
+ * An absent figure. Muted and italic rather than a colour, for the reason `.ts-comp__value--
+ * missing` gives: not having measured something is not an error. The reason is the cell's
+ * `title`, so the dash is never unexplained and the column stays a column of numbers.
+ */
+.pool-table__missing {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/*
+ * At phone width the identity column narrows, but not below what a name needs.
+ *
+ * The discs are 47px of the column and the ticker pair another ~85px, so a 9rem floor
+ * (144px, less 16px of padding) wrapped "SOL / USDC" onto two lines — which made every row
+ * 101px on the one screen with the least room. 12rem holds the discs and a pair on one line
+ * and still leaves the wrapper scrolling for the figures, which it does at every width.
+ */
+@media (max-width: 560px) {
+  .pool-table {
+    --pool-table-identity: 12rem;
+  }
+}
+
+/* ---------- the pool detail page ---------- */
+
+/*
+ * The address, truncated with the full value one control away.
+ *
+ * A 44-character base58 string printed in full either wraps mid-token or overflows, and
+ * truncated alone it is unusable: the reader who wants to paste it has to select it by
+ * hand. So the visible text is elided, the `<code>` keeps the whole string for a screen
+ * reader, and `Copy` writes the exact value the route carries.
+ */
+.copyable {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  margin: 0;
+}
+
+.copyable__value {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
+}
+
+.copyable__button {
+  min-height: 40px;
+  padding: var(--space-1) var(--space-3);
+}
+
+.copyable__note {
+  flex-basis: 100%;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
 }
 
 /*
@@ -330,6 +1035,50 @@
   flex-wrap: wrap;
   gap: var(--space-2);
   margin: var(--space-2) 0 0;
+}
+
+/*
+ * The research doors on a live-only pool.
+ *
+ * A separate block from `.pool-detail__actions` because it answers a different
+ * question: the actions above are "where do I go from this page", while these are
+ * "what can I do with this pool". It also holds one closed door, and a closed door
+ * inside a row of links would read as a broken link rather than as a stated limit.
+ *
+ * A rule above the block, rather than a card: it is a footnote to the record, not a
+ * second record, and giving it a card frame would make it compete with the figures.
+ */
+.pool-detail__doors {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+/*
+ * One door per row, each with the sentence that keeps it honest.
+ *
+ * The note sits under its own link rather than beside it: a note long enough to say
+ * what a destination does not do is too long for a button row, and a note that wraps
+ * beside a button reads as belonging to the next one.
+ */
+.pool-detail__door-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-width: var(--measure);
+}
+
+.pool-detail__door-list li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-items: flex-start;
 }
 
 /*
@@ -350,12 +1099,25 @@
  * The coverage block: the two scans side by side on a wide screen, stacked on a narrow
  * one. Two columns rather than one because the two panels answer two independent
  * questions, and a reader comparing them should not have to scroll between them.
+ *
+ * ## Why the children get `min-width: 0`
+ *
+ * A grid item's automatic minimum size is its min-content width, and each child here
+ * holds a table whose min-content width is a whole row of unbreakable figures — 343px at
+ * the narrowest, which is wider than a 360px phone's content box. Without this, the track
+ * grows to fit the table instead of the table's own scroll container scrolling inside it,
+ * and the document overflows by the difference. The scroll container was already there;
+ * it simply could not be narrower than what it contained.
  */
 .pool-detail__coverage {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
   gap: var(--space-4);
   align-items: start;
+}
+
+.pool-detail__coverage > * {
+  min-width: 0;
 }
 
 /* The Basic-view summary of what the two scans found, before either panel is opened. */
@@ -389,54 +1151,392 @@
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--bg);
+  background: var(--surface-raised);
+}
+
+/* ---------- Pool Detail: the design sheet's composition ---------- */
+
+/*
+ * The chart card.
+ *
+ * ## Why the card takes the wider half
+ *
+ * The design gives the plot roughly 7 of every 12 units of the row and the passport the other
+ * 5, which is what `.ui-split--aside` already expresses. That ratio is not cosmetic: the passport
+ * is a ring plus four two-line rows, and at a third of the row its readings wrap mid-sentence
+ * while the chart still has room to spare.
+ *
+ * ## Why the plot gets a minimum height
+ *
+ * `AreaChart`'s SVG scales to its container's width, so in a wide card it is already tall
+ * enough. On a phone the card is 288px and the plot's 760-unit viewBox scales to 0.38, which
+ * puts the axis labels below 5px. `min-height` on the plot's scroll wrapper keeps the drawing
+ * at a readable size and lets the wrapper scroll horizontally instead — the same trade the
+ * price chart makes.
+ */
+.pool-chart .chart__plot {
+  min-height: 240px;
+}
+
+/*
+ * The sentence naming the one day that dominates the plot.
+ *
+ * It sits directly under the drawing and above the provenance note, because it is about the
+ * picture: a reader who is looking at a flat band with one wall needs the explanation where their
+ * eye already is. It is not a warning tone — the day is real and recorded — so it takes the
+ * product's neutral "this is worth knowing" treatment rather than amber.
+ */
+.pool-chart__outlier {
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+/*
+ * The window control: three chips, one of which is on.
+ *
+ * The active chip is `--surface-tint` with forest ink, the same pairing as the rail's active
+ * item and the KPI icon disc — the product has one "this is the selected one" treatment and this
+ * is it. The chips are 32px tall, which is the smallest a touch target may be inside a card row.
+ */
+.pool-chart__windows {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.pool-chart__window {
+  padding: 4px var(--space-3);
+  min-height: 32px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.pool-chart__window:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.pool-chart__window--on,
+.pool-chart__window--on:hover {
+  border-color: var(--surface-tint);
+  background: var(--surface-tint);
+  color: var(--primary);
+}
+
+/*
+ * The passport: ring beside list on a wide card, stacked when the card is narrow.
+ *
+ * `auto-fit` with a 180px floor rather than a breakpoint: the card's own width is what decides,
+ * and the same card sits in a 5/12 column on a desktop and in one column on a phone.
+ */
+.passport__body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-4);
+  align-items: center;
+}
+
+/*
+ * The ring, and the one sentence under it that carries the percentage its own legend would
+ * have printed.
+ *
+ * Centred rather than left-aligned: it is a glyph with a caption, and the caption belongs under
+ * the thing it describes.
+ */
+.passport-ring {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.passport-ring__caption {
+  margin: 0;
+  max-width: 22ch;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  text-align: center;
+}
+
+.passport-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.passport-list__row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  min-width: 0;
+}
+
+/*
+ * The mark: a filled disc for an established classification, a hollow one for an open question.
+ *
+ * The difference is carried by the fill as well as the icon, so the list can be scanned without
+ * reading four sentences. `--wise-success` is the product's own green for "a measurement exists";
+ * an open question takes the neutral border, never amber, because a missing scan is not a warning
+ * about the pool.
+ */
+.passport-list__mark {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-tint);
+  color: var(--accent-text);
+}
+
+.passport-list__mark .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.passport-list__row--open .passport-list__mark {
+  border: 1px dashed var(--border-strong);
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.passport-list__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.passport-list__label {
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+}
+
+/* The reading is the answer, so it is prose at the small size rather than a figure. */
+.passport-list__reading {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+/*
+ * A fact card's list.
+ *
+ * ## Why the rows are a two-column grid
+ *
+ * Every row is `label → reading`, and a reader compares them down the column. Left-aligned label
+ * and value at the far edge put a 200px gap between a term and its definition in a 320px card,
+ * which is the defect the result card's figure table had at full width. A fixed label column of
+ * `9rem` holds the longest label here ("Volume, last candle") on one line and keeps every reading
+ * in one vertical line.
+ *
+ * Below 400px the card is narrow enough that the two columns would each be under 90px, so the
+ * grid collapses and the label sits above its reading.
+ */
+.fact-list {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+}
+
+.fact-list__row {
+  display: contents;
+}
+
+.fact-list__label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1.45;
+}
+
+.fact-list__value {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* An absence is a sentence in the value's own place, never a dash with a hidden reason. */
+.fact-list__absent {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.fact-list__note {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+@media (max-width: 399px) {
+  .fact-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+
+  /* One column: the label needs a row of its own, and the gap between pairs does the grouping. */
+  .fact-list__row {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding-bottom: var(--space-2);
+  }
 }
 
 /* ---------- the pool in context, on a landing page ---------- */
 
+/*
+ * The card that says which pool this page is about.
+ *
+ * ## Why the leading edge is a hairline and not a colour
+ *
+ * The stripe states "this is the subject" and nothing else. It was `--border-strong`; it
+ * stays neutral, because the capability below it is what decides whether anything can be
+ * run and a green or red edge here would pre-empt that answer.
+ *
+ * ## Why the card is a column of three blocks
+ *
+ * Identity, data, capability — in that order, because each is the precondition of the
+ * next: which pool, whether there is data for it, whether Ambang may run it. Written as
+ * one flow of paragraphs the three ran together, and a reader who stopped after the first
+ * line read "Research only" as a judgement on the pool rather than on Ambang's evidence.
+ */
 .focus-pool {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-4) var(--space-5);
+  gap: var(--space-4);
+  padding: var(--space-5);
   border: 1px solid var(--border);
   border-left: 3px solid var(--border-strong);
   border-radius: var(--radius-button);
   background: var(--surface);
 }
 
+.focus-pool__identity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 .focus-pool__name {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-1) var(--space-3);
   align-items: baseline;
   margin: 0;
 }
 
 .focus-pool__label {
   color: var(--text-faint);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--text-xs);
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.01em;
 }
 
+/*
+ * The pool's name is the one title in this card, so it is set in the display face at the
+ * title scale. It is a link, so it carries the link's affordances: forest ink and an
+ * underline on hover and focus, never colour alone.
+ *
+ * ## Why it is an inline-flex box with a 40px floor
+ *
+ * Measured before the fix: 95x27. A 27px-tall link is the height of its own text, which
+ * is a comfortable mouse target and not a thumb one — and it is the card's primary door.
+ * The 40px floor is padding around the same 18px text, so nothing about the title moves.
+ */
 .focus-pool__name a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
   color: var(--text);
+  font-family: var(--font-display);
   font-size: var(--text-lg);
-  font-weight: 600;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-title-sm);
   text-decoration: none;
 }
 
 .focus-pool__name a:hover,
 .focus-pool__name a:focus-visible {
-  color: var(--accent);
+  color: var(--accent-text);
+  text-decoration: underline;
 }
 
-.focus-pool__date {
+/* The venue and the mechanism: prose first, the wire value after it, in mono. */
+.focus-pool__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
   color: var(--text-muted);
   font-size: var(--text-sm);
+}
+
+.focus-pool__venue {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+/*
+ * The data line: the day, the depth and the fetch time.
+ *
+ * On `--surface-raised` so it reads as a fact about the file rather than as part of the
+ * pool's identity. It is deliberately not a chip and not a colour: there is nothing here
+ * to act on, and the freshness is stated as numbers a reader can check against the file.
+ */
+.focus-pool__data {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-input);
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.focus-pool__data-label {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+.focus-pool__capability {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
 }
 
 .focus-pool__detail {
@@ -444,16 +1544,45 @@
   max-width: var(--measure);
   color: var(--text-muted);
   font-size: var(--text-sm);
+  line-height: 1.55;
 }
 
+/*
+ * The rule line.
+ *
+ * `font-size: inherit` on the `<code>` is load-bearing: `tokens.css` sets `code` to
+ * `0.92em`, so a 12px rule line rendered its `R01` at 11.04px - under the 12px floor this
+ * system holds everywhere else. Phase 10.8.4 measured exactly that on `#/planner`, and
+ * `discover-type-floor.test.ts` pins the same fix on the two other surfaces that hit it.
+ */
 .focus-pool__rule {
   margin: 0;
+  max-width: var(--measure);
   color: var(--text-faint);
   font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+.focus-pool__rule code {
+  color: var(--text-muted);
+  font-size: inherit;
 }
 
 /* ---------- the step list ---------- */
 
+/*
+ * The doors out of a section landing page.
+ *
+ * ## Why each step is a numbered row rather than a card
+ *
+ * A step list is a path, and a path has an order. Two identical cards stacked do not say
+ * "first, then" — they say "choose one". The number is the ordinal, the title is the
+ * door, and the detail is what is behind it.
+ *
+ * The ordinal is generated from the list position rather than carried in the data: the
+ * step table is ordered, and a number stored beside each step would be a second place the
+ * order lives.
+ */
 .step-list {
   display: flex;
   flex-direction: column;
@@ -461,120 +1590,170 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  counter-reset: step;
+}
+
+/* The `li` the list already applied and no stylesheet defined. */
+.step-list__item {
+  counter-increment: step;
 }
 
 .step-list__link,
 .step-list__blocked {
-  display: block;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-4);
   padding: var(--space-4) var(--space-5);
   border: 1px solid var(--border);
   border-radius: var(--radius-button);
   background: var(--surface);
   color: inherit;
   text-decoration: none;
-  transition: border-color 120ms ease;
+  transition: border-color var(--duration-fast) var(--ease-standard);
 }
 
 .step-list__link:hover,
 .step-list__link:focus-visible {
-  border-color: var(--accent);
+  border-color: var(--primary);
+}
+
+/* The ordinal, in the margin of the row. */
+.step-list__item > *::before {
+  content: counter(step);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  grid-row: 1 / span 2;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The step that opens a door earns the tint; the withheld one does not. */
+.step-list__link::before {
+  background: var(--surface-tint);
+  color: var(--primary);
 }
 
 /*
  * A withheld step is dashed and muted, and it is not a link at all - it is a `div` with
  * `aria-disabled`. A dashed *link* that navigates nowhere is the shape this product
  * spends its code avoiding.
+ *
+ * ## Why the reason is not faint
+ *
+ * `--text-faint` on a `--surface-raised` fill would be the least readable sentence on the
+ * page, and it is the one sentence that says why there is no door. The card is muted by
+ * its dashed border and its flat surface; the reason is `--text-muted` so it stays
+ * legible.
  */
 .step-list__blocked {
   border-style: dashed;
   background: transparent;
-  opacity: 0.75;
 }
 
 .step-list__title {
-  margin: 0 0 var(--space-1);
-  font-size: var(--text-base);
-  font-weight: 600;
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-title-sm);
+  line-height: 1.25;
 }
 
 .step-list__detail {
+  grid-column: 2;
   margin: 0;
   max-width: var(--measure);
   color: var(--text-muted);
   font-size: var(--text-sm);
+  line-height: 1.55;
 }
 
 .step-list__reason {
-  margin: var(--space-2) 0 0;
-  color: var(--text-faint);
-  font-size: var(--text-xs);
+  grid-column: 2;
+  margin: var(--space-1) 0 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+/* At 320px the ordinal and the title cannot share a line with the detail beside them. */
+@media (max-width: 399px) {
+  .step-list__link,
+  .step-list__blocked {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: var(--space-4);
+  }
 }
 
 /* ---------- Research ---------- */
 
-.research-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.research-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--border-strong);
-  border-radius: var(--radius-button);
-  background: var(--surface);
-}
-
-.research-card--planned {
-  border-left-style: dashed;
-}
-
-.research-card__head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  align-items: baseline;
-  justify-content: space-between;
-}
-
-.research-card__title {
-  margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 600;
-  letter-spacing: -0.015em;
-}
-
-.research-card__question {
-  margin: 0;
-  max-width: var(--measure);
-  color: var(--text);
-  font-size: var(--text-base);
-}
-
-.research-card__today,
-.research-card__link {
-  margin: 0;
-  max-width: var(--measure);
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.research-card__link a {
-  color: var(--accent);
-}
+/*
+ * The research module cards are styled in `research.css`, which owns the whole module
+ * surface — the grid, the card, and the states. They were defined here first, when the
+ * landing page was a vertical list of four rows, and the copy here outlived the rewrite:
+ * `.research-list` was still `flex-direction: column` while `research.css` laid the same
+ * list out as a two-column grid, so the two files disagreed about the page and the one
+ * imported later won. One owner now.
+ *
+ * `.research-list__note` stays: it is not part of the card and nothing else defines it.
+ */
 
 .research-list__note {
   margin: 0;
   max-width: var(--measure);
   color: var(--text-faint);
   font-size: var(--text-sm);
+}
+
+/* ---------- the recorded day list ---------- */
+
+/*
+ * One committed day, as a row that can be read on a phone.
+ *
+ * The date, the history depth and the hash were one run of text separated by middle dots,
+ * which at 375px wrapped into a paragraph of punctuation. Each part is its own line
+ * instead, with the hash — the part a reader copies — monospace and elided in the middle
+ * rather than at the end, so both the `sha256:` prefix and the tail stay visible.
+ */
+.pool-detail__day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.pool-detail__day-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: baseline;
+}
+
+.pool-detail__day-date {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.pool-detail__day-depth {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.pool-detail__day-hash {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
 }
 
 /* ---------- narrow screens ---------- */
@@ -585,16 +1764,588 @@
   .step-list__blocked,
   .research-card,
   .focus-pool,
-  .discover__controls {
+  .discover__search-panel {
     padding: var(--space-4);
   }
 
+  /*
+   * The filters as a two-column grid.
+   *
+   * One column of four selects made the block 255px tall at 375px — taller than the first
+   * pool card — so the reader had to scroll past the controls to see what they controlled.
+   * Two columns halve that, and the `minmax(0, 1fr)` tracks let a long option label
+   * truncate inside the select rather than widening the grid past the viewport.
+   *
+   * ## Why `align-items: start` and not `end`
+   *
+   * The old value was `end`, which aligned bare selects to a common baseline when the row
+   * was just a row of controls. Each scope is now a bordered group with its own caption, so
+   * bottom-alignment pushes the shorter group down and separates the two captions by the
+   * height difference — measured at 102px at 390px, which puts "Narrows the live rows" and
+   * "Narrows the committed catalogue" on different lines. A reader scanning the bar then
+   * has to work out which caption belongs to which group. Start-alignment puts both
+   * captions on one line, which is what makes the two groups read as a pair.
+   */
   .discover__filters {
-    flex-direction: column;
-    align-items: stretch;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
   }
 
   .pool-detail__coverage {
     grid-template-columns: 1fr;
   }
+
+  /* Three figures across at tablet width, where five would truncate a label. */
+  .pool-card__figures {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Two across on a phone: five stacked cells would be a 300px block per card. */
+@media (max-width: 560px) {
+  .pool-card__figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3) var(--space-4);
+  }
+}
+
+/*
+ * A single column only where two would leave a select too narrow to show its own value.
+ *
+ * At 320px the content box is 288px and a two-column track is ~132px — narrower than the
+ * word "Concentrated", so every option would truncate to `Concentra…`. One column there is
+ * the honest layout; the block is taller, but it is readable.
+ */
+@media (max-width: 340px) {
+  .discover__filters {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Pool Detail: the closing observations panel ---------- */
+
+/*
+ * The two observations, side by side in the design's row.
+ *
+ * `.ui-split--even` already gives the two halves equal width and collapses them at 960px. Each
+ * half is a tinted block rather than a bordered card, because the panel itself is the card: two
+ * cards inside a card would be two levels of nesting for two paragraphs, and `.ui-card .ui-card`
+ * would make the inner ones recede to the same tint this uses anyway.
+ */
+.pool-obs__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+}
+
+/* The head: icon, title, and the state chip on the right, wrapping together. */
+.pool-obs__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.pool-obs__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-tint);
+  color: var(--primary);
+}
+
+.pool-obs__icon .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.pool-obs__title {
+  flex: 1 1 auto;
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+}
+
+.pool-obs__body {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+.pool-obs__rule {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+}
+
+/*
+ * The list of missing readings.
+ *
+ * Label above reason, not beside it: the reasons are full sentences and a two-column layout at
+ * this width would put each one in a 20-character gutter. The label is the bold part, so the list
+ * can be scanned for *which* reading is missing before any reason is read.
+ */
+.pool-obs__gaps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pool-obs__gap {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+.pool-obs__gap:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.pool-obs__gap-label {
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+}
+
+.pool-obs__gap-reason {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+/*
+ * The door to the full passport.
+ *
+ * A quiet link rather than a filled button: the page's one filled action is "Size a position" in
+ * the head, and a second filled control at the bottom would compete with it. The arrow is the
+ * product's own affordance for "this goes somewhere else".
+ */
+.pool-obs__door {
+  color: var(--primary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+
+.pool-obs__door::after {
+  content: " \2192";
+}
+
+.pool-obs__door:hover,
+.pool-obs__door:focus-visible {
+  text-decoration: underline;
+}
+/* ---------- Discover: the summary band ---------- */
+
+/*
+ * The band the design sheet puts between the search row and the filter bar.
+ *
+ * ## Why it is a column of two rows and not a card
+ *
+ * The sheet's two rows are different objects: four independent KPI cards, then a split of a
+ * shortlist against a distribution. Wrapping both in one outer card would put four cards inside
+ * a card — and `.ui-card .ui-card` demotes the inner surface to the raised neutral, so the KPI
+ * cards would stop reading as the page's headline figures and start reading as a footnote of
+ * the band. The band is a plain column: its children are the surfaces.
+ *
+ * ## Why the gap is `--space-4` here and `--space-5` on the page
+ *
+ * These two rows are one idea seen twice — what this page adds up to, then which pools carry it
+ * — so they sit closer to each other than the page's own bands do. The page's gap is what
+ * separates the summary from the filter bar and the table.
+ */
+.discover__summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/*
+ * The shortlist band: the three largest rows of the ranking in hand.
+ *
+ * A card, because it is one panel beside another panel. `min-height` is deliberately absent:
+ * the split's two children are aligned at their tops, and forcing a shared height would either
+ * stretch the three cards' internal spacing or crop the distribution's rows.
+ */
+.share-band {
+  min-width: 0;
+}
+
+/*
+ * The three pool cards, side by side at desktop width and stacked when they cannot fit.
+ *
+ * ## Why the floor is 9.5rem and not 13rem
+ *
+ * `13rem` is the floor the filter groups use, and it is right there: a filter group holds a
+ * select whose chosen value has to be readable. This band is the *narrow half* of the page's
+ * split — measured at 542px at 1440 — so three 208px tracks plus two 12px gaps need 648px and
+ * do not fit. `auto-fit` then dropped to two columns and the third tile wrapped onto its own
+ * row, which made the band 277px tall beside a 360px distribution and broke the sheet's
+ * one-row-of-three.
+ *
+ * `9.5rem` (152px) is measured from the tile's own content: a 28px disc pair and the longest
+ * pair name the ranking holds ("JitoSOL / USDC", 118px at 14px semibold), less the 24px of
+ * horizontal padding the tile carries. Three of those plus the gaps is 480px, inside 542px, so
+ * the row stays one row at the desktop width the sheet is drawn at. Below that the
+ * `min(…, 100%)` collapse and the 560px breakpoint take over.
+ */
+.share-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * One pool in the shortlist.
+ *
+ * A bordered tile rather than a `.ui-card`: it is inside a card already, and a nested card
+ * would step down to the raised neutral and read as a lesser object than the panel holding it.
+ * The hairline and the flat surface keep it at the same tier as its neighbours.
+ *
+ * ## Why `flex-direction: column` is restated
+ *
+ * It is not a `.ui-card`, so the `.ui-card` column-flex rule does not apply here and the
+ * default `row` would put the discs, the name, the figure and the footer on one line. Stating
+ * it keeps the tile's rows independent of any future class it borrows.
+ */
+.share-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.share-card:hover,
+.share-card:focus-visible {
+  border-color: var(--border-strong);
+  background: var(--surface-raised);
+}
+
+/*
+ * The discs, on their own line above the pair's name.
+ *
+ * The sheet's tile leads with the artwork, and it is also the only arrangement that fits: a
+ * 47px disc pair beside a 12px gap leaves 73px of a 156px tile for a name that needs 118px, so
+ * beside the discs every name in the ranking truncated. The `min-height` keeps the name's
+ * baseline in the same place on a record whose sides could not be drawn at all.
+ */
+.share-card__discs {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+}
+
+/*
+ * The pair's name.
+ *
+ * One line, truncated: three tiles share the width of half the page at 1440, and a two-line
+ * name in one of them would make the three figures sit at different heights — which is the one
+ * thing a comparison of three numbers cannot afford. The full identity is the tile's `title`.
+ */
+.share-card__name {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The figure: the tile's headline, at the size the sheet gives it. */
+.share-card__figure {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-title-sm);
+  line-height: 1.2;
+}
+
+.share-card__label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+/*
+ * The tile's footer: liquidity on the left, the "this goes somewhere" mark on the right.
+ *
+ * `margin-top: auto` pins it to the bottom, so the three tiles' footers line up even when one
+ * name truncates and another does not.
+ */
+.share-card__foot {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.share-card__foot .icon {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+
+.share-card__liquidity {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* An unreported figure: muted and italic, never a zero. */
+.share-card__absent {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/*
+ * The overview card: the page's volume, and where inside it the volume sits.
+ *
+ * `min-width: 0` because the bars' label column is a `minmax(0, 1fr)` track and a long pool name
+ * would otherwise push the card past its split column instead of ellipsising.
+ */
+.share-panel {
+  min-width: 0;
+}
+
+/*
+ * The headline figure, sized to be the panel's answer rather than a caption.
+ *
+ * The sheet gives this number the largest type on the card — it is the figure the distribution
+ * below is a breakdown of — so it takes `--type-title-md` and the display weight, the same
+ * pairing `.ui-kpi__value` uses for a headline.
+ */
+.share-panel__headline {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.share-panel__value {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--type-title-md);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-title-sm);
+  line-height: 1.1;
+}
+
+.share-panel__label {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/*
+ * The scope sentence and the absence reason, under the figure.
+ *
+ * Both are body-sized prose, not captions: the scope is what stops `$12.4 K` from being read as
+ * a market total, and the reason is the whole content of the card when there is no sum.
+ */
+.share-panel__note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+/*
+ * At phone width the split's two halves stack, so each takes the full width it needs.
+ *
+ * The split itself already collapses at 960px (`.ui-split`); this is the narrower case, where
+ * three tiles can no longer sit side by side inside the shortlist's own column and the
+ * distribution's labels need the width back.
+ */
+@media (max-width: 560px) {
+  .share-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/*
+ * The panel's own explanation, folded to the foot.
+ *
+ * A disclosure rather than a paragraph under the heading: the four sentences are about how the
+ * panel works, not about the rows it is showing, so they belong where a reader who wants them
+ * can open them rather than between the heading and the ranking chips. The summary is a 40px
+ * target and the same quiet type .planner-scope__summary uses for the same job.
+ */
+.feed-panel__note {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.feed-panel__note-summary {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.01em;
+  cursor: pointer;
+}
+
+.feed-panel__note-summary:hover,
+.feed-panel__note-summary:focus-visible {
+  color: var(--text);
+}
+
+.feed-panel__note .ui-hint {
+  margin: var(--space-2) 0 0;
+}
+
+/* ---------- the committed catalogue band ---------- */
+
+/*
+ * The committed table is the live table's shape with the record's own columns.
+ *
+ * It inherits `.pool-table`'s identity floor and its missing-figure treatment because a reader
+ * who has just read one table should not have to learn a second one: the same venue line, the
+ * same shortened address, the same italic dash.
+ *
+ * ## Why the table has a floor of its own
+ *
+ * Six columns with a caption in one of them do not fit in every viewport, and the browser's
+ * answer to "does not fit" is to squeeze every column rather than to overflow. Measured on this
+ * build: at 1100 the fee column fell to 84px and `(a typical tier for this venue)` wrapped to
+ * four lines; at 768 it fell to 69px and wrapped to five, so a row grew from 83px to 130px and
+ * the one clause that qualifies the fee became a column of single words.
+ *
+ * 49rem is where that caption still sets in two lines. Below it the table keeps its width and
+ * `.scrollable-table` scrolls, which is what that wrapper exists for — the alternative is a
+ * table that reflows its own numbers to avoid a scrollbar.
+ */
+.committed-table {
+  min-width: 49rem;
+}
+
+.committed-table__value {
+  display: block;
+}
+
+/*
+ * The fee tier's provenance, as a caption inside the cell.
+ *
+ * `white-space: normal` overrides `.ui-table__num`'s nowrap for this one span, because
+ * `(a typical tier for this venue)` is a clause and not a figure: set on one line it makes the
+ * fee column three times the width of every column beside it. The 12rem cap lets it wrap to two
+ * lines so the number above it stays a number.
+ *
+ * It is not optional. `0.30%` alone reads as this pool's recorded tier, and for every Solana pool
+ * sampled the API recorded none — so the caption is the sentence that stops a venue-typical tier
+ * being read as a measurement of this pool.
+ */
+.committed-table__note {
+  display: block;
+  max-width: 12rem;
+  margin-inline-start: auto;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  font-style: italic;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+/*
+ * Every reason beneath the table, as its own block.
+ *
+ * A rule on the leading edge rather than a box: each item is a quotation from the classifier, and
+ * the same left-rule device `.feed-panel__scope` uses already says "this is the provider's own
+ * sentence, not Ambang's advice".
+ */
+.committed-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.committed-notes__title {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.committed-notes__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/*
+ * One cause: the column it is about, the pools it applies to, then the sentence.
+ *
+ * `flex-wrap` with the sentence at `flex-basis: 100%` puts the label and the pool names on one
+ * line and the sentence on the next, which is the reading order: what, where, why.
+ */
+.committed-notes__item {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--border-strong);
+}
+
+.committed-notes__label {
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.committed-notes__names {
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  line-height: 1.9;
+}
+
+.committed-notes__text {
+  flex-basis: 100%;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.committed-notes__text code {
+  color: var(--text-muted);
+  /* `code` is 0.92em globally, and the rule id is the one token a reader may copy. */
+  font-size: inherit;
 }

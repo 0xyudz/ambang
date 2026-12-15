@@ -26,19 +26,18 @@
  *
  * So a search record's token symbols are genuinely unknown, and the mapper
  * reports that rather than inventing them from `name`.
+ *
+ * The mapping itself lives in `market-pool-list.ts`, shared with the two
+ * discovery feeds, whose rows have the same shape. What is specific to this
+ * module is the endpoint and the fact that its completeness is about a *query*.
  */
 import type { ApiClient } from "../adapters/coingecko/client.js";
 import { createRecordingClient } from "../adapters/coingecko/recording-client.js";
 import { searchPools } from "../adapters/coingecko/endpoints/search.js";
-import { mapPoolRecord } from "../adapters/coingecko/mappers/pool-record.js";
-import type { RawIncluded, RawPoolResource } from "../adapters/coingecko/mappers/pool-record.js";
-import { classifyFreshness } from "../core/market/freshness.js";
-import type {
-  Completeness,
-  MarketNetwork,
-  MarketPoolRecord,
-} from "../core/types/market-data.js";
-import { toMarketProvenance, latestRetrievedAt } from "./market-provenance.js";
+import { LIST_INCLUDE } from "../adapters/coingecko/endpoints/search.js";
+import type { Completeness, MarketNetwork, MarketPoolRecord } from "../core/types/market-data.js";
+import { toMarketProvenance } from "./market-provenance.js";
+import { listContext, recordsFromRows } from "./market-pool-list.js";
 
 export type SearchMarketPoolsDeps = {
   readonly client: ApiClient;
@@ -61,12 +60,23 @@ export type SearchMarketPoolsResult = {
 /**
  * Searches, maps, and reports completeness.
  *
- * Rows that cannot be mapped are skipped rather than throwing the whole search:
- * a malformed row in a result list is one bad row, and a search that returned
- * nothing because of it would be a worse outcome than a search that returned
- * everything else. The skip is not silent — `records.length` against the raw row
- * count is what a caller would notice, and the completeness verdict is about
- * pages, not rows.
+ * The recording client wraps the real client once, so the provenance list is a
+ * record of the requests that were made rather than a reconstruction.
+ *
+ * ## Why an empty address result is not retried in another spelling
+ *
+ * A `solana_`-prefixed retry was tried and removed. Its motivating measurement was
+ * `query=<JUP token address>` returning zero rows, but that address was one character short:
+ * the provider's own pool detail names `JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN`, and
+ * the raw query returns twenty rows for it. Measured across 76 token addresses harvested from
+ * the provider's top-pools feed, the raw query returned rows for every one — zero empty
+ * results, so nothing for a fallback to rescue.
+ *
+ * The prefixed form is also unsafe as a general retry: `query=solana_1111…1111` returned 20
+ * unrelated pools, so a blind fallback would convert a genuine empty into false positives.
+ * A filter on the returned token addresses would make it sound, but there is no measured case
+ * left for it to serve. Adding an extra metered request per empty address search to fix a
+ * defect that does not exist would be worse than the empty result.
  */
 export async function searchMarketPools(
   deps: SearchMarketPoolsDeps,
@@ -75,62 +85,46 @@ export async function searchMarketPools(
   const network = deps.network ?? "solana";
   const recorder = createRecordingClient(deps.client, deps.now);
 
-  const result = await searchPools(recorder.client, {
-    query: options.query,
-    network,
-    maxPages: options.maxPages,
-    includeDex: true,
-  });
+  const result = await runSearch(recorder, network, options.query, options.maxPages);
 
-  const provenance = toMarketProvenance(recorder.calls());
-  const retrievedAt = latestRetrievedAt(provenance) ?? deps.now();
-  const freshness = classifyFreshness({
-    retrievedAt,
-    now: deps.now(),
-    ...(deps.freshForMs === undefined ? {} : { freshForMs: deps.freshForMs }),
-  });
-
-  const included = result.included as readonly RawIncluded[];
-  const records = result.rows.flatMap((row) => {
-    const mapped = tryMapRow(row, { network, included, freshness, provenance, origin: "live" });
-    return mapped === null ? [] : [mapped];
-  });
-
-  return { records, completeness: result.completeness };
+  return finish(deps, network, recorder, result);
 }
 
-type RowContext = {
-  readonly network: MarketNetwork;
-  readonly included: readonly RawIncluded[];
-  readonly freshness: MarketPoolRecord["freshness"];
-  readonly provenance: MarketPoolRecord["provenance"];
-  readonly origin: MarketPoolRecord["origin"];
-};
+/** One search, at the query the reader typed. */
+function runSearch(
+  recorder: ReturnType<typeof createRecordingClient>,
+  network: MarketNetwork,
+  query: string,
+  maxPages: number,
+) {
+  return searchPools(recorder.client, { query, network, maxPages, include: LIST_INCLUDE });
+}
 
-/** Maps one row, or reports that it was unusable. */
-function tryMapRow(row: unknown, context: RowContext): MarketPoolRecord | null {
-  if (typeof row !== "object" || row === null) return null;
+/** The mapping context for a run, from the requests the recorder saw. */
+function contextFor(
+  deps: SearchMarketPoolsDeps,
+  network: MarketNetwork,
+  recorder: ReturnType<typeof createRecordingClient>,
+  result: Awaited<ReturnType<typeof searchPools>>,
+) {
+  return listContext({
+    network,
+    included: result.included,
+    provenance: toMarketProvenance(recorder.calls()),
+    now: deps.now,
+    ...(deps.freshForMs === undefined ? {} : { freshForMs: deps.freshForMs }),
+  });
+}
 
-  try {
-    return mapPoolRecord(
-      {
-        network: context.network,
-        resource: row as RawPoolResource,
-        included: context.included,
-        retrievedAt: context.provenance[0]?.retrievedAt ?? "",
-      },
-      {
-        origin: context.origin,
-        freshness: context.freshness,
-        // Completeness belongs to the search, not to a row; the row's own
-        // resource arrived whole, so it is complete as a row.
-        completeness: { status: "complete", reason: null, pages: 1 },
-        provenance: context.provenance,
-      },
-    );
-  } catch {
-    // A row without an address cannot be attributed to a pool, so it is dropped
-    // rather than rendered with nothing behind it.
-    return null;
-  }
+/** The result for a completed search: the mapped rows and the run's completeness. */
+function finish(
+  deps: SearchMarketPoolsDeps,
+  network: MarketNetwork,
+  recorder: ReturnType<typeof createRecordingClient>,
+  result: Awaited<ReturnType<typeof searchPools>>,
+): SearchMarketPoolsResult {
+  return {
+    records: recordsFromRows(result.rows, contextFor(deps, network, recorder, result)),
+    completeness: result.completeness,
+  };
 }

@@ -64,6 +64,7 @@ import {
 import { spaceConsistencyCheck } from "./verify-space.js";
 import { programIdentityCheck } from "./verify-program.js";
 import { payloadAuthenticityCheck } from "./verify-payload.js";
+import { addressBindingCheck } from "./verify-address-binding.js";
 import type { Check, Expectations } from "./verify-vocabulary.js";
 
 export type { Check, CheckState, Expectations } from "./verify-vocabulary.js";
@@ -104,8 +105,31 @@ const NOT_ESTABLISHED: readonly string[] = [
   "chain-authenticity: a self-consistent artifact can be written by anyone (H1)",
   "venue-identity: an owner program address is not proof of a venue brand",
   "program-currency: program-identity binds the account to a configured program id; it does not re-read the chain (S2)",
-  "payload-provenance: a pool payload digest is only compared when one is pinned in configuration, and none is today; an unpinned payload reports `unknown` and blocks",
+  "payload-provenance: payload-authenticity anchors a pool payload to a pinned program deployment, which establishes the account *type*; it does not establish that these are the account's current bytes (S2), and a pool with no pinned deployment for its owner reports `unknown` and blocks",
+  "payload-substitution: address-payload-binding re-derives the pool address from the payload's own seeds, and that derivation is established only for Raydium CLMM and PancakeSwap v3; for Orca Whirlpool and Meteora DLMM no derivation reproduces the captured address, so the check reports `unknown` and blocks rather than claiming a binding that was never measured",
 ];
+
+/**
+ * The derivation functions a verification may consume, as one parameter.
+ *
+ * ## Why an object rather than two more positional arguments
+ *
+ * `verifyArtifact` already took three arguments a reader must remember the order of, and a
+ * fourth positional `unknown` (the program deriver) that every call site passed as a bare
+ * function. Adding a fifth positional function would make
+ * `verifyArtifact(a, e, h, deriveProgramAddress, derivePoolAddress)` a line where swapping
+ * two arguments type-checks as `unknown` and silently checks nothing — the exact class of
+ * mistake the fail-closed `unknown` typing was meant to prevent.
+ *
+ * So the derivers are named. Both stay `unknown` because a caller can pass anything, and
+ * each consuming check refuses a non-function by name rather than calling it.
+ */
+export type VerifierDerivers = {
+  /** R42's PDA deriver: `(programId, loaderProgramId) -> address`. */
+  readonly deriveProgramAddress?: unknown;
+  /** The pool-address deriver: `(seeds, programId) -> address`. */
+  readonly derivePoolAddress?: unknown;
+};
 
 /**
  * Verifies one artifact against explicit expectations.
@@ -119,16 +143,17 @@ const NOT_ESTABLISHED: readonly string[] = [
  * and a failing digest does not suppress the ownership reading — a reader needs to know
  * that the bytes are wrong *and* what they claimed.
  *
- * `deriveProgramAddress` is optional and typed `unknown` because not every caller needs
- * it: it is read only by `program-identity`, which is `not-applicable` for every kind but
- * `program-deployment`. A caller that verifies a deployment without supplying it gets
- * `unknown` and a blocked verdict — the fail-closed reading of a check nobody performed.
+ * `derivers` is optional and every field is typed `unknown` because not every caller needs
+ * them: `program-identity` reads only `deriveProgramAddress`, and
+ * `address-payload-binding` reads only `derivePoolAddress`. A caller that omits one gets
+ * `unknown` for that check and a blocked verdict — the fail-closed reading of a check nobody
+ * performed.
  */
 export function verifyArtifact(
   artifact: unknown,
   expectations: Expectations,
   hasher: Hasher,
-  deriveProgramAddress?: unknown,
+  derivers: VerifierDerivers = {},
 ): VerificationReport {
   const checks: readonly Check[] = [
     digestCheck(artifact, expectations, hasher),
@@ -140,8 +165,13 @@ export function verifyArtifact(
     sizeCheck(artifact, expectations),
     spaceConsistencyCheck(artifact, expectations),
     discriminatorCheck(artifact, expectations),
-    payloadAuthenticityCheck(artifact, expectations, hasher),
-    programIdentityCheck(artifact, expectations, deriveProgramAddress, hasher),
+    payloadAuthenticityCheck(artifact, expectations),
+    programIdentityCheck(artifact, expectations, derivers.deriveProgramAddress, hasher),
+    addressBindingCheck({
+      artifact,
+      expectations,
+      derivePoolAddress: derivers.derivePoolAddress,
+    }),
   ];
 
   return {

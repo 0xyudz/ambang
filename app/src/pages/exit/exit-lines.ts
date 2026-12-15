@@ -41,6 +41,19 @@ export type ExitRow = {
   readonly dex: string;
   readonly reserve: string;
   readonly share: string;
+  /**
+   * The same figure `share` formats, as a number, for a bar whose length is the share.
+   *
+   * ## Why the number travels beside the string
+   *
+   * The Intelligence dashboard draws this row as a distribution bar, and a bar needs a
+   * length. Recomputing `reserveUsd / observedReserveUsd` in the view would be a second
+   * copy of the arithmetic that produced the headline, which is exactly what this module
+   * exists to prevent — so the one calculation produces both forms and the renderer
+   * chooses which to show. `null` has the same meaning as the `—` in `share`: there is
+   * no denominator, so there is no share to draw.
+   */
+  readonly sharePct: number | null;
   /** The pool the position is in, so the row can be marked. */
   readonly isThisPool: boolean;
 };
@@ -79,27 +92,30 @@ function measured(reading: ExitDependency, pool: string): ExitPanel {
 }
 
 function row(route: ExitRoute, reading: ExitDependency, pool: string): ExitRow {
+  const sharePct = shareOf(route, reading);
+
   return {
     key: route.poolAddress,
     name: route.poolName,
     dex: route.dex ?? "unlisted venue",
     reserve: formatUsdCompact(route.reserveUsd),
-    share: shareOf(route, reading),
+    share: sharePct === null ? "\u2014" : formatPctPoints(sharePct, 1),
+    sharePct,
     isThisPool: route.poolAddress === pool,
   };
 }
 
 /**
- * One row's share of the stable total.
+ * One row's share of the stable total, as a number, or `null` when it cannot be stated.
  *
- * `—` rather than `0%` when the total is not positive: a row cannot hold a share of
- * nothing, and printing `0%` would claim the pool holds none of a market whose size
- * was never established.
+ * `null` rather than `0` when the total is not positive: a row cannot hold a share of
+ * nothing, and a zero would claim the pool holds none of a market whose size was never
+ * established. The caller prints `—` for the same reason.
  */
-function shareOf(route: ExitRoute, reading: ExitDependency): string {
-  if (!(reading.observedReserveUsd > 0)) return "\u2014";
+function shareOf(route: ExitRoute, reading: ExitDependency): number | null {
+  if (!(reading.observedReserveUsd > 0)) return null;
 
-  return formatPctPoints((route.reserveUsd / reading.observedReserveUsd) * 100, 1);
+  return (route.reserveUsd / reading.observedReserveUsd) * 100;
 }
 
 function pending(): ExitPanel {

@@ -67,6 +67,10 @@ async function main() {
   const snapshotOk = snapshot.canonicalHash === actualSnapshotHash;
   const rebuilt = recompute(engine, receipt, snapshot, config, actualSnapshotHash);
   const pin = decidePin(engine, receipt);
+  const configVerdict = engine.decideConfigVerdict({
+    receipt,
+    currentDigest: engine.sha256(engine.canonicalize(config)),
+  });
 
   const findings = compareReceipt({
     receipt,
@@ -75,6 +79,7 @@ async function main() {
     snapshotOk,
     rebuilt,
     pin,
+    configVerdict,
   });
 
   const online = args.signature !== null;
@@ -87,6 +92,7 @@ async function main() {
     findings,
     online,
     pin,
+    configVerdict,
   })) {
     console.log(line);
   }

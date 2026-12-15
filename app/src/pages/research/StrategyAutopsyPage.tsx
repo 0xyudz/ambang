@@ -1,217 +1,85 @@
 /**
  * Strategy Autopsy — research workspace for analyzing LP strategy assumptions.
  *
- * Shows what a strategy assumes, how assumptions affect outcomes, and what
- * evidence supports or challenges them.
+ * ## Three modes, stated on screen
  *
- * For authorized pools: displays simulation results.
- * For research-only pools: explains assumptions and limitations qualitatively.
+ * When the page is opened from a Planner result link it shows the assumptions that result
+ * named and labels the analysis "result-backed". When it is opened bare it shows a
+ * qualitative explanation and says, in the reader's terms, that no Planner result was handed
+ * over — so it has not performed an autopsy. And when the address names a pool the catalogue
+ * does not hold, it reads that pool live and labels the analysis "live market analysis":
+ * three facts from the market record, four stated unknowns, and no claim to a result.
+ *
+ * The third mode is what stops catalogue membership from gating this module. A pool read live
+ * is a real pool, and refusing to describe it because no file records it would make the
+ * research surfaces reachable only for addresses Ambang had already committed.
+ *
+ * The module never runs a simulation of its own: the numerical autopsy belongs to the
+ * Planner, which owns the engine, the gate and the receipt.
+ *
+ * ## Why the mode banner is derived from the analysis and not from the link
+ *
+ * This page used to print, whenever a link carried a result, *"Opened from a Planner result
+ * for {pool} on {date}. The assumptions below are the ones that result named."* Measured on
+ * the live page with a link for a research-only pool, that sentence rendered directly above a
+ * panel headed **"Qualitative analysis"** with no assumptions panel beneath it. The page
+ * asserted evidence it was not showing — including for a link naming a different pool
+ * entirely.
+ *
+ * The banner is now `modeBanner(analysis)`, which reads the mode `analyzeStrategy` actually
+ * returned. A link whose assumptions were not applied cannot announce that they were, and
+ * `linkNotice` says separately what happened to the link.
+ *
+ * ## Why this file is a shell
+ *
+ * The page owns one decision — which state to render — and `AutopsyBodies.tsx` and
+ * `AutopsyPanels.tsx` own what each state says. Resolving the subject is `useAutopsySubject`,
+ * because that is four sources agreeing rather than a rendering decision.
  */
+import { useAutopsySubject } from "./useAutopsySubject.js";
+import { StrategyAnalysisView } from "./AutopsyPanels.js";
+import { LiveBody, MalformedLink } from "./AutopsyBodies.js";
+import { linkPoolOf } from "./autopsy-link.js";
+import { PoolPicker } from "./PoolPicker.js";
+import { ResearchBack, ResearchModuleShell } from "./ResearchShell.js";
 
-import { useMemo, useState } from "react";
-import { Loading } from "../../components/Loading.js";
-import { useDiscover } from "../discover/useDiscover.js";
-import { analyzeStrategy, extractAssumptions } from "./useStrategyAutopsy.js";
-import type { DiscoverRow } from "../discover/discover-rows.js";
-
-export function StrategyAutopsyPage({ onBack }: { readonly onBack: () => void }) {
-  const { rows } = useDiscover();
-  const [selectedPool, setSelectedPool] = useState<DiscoverRow | null>(null);
-
-  const analysis = useMemo(() => {
-    if (!selectedPool) return null;
-    // In a full implementation, would load simulation here
-    // For now, qualitative analysis only
-    return analyzeStrategy(selectedPool, null);
-  }, [selectedPool]);
+export function StrategyAutopsyPage({ query }: { readonly query: string }) {
+  const subject = useAutopsySubject(query);
 
   return (
-    <section className="section-page research-workspace">
-      <header className="ui-page-head">
-        <p className="ui-eyebrow">Strategy Autopsy</p>
-        <h1 className="ui-page-head__title">Analyze LP Strategy Assumptions</h1>
-        <p className="ui-page-head__lede">
-          Inspect strategy assumptions, range sensitivity, and supporting evidence.
-          This is analytical research, not investment advice.
-        </p>
-      </header>
+    <ResearchModuleShell
+      module="Strategy Autopsy"
+      title="Analyze LP Strategy Assumptions"
+      lede={
+        "Inspect what an LP strategy assumes and how range width trades off fee capture " +
+        "against exit risk. This is analytical research, not investment advice."
+      }
+    >
+      {subject.showPicker ? <PoolPicker rows={subject.rows} onSelect={subject.select} /> : null}
 
-      {/* Pool selector */}
-      <div className="research-pool-selector">
-        <label className="ui-field">
-          <span>Select a pool</span>
-          <select
-            className="ui-select"
-            value={selectedPool?.entry.pool ?? ""}
-            onChange={(e) => {
-              const pool = rows.find((r) => r.entry.pool === e.target.value);
-              setSelectedPool(pool ?? null);
-            }}
-          >
-            <option value="">— Choose a pool —</option>
-            {rows.map((row) => (
-              <option key={row.entry.pool} value={row.entry.pool}>
-                {row.entry.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      <AutopsyBody subject={subject} />
 
-      {/* Pool selected: show analysis */}
-      {selectedPool && analysis ? (
-        <StrategyAnalysisView row={selectedPool} analysis={analysis} />
-      ) : null}
-
-      {/* No pool selected */}
-      {!selectedPool ? (
-        <p className="ui-hint">Select a pool to begin strategy analysis.</p>
-      ) : null}
-
-      <div className="research-actions">
-        <button className="ui-button ui-button--quiet" type="button" onClick={onBack}>
-          ← Back to Research
-        </button>
-      </div>
-    </section>
+      <ResearchBack />
+    </ResearchModuleShell>
   );
 }
 
-function StrategyAnalysisView({
-  row,
-  analysis,
-}: {
-  readonly row: DiscoverRow;
-  readonly analysis: any;
-}) {
-  if (!analysis.authorized) {
-    return (
-      <div className="research-strategy-analysis">
-        <section className="research-panel">
-          <h2 className="research-panel__title">Authorization Status</h2>
-          <p className="ui-hint ui-hint--warning">{analysis.reason}</p>
-          <p className="ui-hint ui-hint--muted">
-            This pool cannot be simulated, so Strategy Autopsy shows qualitative analysis only.
-            The assumptions below are typical LP strategy choices; numerical simulation results
-            are not available.
-          </p>
-        </section>
+/**
+ * Which body state to render.
+ *
+ * Five named states rather than a nested ternary chain: a link this module could not read, a
+ * committed pool with a finished analysis, a pool the catalogue does not hold whose live record
+ * was read, a live read in flight or failed, and no pool chosen at all.
+ */
+function AutopsyBody({ subject }: { readonly subject: ReturnType<typeof useAutopsySubject> }) {
+  const { target, row, analysis, livePool, live } = subject;
+  const linkPool = linkPoolOf(target);
 
-        <StrategyAssumptionsPanel assumptions={analysis.assumptions} />
-        <RangeSensitivityPanel sensitivities={analysis.sensitivities} />
-        <StrategyLimitationsPanel />
-      </div>
-    );
+  if (target?.kind === "malformed") return <MalformedLink reason={target.reason} />;
+  if (row !== null && analysis !== null) {
+    return <StrategyAnalysisView analysis={analysis} linkPool={linkPool} />;
   }
+  if (livePool !== null) return <LiveBody pool={livePool} live={live} linkPool={linkPool} />;
 
-  // Authorized pool
-  return (
-    <div className="research-strategy-analysis">
-      <p className="ui-hint">
-        This pool is authorized for simulation. Full strategy analysis and sensitivity
-        calculations are available in the Planner.
-      </p>
-      <StrategyAssumptionsPanel assumptions={analysis.assumptions} />
-      <RangeSensitivityPanel sensitivities={analysis.sensitivities} />
-      <StrategyLimitationsPanel />
-    </div>
-  );
-}
-
-function StrategyAssumptionsPanel({ assumptions }: { readonly assumptions: any }) {
-  if (!assumptions) return null;
-
-  return (
-    <section className="research-panel">
-      <h2 className="research-panel__title">Strategy Assumptions</h2>
-      <div className="research-assumptions-grid">
-        <div className="research-assumption">
-          <span className="research-assumption__label">Pool</span>
-          <span className="research-assumption__value">{assumptions.poolName}</span>
-        </div>
-        <div className="research-assumption">
-          <span className="research-assumption__label">Token Pair</span>
-          <span className="research-assumption__value">{assumptions.tokens.join(" / ")}</span>
-        </div>
-        <div className="research-assumption">
-          <span className="research-assumption__label">Mechanism</span>
-          <span className="research-assumption__value">
-            {assumptions.mechanism ?? "Unknown (research only)"}
-          </span>
-        </div>
-        <div className="research-assumption">
-          <span className="research-assumption__label">Position Size</span>
-          <span className="research-assumption__value">{assumptions.positionSize}</span>
-        </div>
-        <div className="research-assumption">
-          <span className="research-assumption__label">Range Width</span>
-          <span className="research-assumption__value">{assumptions.rangeWidth}</span>
-        </div>
-        <div className="research-assumption">
-          <span className="research-assumption__label">Fee Assumption</span>
-          <span className="research-assumption__value">{assumptions.feeAssumption}</span>
-        </div>
-        <div className="research-assumption">
-          <span className="research-assumption__label">Entry Price</span>
-          <span className="research-assumption__value">${assumptions.entryPrice.toFixed(6)}</span>
-        </div>
-        <div className="research-assumption">
-          <span className="research-assumption__label">Current Price</span>
-          <span className="research-assumption__value">${assumptions.currentPrice.toFixed(6)}</span>
-        </div>
-        <div className="research-assumption">
-          <span className="research-assumption__label">Price Change</span>
-          <span className="research-assumption__value">{assumptions.priceDistance}</span>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function RangeSensitivityPanel({ sensitivities }: { readonly sensitivities: any[] }) {
-  return (
-    <section className="research-panel">
-      <h2 className="research-panel__title">Range Trade-offs</h2>
-      <p className="ui-hint">
-        LP strategy effectiveness depends heavily on range width. These scenarios explain the
-        trade-offs; numerical results are available only for authorized pools.
-      </p>
-      <div className="research-sensitivity-grid">
-        {sensitivities.map((scenario) => (
-          <div key={scenario.widthPct} className="research-scenario">
-            <h3 className="research-scenario__name">{scenario.name}</h3>
-            <p className="research-scenario__description">{scenario.description}</p>
-            <p className="research-scenario__explanation">{scenario.explanation}</p>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function StrategyLimitationsPanel() {
-  return (
-    <section className="research-panel">
-      <h2 className="research-panel__title">Important Limitations</h2>
-      <ul className="research-limitations-list">
-        <li>Strategy Autopsy is analytical research, not investment advice.</li>
-        <li>
-          Historical analysis shows past behavior; it does not predict future LP returns.
-        </li>
-        <li>
-          Market volatility, fee structure, and mechanism design all affect strategy performance.
-        </li>
-        <li>
-          Authorized simulation results are available only for committed pools with valid evidence.
-        </li>
-        <li>
-          Research-only pools show qualitative analysis only; numerical simulation is unavailable.
-        </li>
-        <li>
-          Pool creation date, fee assumptions, and mechanism classification are independent of
-          market data.
-        </li>
-      </ul>
-    </section>
-  );
+  return <p className="ui-hint">Select a pool above to begin strategy analysis.</p>;
 }

@@ -1,51 +1,58 @@
 /**
- * Running one simulation in the browser, from a committed snapshot.
+ * Running one simulation, by asking the trusted boundary.
  *
- * ## The order is the evidence chain, and the page cannot reorder it
+ * ## What changed, and why it matters
  *
- * Fetch the snapshot, prove it matches its own `canonicalHash`, simulate, build
- * the receipt. `runSimulation` owns that order and refuses a tampered file, so
- * this hook does not simulate anything itself — it supplies the five dependencies
- * the use case asks for and turns the outcome into render states.
+ * This hook used to call `runSimulation` itself: it fetched the snapshot, read the
+ * registry, computed the gate, ran the engine and minted the receipt. Every line
+ * of that was correct, and all of it ran in the browser — so the browser was the
+ * authority, and a modified client could mint an authorized-looking receipt
+ * without any of it happening.
  *
- * The hasher is `core/hash/sha256.ts`, the pure-TS implementation. It has to be
- * the same function `scripts/verify.mjs` uses on a judge's machine, or the hash
- * on screen would be a number nobody could reproduce. The Node adapter imports
- * `node:crypto` and cannot run here; `crypto.subtle` is asynchronous and `Hasher`
- * is synchronous by design. `tests/unit/hash/sha256.test.ts` compares the two
- * implementations against `node:crypto` at the padding boundaries.
+ * It now posts a request to `application/simulation-api/` through
+ * `simulation-client.ts` and renders what comes back. It cannot mint a receipt,
+ * and an architecture check keeps it that way.
  *
- * ## Why the snapshot is fetched here and then read synchronously
+ * ## Why there is no longer a preflight refusal
  *
- * `RunSimulationDeps.readSnapshot` is synchronous, because the engine and the use
- * case are synchronous and a Promise inside them would spread. The browser's data
- * source is `fetch`. So the snapshot is awaited once, and the synchronous reader
- * the use case is given returns that same object. The use case still calls it, so
- * there is one code path rather than a browser special case.
+ * There used to be one: this hook classified against the raw committed registry and returned
+ * its own sentence when that classification refused. But the server classifies against the
+ * registry **after** merging the deployment's policies, and the freshness policy is never
+ * committed. So the preflight refused R36 for every pool while the server would have
+ * authorized, and a correctly configured deployment could not run anything. A screen that
+ * decides before asking is a screen that can be wrong about the answer it never heard.
  *
- * ## Every failure is a message, never a zero
+ * The run route is the authority, and its refusal is the sentence this screen prints. A
+ * refusal that reaches the reader therefore names the rule the server actually applied, from
+ * the evidence the server actually read.
  *
- * A stale link, a missing file, a tampered hash and a refused parameter all end up
- * as `status: "error"` with a sentence. A card rendered from zeros would look
- * like a measured result that happened to be terrible.
+ * ## Why the resolution gap and the diagnosis are still computed here
+ *
+ * Neither is part of the evidence chain. `computeResolutionGap` compares two
+ * resolutions of the same snapshot and `diagnosePosition` audits the score; both
+ * are pure functions over the run's own output. Adding them to the receipt's
+ * inputs would move `resultHash` for every stored receipt, so they stay beside it,
+ * and each returns a value rather than throwing — a defect in a panel must never
+ * replace a card whose own numbers are correct.
  */
 import { useEffect, useRef, useState } from "react";
 
-import { runSimulation } from "../../../../application/run-simulation.js";
 import { computeResolutionGap } from "../../../../application/compute-resolution-gap.js";
 import { diagnosePosition } from "../../../../application/diagnose-position.js";
 import type { Receipt } from "../../../../application/build-receipt.js";
 import type { ResolutionGapOutcome } from "../../../../application/compute-resolution-gap.js";
-import { sha256 } from "../../../../core/hash/sha256.js";
 import type { PositionDiagnosis } from "../../../../core/types/diagnosis.js";
 import type { RunGate } from "../../../../core/types/authorization.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
 import type { SimulateOutput } from "../../../../core/types/simulate-io.js";
 import type { Snapshot } from "../../../../core/types/snapshot.js";
 import { APP_CONFIG } from "../../state/app-config.js";
-import { refusalMessage } from "../../state/refusal-message.js";
-import { gateFor, loadGateEvidence, trustedNow } from "../../state/run-gate.js";
-import { loadSnapshot } from "../../state/snapshot-store.js";
+import { refusedGate } from "../../state/refusal-message.js";
+import { requestRun } from "../../state/simulation-client.js";
+import type { RefusedGate } from "../../state/refusal-message.js";
+import type { RunFailureKind, RunRequest } from "../../state/simulation-client.js";
+
+export type { RunRequest } from "../../state/simulation-client.js";
 
 export type SimulationRun =
   | { readonly status: "loading" }
@@ -56,36 +63,45 @@ export type SimulationRun =
       readonly snapshot: Snapshot;
       readonly params: SimParams;
       /**
-       * The decision the card's own run was issued under.
+       * The decision the run was actually issued under.
        *
-       * Carried on the ready state so the panels beneath the card inherit the *same*
-       * decision rather than obtaining a second one. `ok` is always `true` here — a
-       * refused gate produces the `error` state above — but the field is typed as the
-       * full `RunGate` so a panel takes the value the card proved rather than a
-       * separately-asserted fact.
+       * Rebuilt from the receipt's own authorization, which the server computed,
+       * rather than from the gate this page computed before asking. The panels
+       * below inherit this value, so a panel cannot sit under a decision the card
+       * did not run with.
        */
       readonly gate: RunGate;
-      /** The hourly comparison, or the reason it could not be made. */
       readonly resolution: ResolutionGapOutcome;
-      /** The audit of the score, or `null` when it could not be computed. */
       readonly diagnosis: PositionDiagnosis | null;
     }
-  | { readonly status: "error"; readonly message: string };
-
-/** What the page has to know to ask the question at all. */
-export type RunRequest = {
-  readonly pool: string;
-  readonly date: string;
-  readonly params: SimParams;
-};
+  | {
+      readonly status: "error";
+      /**
+       * The failure's own sentence, unreworded.
+       *
+       * When `gate` is present this is the server's refusal as it arrived; the refusal block
+       * renders `refusalMessage(gate)` instead, so the slug is never the sentence a reader
+       * sees. It is kept because a non-authorization failure (an outage, a bad link) has no
+       * gate and this is the only thing that describes it.
+       */
+      readonly message: string;
+      /** What kind of failure this was, so the screen can word it correctly. */
+      readonly kind: RunFailureKind | "link";
+      /**
+       * The refusal as a gate, when the server refused *the pool*.
+       *
+       * `null` for every other failure: an outage is not a verdict, and a rule id invented
+       * for one would claim a classification that never ran.
+       */
+      readonly gate: RefusedGate | null;
+    };
 
 export function useRunSimulation(request: RunRequest | null): SimulationRun {
   const [run, setRun] = useState<SimulationRun>({ status: "loading" });
 
-  // The effect is keyed on the serialized request: a new link is a new question
-  // even when it names the same pool and date, and object identity would re-run
-  // the simulation on every render. The ref carries the value for the effect so
-  // the dependency list can stay a single string.
+  // Keyed on the serialized request: a new link is a new question even when it
+  // names the same pool and date, and object identity would re-run the simulation
+  // on every render.
   const key = request === null ? null : JSON.stringify(request);
   const latest = useRef(request);
   latest.current = request;
@@ -96,6 +112,8 @@ export function useRunSimulation(request: RunRequest | null): SimulationRun {
       setRun({
         status: "error",
         message: "This link does not carry a complete set of parameters, so there is nothing to run.",
+        kind: "link",
+        gate: null,
       });
       return;
     }
@@ -117,67 +135,55 @@ export function useRunSimulation(request: RunRequest | null): SimulationRun {
 
 async function execute(request: RunRequest): Promise<SimulationRun> {
   try {
-    const snapshot = await loadSnapshot(request.pool, request.date);
-    const evidence = await loadGateEvidence();
+    // No preflight. The run route is the authority, and a second decision here would be a
+    // second answer computed from evidence this process does not have — the deployment's
+    // merged policies. Asking is the only way to learn what the server will do.
+    const outcome = await requestRun(request);
+    if (!outcome.ok) {
+      return {
+        status: "error",
+        message: outcome.message,
+        kind: outcome.kind,
+        gate: refusedGate(outcome.rule, outcome.message),
+      };
+    }
 
-    // The gate is decided once, before the use case runs, so the panels below it —
-    // the resolution gap and the venue comparison — are gated by the same decision
-    // rather than by a second one. `runSimulation` recomputes it from the same
-    // evidence, so there is one policy and two calls to it.
-    const gate = gateFor(evidence, snapshot, request.params, trustedNow());
-    if (!gate.ok) return { status: "error", message: refusalMessage(gate) };
-
-    const result = await runSimulation(
-      {
-        // The snapshot is already in memory; the use case still reads it through
-        // this port, so the browser and the CLI share one code path.
-        readSnapshot: () => snapshot,
-        hasher: sha256,
-        now: trustedNow,
-        newId: () => crypto.randomUUID(),
-        engineVersion: APP_CONFIG.version,
-        config: APP_CONFIG,
-        readEvidence: () => evidence,
-      },
-      request,
-    );
+    const { output, receipt, snapshot } = outcome.run;
+    const gate = authorizedGate(receipt);
 
     return {
       status: "ready",
-      output: result.output,
-      receipt: result.receipt,
-      snapshot: result.snapshot,
+      output,
+      receipt,
+      snapshot,
       params: request.params,
       gate,
-      resolution: resolutionFor(result.snapshot, request.params, gate),
-      diagnosis: diagnosisFor(result.output, result.snapshot),
+      resolution: resolutionFor(snapshot, request.params, gate),
+      diagnosis: diagnosisFor(output, snapshot),
     };
   } catch (error) {
-    return { status: "error", message: describe(error) };
+    return { status: "error", message: describe(error), kind: "unavailable", gate: null };
   }
 }
 
 /**
- * The hourly comparison, computed beside the run rather than inside it.
+ * The run's authorization, as a gate.
  *
- * `runSimulation` is the evidence chain — read, verify the hash, simulate, build
- * the receipt — and the gap is deliberately not part of it. Adding a second series
- * to the receipt's inputs would move `resultHash` for every stored receipt, so the
- * gap is computed here from the same snapshot and the receipt keeps hashing exactly
- * what it hashed before.
- *
- * A refusal is a value, not a throw: no hourly series, a window too short and two
- * series that disagree are all ordinary. The one thing this function will not do is
- * let a defect in the gap code replace a card whose own numbers are correct.
- *
- * ## Why the card's gate is passed rather than a new one obtained
- *
- * Both arms are the *same* position at two resolutions, so they inherit the card's
- * authorization: there is one decision about whether this pool may be simulated, and
- * this panel is a second view of it. A second `classify` here could reach a different
- * answer — a different instant, a different registry read — and the panel would then
- * disagree with the card it sits under.
+ * A legacy receipt has no authorization — it was issued before the product made a
+ * classification claim — so it cannot produce a gate, and a caller that needs one
+ * is told so rather than handed an invented one.
  */
+function authorizedGate(receipt: Receipt): RunGate {
+  if (!("authorization" in receipt)) {
+    throw new Error(
+      "This run produced a legacy receipt, which carries no authorization, so its panels " +
+        "cannot inherit a decision.",
+    );
+  }
+
+  return { ok: true, authorization: receipt.authorization };
+}
+
 function resolutionFor(snapshot: Snapshot, params: SimParams, gate: RunGate): ResolutionGapOutcome {
   try {
     return computeResolutionGap({
@@ -192,31 +198,6 @@ function resolutionFor(snapshot: Snapshot, params: SimParams, gate: RunGate): Re
   }
 }
 
-/**
- * A `RangeError` from a clamp and a failed fetch read very differently to a user,
- * and both are worth showing verbatim: the first names the bound, the second names
- * the file. Only a non-`Error` needs a wrapper.
- */
-function describe(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  return String(error);
-}
-
-/**
- * The score audit, computed beside the run rather than inside it.
- *
- * `HealthResult` is hashed into `resultHash`, so an audit that lived inside the
- * engine would move every receipt ever issued. It is computed here from the run's own
- * output and the same window, which keeps the receipt hashing exactly what it hashed
- * before.
- *
- * The window is re-sliced from the snapshot rather than carried on the output: the
- * output records `daysSimulated` and `interval`, and `daysSimulated` is a candle
- * count, so slicing the last N candles is the same window the engine saw.
- *
- * `null` rather than a throw. A defect in the audit must not replace a card whose own
- * numbers are correct, and the panel has a sentence for exactly this state.
- */
 function diagnosisFor(output: SimulateOutput, snapshot: Snapshot): PositionDiagnosis | null {
   try {
     return diagnosePosition({
@@ -227,4 +208,11 @@ function diagnosisFor(output: SimulateOutput, snapshot: Snapshot): PositionDiagn
   } catch {
     return null;
   }
+}
+
+/** A refusal sentence and a thrown error read very differently to a reader. */
+function describe(error: unknown): string {
+  if (error instanceof Error) return error.message;
+
+  return String(error);
 }

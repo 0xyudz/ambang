@@ -20,10 +20,10 @@
  * committed `canonicalHash`, every fixture, and the memo already stamped on mainnet.
  * A separate file keeps the snapshots byte-identical.
  */
-import { existsSync, readFileSync, writeFileSync, renameSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
 import type { ExitScanIndexEntry } from "../../core/types/exit-dependency.js";
+import { readCatalogue, upsertCatalogueRow } from "./index-catalogue.js";
 
 export function exitIndexPath(dataDir: string): string {
   return path.join(dataDir, "exit", "index.json");
@@ -31,14 +31,7 @@ export function exitIndexPath(dataDir: string): string {
 
 /** Reads the catalogue. A missing file is an empty catalogue, not an error. */
 export function readExitIndex(dataDir: string): readonly ExitScanIndexEntry[] {
-  const file = exitIndexPath(dataDir);
-  if (!existsSync(file)) return [];
-
-  const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
-  if (!Array.isArray(parsed)) {
-    throw new Error(`readExitIndex: ${file} is not an array.`);
-  }
-  return parsed as readonly ExitScanIndexEntry[];
+  return readCatalogue<ExitScanIndexEntry>(exitIndexPath(dataDir), "readExitIndex");
 }
 
 /**
@@ -48,13 +41,5 @@ export function readExitIndex(dataDir: string): readonly ExitScanIndexEntry[] {
  * two runs that record the same pools produce byte-identical files.
  */
 export function upsertExitIndex(dataDir: string, entry: ExitScanIndexEntry): string {
-  const file = exitIndexPath(dataDir);
-  const others = readExitIndex(dataDir).filter((row) => row.pool !== entry.pool);
-  const next = [...others, entry].sort((left, right) => left.pool.localeCompare(right.pool));
-
-  mkdirSync(path.dirname(file), { recursive: true });
-  const temporary = `${file}.tmp`;
-  writeFileSync(temporary, `${JSON.stringify(next, null, 2)}\n`, "utf8");
-  renameSync(temporary, file);
-  return file;
+  return upsertCatalogueRow<ExitScanIndexEntry>(exitIndexPath(dataDir), "readExitIndex", entry);
 }

@@ -74,7 +74,7 @@
 .basis-panel__line:first-child {
   font-size: var(--text-lg);
   font-weight: 600;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 /*
@@ -99,8 +99,7 @@
   padding-bottom: var(--space-2);
   color: var(--text-faint);
   font-size: var(--text-xs);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   text-align: left;
 }
 
@@ -120,7 +119,7 @@
 }
 
 .basis-panel__row--this th {
-  box-shadow: inset 2px 0 0 var(--accent);
+  box-shadow: inset 2px 0 0 var(--accent-alt);
 }
 
 /*
@@ -148,12 +147,11 @@
   padding: 1px 6px;
   border-radius: var(--radius-pill);
   background: var(--accent-wash-strong);
-  color: var(--accent);
+  color: var(--accent-text);
   font-family: var(--font-mono);
   font-size: 0.65rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   white-space: nowrap;
 }
 

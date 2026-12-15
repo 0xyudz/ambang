@@ -36,6 +36,7 @@
  */
 import type { ExitPanel } from "./exit-lines.js";
 import type { PanelDetail } from "../../components/panel-detail.js";
+import { ScrollableTable } from "../../components/ScrollableTable.js";
 
 const LINE_CLASS: Readonly<Record<string, string>> = {
   finding: "exit-panel__line",
@@ -81,36 +82,38 @@ export function ExitPanelView({
  */
 function ExitTable({ panel }: { readonly panel: ExitPanel }) {
   return (
-    <table className="ui-table exit-panel__table">
-      <caption className="exit-panel__caption">{panel.rowsCaption}</caption>
-      <thead>
-        <tr>
-          <th scope="col">Pool</th>
-          <th scope="col">Venue</th>
-          <th scope="col" className="ui-table__num">
-            Reserve
-          </th>
-          <th scope="col" className="ui-table__num">
-            Share of stable exit
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {panel.rows.map((row) => (
-          <tr
-            key={row.key}
-            className={row.isThisPool ? "exit-panel__row exit-panel__row--this" : "exit-panel__row"}
-          >
-            <th scope="row" className="exit-panel__pool">
-              {row.name}
-              {row.isThisPool ? <span className="exit-panel__tag">this pool</span> : null}
+    <ScrollableTable label={`Stable exit by pool: ${panel.rowsCaption}`}>
+      <table className="ui-table exit-panel__table">
+        <caption className="exit-panel__caption">{panel.rowsCaption}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Pool</th>
+            <th scope="col">Venue</th>
+            <th scope="col" className="ui-table__num">
+              Reserve
             </th>
-            <td>{row.dex}</td>
-            <td className="ui-table__num">{row.reserve}</td>
-            <td className="ui-table__num">{row.share}</td>
+            <th scope="col" className="ui-table__num">
+              Share of stable exit
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {panel.rows.map((row) => (
+            <tr
+              key={row.key}
+              className={row.isThisPool ? "exit-panel__row exit-panel__row--this" : "exit-panel__row"}
+            >
+              <th scope="row" className="exit-panel__pool">
+                {row.name}
+                {row.isThisPool ? <span className="exit-panel__tag">this pool</span> : null}
+              </th>
+              <td>{row.dex}</td>
+              <td className="ui-table__num">{row.reserve}</td>
+              <td className="ui-table__num">{row.share}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </ScrollableTable>
   );
 }

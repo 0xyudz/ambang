@@ -23,7 +23,6 @@
  */
 import type { SeriesInterval } from "../types/series-interval.js";
 
-/** Hours covered by one candle of each interval. */
 const HOURS_PER_CANDLE: Readonly<Record<SeriesInterval, number>> = {
   day: 24,
   hour: 1,

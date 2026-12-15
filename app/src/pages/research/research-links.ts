@@ -1,35 +1,35 @@
 /**
  * Resolving a research module's target against the committed catalogue.
  *
- * ## Why the resolution is here and not in the table
+ * ## Why the pool comes from the caller and not from this module
  *
- * `research-modules.ts` is a static table: it describes four modules, not six pools. The
- * panel targets need a pool, and which pool has an exit scan is a fact about
- * `data/index.json` and `data/exit/index.json` - files the table must not read, because
- * it is imported by a test that asserts the module list and nothing else.
+ * The Passport and Historical Analysis screens are addressed by a pool:
+ * `#/research-passport/{pool}`. This module will not choose one. Picking "the newest
+ * pool" would mean a reader clicking "Open Pool Risk Passport" lands on a passport for
+ * a pool they did not choose, and the screen would look like it had answered their
+ * question when it had answered a different one. So the pool is a parameter, and a
+ * module whose target needs one renders no link until a pool is selected.
  *
- * ## Why this takes three fields and not a `DiscoverRow`
+ * ## Why a pool not in the catalogue gets no link
  *
- * A link needs a pool address, a date to compare, and two coverage flags. Accepting a
- * whole `DiscoverRow` would mean the caller has to load six snapshots - several hundred
- * kilobytes - to render four links, and would invite this module to read fields it has no
- * business reading. `LinkablePool` is the smallest shape that answers the question, and a
- * `DiscoverRow` satisfies it structurally.
+ * `LinkablePool` is the proof that an address is in `data/index.json`. The Historical screen
+ * needs a committed identity to analyse, so an address outside that list has nothing to open
+ * there and the module renders no link rather than a door onto its own "no identity to
+ * analyse" state.
  *
- * ## Why the newest pool and not the first
- *
- * Several pools can have a scan. Picking the first in index order would be arbitrary and
- * would change if the index were re-sorted; the newest snapshot is the same rule every
- * other screen uses when a link names no date, so the choice is predictable.
+ * The Passport is the exception, and this module is not the place that says so. A live-only
+ * pool has a real Passport — identity from the market record, the `research-only` capability
+ * with its reason, and both scans named as unrecorded — and that door is offered from the
+ * live pool page itself (`LivePoolView`), which is the surface that already holds the record.
+ * Adding it here would mean this table deciding that a pool outside the catalogue is
+ * passportable, which is a fact about the Passport rather than about the catalogue.
  *
  * ## Why a missing pool yields no link rather than a fallback
  *
- * If no pool has the recording, the module's link has nothing to open. Falling back to
- * Discover would be exactly the vague link this change removes, so the module renders
- * without one - and the `today` sentence, which never claimed a pool was chosen, is
- * still true.
+ * Falling back to `#/research` is the exact defect Phase 9.1.1 found: every module card
+ * bounced the reader back to the page they were already on. A card with no link and a
+ * sentence saying why is honest; a card with a link that goes nowhere is not.
  */
-import { poolHref } from "../discover/card-links.js";
 import { RESEARCH_MODULES } from "./research-modules.js";
 import type { ResearchModule, ResearchTarget } from "./research-modules.js";
 
@@ -42,28 +42,38 @@ export type LinkablePool = {
 /** A module with its link resolved, or `null` when there is nothing to open. */
 export type ResolvedModule = ResearchModule & { readonly href: string | null };
 
-export function resolveModules(pools: readonly LinkablePool[]): readonly ResolvedModule[] {
-  return RESEARCH_MODULES.map((module) => ({ ...module, href: hrefOf(module.target, pools) }));
+/**
+ * Every module, with its href resolved against the selected pool.
+ *
+ * `selectedPool` is `null` until the reader chooses one. That is not an error: the two
+ * pair/pool-agnostic modules (Cross-Venue, Strategy Autopsy) are still openable, and
+ * the two pool-addressed ones explain that they need a pool.
+ */
+export function resolveModules(
+  pools: readonly LinkablePool[],
+  selectedPool: string | null,
+): readonly ResolvedModule[] {
+  return RESEARCH_MODULES.map((module) => ({
+    ...module,
+    href: hrefOf(module.target, pools, selectedPool),
+  }));
 }
 
-function hrefOf(target: ResearchTarget | null, pools: readonly LinkablePool[]): string | null {
+function hrefOf(
+  target: ResearchTarget | null,
+  pools: readonly LinkablePool[],
+  selectedPool: string | null,
+): string | null {
   if (target === null) return null;
   if (target.kind === "route") return target.href;
 
-  const pool = newestWith(pools, target.coverage);
-  return pool === null ? null : poolHref(pool);
+  if (selectedPool === null) return null;
+  if (!pools.some((pool) => pool.entry.pool === selectedPool)) return null;
+
+  return `${target.base}/${encodeURIComponent(selectedPool)}`;
 }
 
-/**
- * The newest pool whose index records a given scan, or `null`.
- *
- * `date` is `YYYY-MM-DD`, so string comparison is date comparison and no clock is
- * involved. Ties are impossible: the index holds one file per pool per day.
- */
-function newestWith(pools: readonly LinkablePool[], coverage: "exit" | "basis"): string | null {
-  const candidates = pools.filter((pool) => pool.coverage[coverage]);
-  if (candidates.length === 0) return null;
-
-  const newest = candidates.reduce((best, pool) => (pool.entry.date > best.entry.date ? pool : best));
-  return newest.entry.pool;
+/** Whether a module's link needs a pool the reader has not chosen yet. */
+export function needsPool(module: ResearchModule): boolean {
+  return module.target !== null && module.target.kind === "pool-route";
 }

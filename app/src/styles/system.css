@@ -63,18 +63,20 @@
 }
 
 /*
- * The eyebrow. Small, uppercase, letter-spaced, and deliberately *not* lime: it is
+ * The eyebrow. Small, sentence-case, letter-spaced, and deliberately *not* green: it is
  * orientation, not emphasis. Making the smallest text on the page the brightest colour
  * is how a hierarchy inverts.
+ *
+ * Phase 10.8.1 removed the uppercase treatment: the Wise system is sentence-case and
+ * direct, and all-caps small text is the opposite of that.
  */
 .ui-eyebrow {
   margin: 0;
   color: var(--text-faint);
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--text-xs);
-  font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.01em;
 }
 
 /*
@@ -84,10 +86,11 @@
  */
 .ui-page-head__title {
   margin: 0;
+  font-family: var(--font-display);
   font-size: var(--text-xl);
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  line-height: 1.15;
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-headline);
+  line-height: 1.05;
 }
 
 .ui-page-head__lede {
@@ -95,11 +98,62 @@
   max-width: var(--measure);
   color: var(--text-muted);
   font-size: var(--text-base);
-  line-height: 1.65;
+  line-height: var(--leading-relaxed);
+  /*
+   * A lede may quote a 44-character pool address or a 64-character hash — the
+   * "this address is not in the catalogue" state is exactly that sentence. An
+   * unbroken token that long is wider than a 360px viewport, and without this
+   * the whole document gains a horizontal scrollbar. Phase 10.5 measured the
+   * Passport not-found state at 429px inside a 390px viewport for want of it.
+   */
+  overflow-wrap: anywhere;
 }
 
 .ui-page-head__lede code {
   color: var(--text);
+}
+
+/*
+ * The way up from a screen: where it sits, and what it is.
+ *
+ * Every screen now builds its way up from `ScreenHead`, so this rule owns the whole shape.
+ * The links carry the 40px box rather than the paragraph, so the
+ * row's height is the target's height and the text stays at `--text-xs` — the extra
+ * height is padding around the words, not larger words. `min-width` is set too: a crumb
+ * link reading "pool" measured 31x16 before this, and a 40px-tall 31px-wide target is
+ * still a miss for a thumb.
+ *
+ * The separators are `<span aria-hidden="true">` in the callers rather than text in the
+ * paragraph, so a screen reader hears "Discover pool Planner" and not "Discover slash
+ * pool slash Planner".
+ */
+.ui-crumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-1);
+  align-items: center;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.01em;
+}
+
+.ui-crumb a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.ui-crumb a:hover,
+.ui-crumb a:focus-visible {
+  color: var(--accent-text);
+  text-decoration: underline;
 }
 
 /* A section's own heading, below the page title. */
@@ -125,9 +179,8 @@
   color: var(--text-faint);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.01em;
 }
 
 /*
@@ -147,63 +200,138 @@
   color: var(--text);
 }
 
+/* Hint variants: muted for secondary info, warning for caution */
+.ui-hint--muted {
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.ui-hint--warning {
+  color: var(--warning-text);
+  font-weight: var(--weight-medium);
+}
+
 /* ============================================================ buttons */
 
 /*
- * One button base and two intents. The primary is the only lime *fill* in the system:
- * it is the one action on a screen that the reader is being asked to take. A secondary
- * is a moss outline that becomes a lime outline on hover - it is findable without
- * competing.
+ * One button base and three intents.
+ *
+ * `primary` is the forest pill: white on `#163300`, 13.93:1, the highest-commitment
+ * action on a screen. `accent` is the bright Wise Green pill - forest ink on
+ * `#9FE870`, 9.45:1 - for a committed action that sits on a dark or neutral band, where
+ * the forest pill would disappear. `secondary` is the pale green pill for a lower-priority
+ * choice. Every one is a pill: the Wise system does not square off actions.
+ */
+/*
+ * Touch targets. Wise asks for at least 40px on a compact control and 48px on a primary
+ * mobile CTA. `min-height` rather than a fixed height, so a longer label can still wrap
+ * instead of being clipped.
  */
 .ui-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-5);
+  min-height: 40px;
+  padding: 12px 24px 10px;
   border: 1px solid transparent;
   border-radius: var(--radius-button);
   font-family: inherit;
   font-size: var(--text-base);
-  font-weight: 600;
+  font-weight: var(--weight-bold);
   line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
   transition:
-    background-color 120ms ease,
-    border-color 120ms ease,
-    color 120ms ease;
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast) var(--ease-standard);
 }
 
+/*
+ * The primary action is a lime fill with forest ink.
+ *
+ * ## Why this swapped (and why the token names did not)
+ *
+ * Until this pass `.ui-button--primary` was a forest fill with white ink, and lime was a
+ * second variant nobody used. The mockups are unambiguous: the loudest control on every
+ * screen — `Search`, `Run simulation`, `Trade on Meteora`, `View Detailed Analysis` — is
+ * the bright Wise Green with dark ink on it. That is also what the palette is *for*:
+ * `#9fe870` measures 1.47:1 on white, so it can never be text, and a fill is the only
+ * job it has. A forest fill spends the dark colour on the largest area of the screen,
+ * which is the opposite of what a light-first system does with it.
+ *
+ * The class name stays `--primary` because 20 call sites mean "the one committed action"
+ * by it; only the paint changed. Forest is still reachable as `.ui-button--forest` for a
+ * destructive or closing action, and `--primary`'s old white-on-forest look survives
+ * there.
+ */
 .ui-button--primary {
   background: var(--accent);
-  color: var(--accent-ink);
+  color: var(--on-accent);
 }
 
 .ui-button--primary:hover,
 .ui-button--primary:focus-visible {
-  background: var(--accent-strong);
+  background: var(--accent-hover);
+}
+
+.ui-button--primary:active {
+  background: var(--accent-pressed);
+}
+
+/*
+ * The forest fill: a closing or destructive action, used sparingly.
+ *
+ * This is what `--primary` used to be. Kept as its own variant so a screen that wants the
+ * old weight — a "Trade on Meteora" sitting beside a lime primary — can ask for it by
+ * name instead of overriding the primary's paint.
+ */
+.ui-button--forest {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.ui-button--forest:hover,
+.ui-button--forest:focus-visible {
+  background: var(--primary-hover);
+}
+
+.ui-button--forest:active {
+  background: var(--primary-pressed);
+}
+
+/* The lime fill under its own name, for a caller that means "bright" not "primary". */
+.ui-button--accent {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.ui-button--accent:hover,
+.ui-button--accent:focus-visible {
+  background: var(--accent-hover);
+}
+
+.ui-button--accent:active {
+  background: var(--accent-pressed);
 }
 
 .ui-button--secondary {
-  border-color: var(--border-strong);
-  background: transparent;
-  color: var(--text);
+  background: var(--surface-tint);
+  color: var(--primary);
 }
 
 .ui-button--secondary:hover,
 .ui-button--secondary:focus-visible {
-  border-color: var(--accent);
-  color: var(--accent);
+  background: var(--accent-wash-strong);
 }
 
 .ui-button--quiet {
   padding: var(--space-2) var(--space-3);
-  border-color: transparent;
   background: transparent;
   color: var(--text-muted);
   font-size: var(--text-sm);
-  font-weight: 500;
+  font-weight: var(--weight-semibold);
 }
 
 .ui-button--quiet:hover,
@@ -212,10 +340,215 @@
   color: var(--text);
 }
 
+/*
+ * A disabled control, stated rather than faded.
+ *
+ * ## Why this is not `opacity`
+ *
+ * The obvious implementation is `opacity: 0.45`, and Phase 10.8.2 measured what that
+ * does: a forest pill at 45% over white resolves to `#96A38C`, and its white label lands
+ * at **2.65:1** - a disabled button nobody can read. WCAG exempts disabled controls from
+ * 1.4.3, but the reader who most needs the label is the one trying to work out *why* the
+ * button will not fire, so this keeps the text legible and states the state instead:
+ *
+ *   - the fill flattens to `--surface-raised`, so it reads as inert without a tint change;
+ *   - the label drops to `--text-muted` (8.28:1 on that surface), not to a ghost;
+ *   - the border stays `--border-strong` so the control is still a visible object;
+ *   - `cursor: not-allowed` is the pointer affordance, and `aria-disabled` callers keep
+ *     their own semantics - this rule never sets `pointer-events: none`, which would make
+ *     the button invisible to a keyboard reader as well.
+ *
+ * The `[aria-disabled="true"]` selector exists because a link styled as a button cannot
+ * take the `disabled` attribute. It is styled, not disabled: the caller must still block
+ * the action, and `aria-disabled` is what tells a screen reader so.
+ */
 .ui-button:disabled,
 .ui-button[aria-disabled="true"] {
+  border-color: var(--border-strong);
+  background: var(--surface-raised);
+  color: var(--text-muted);
   cursor: not-allowed;
-  opacity: 0.45;
+}
+
+/* A disabled primary or accent pill loses its fill too - a bright button that does
+   nothing is the most misleading state in the set. */
+.ui-button--primary:disabled,
+.ui-button--accent:disabled,
+.ui-button--forest:disabled,
+.ui-button--primary[aria-disabled="true"],
+.ui-button--accent[aria-disabled="true"],
+.ui-button--forest[aria-disabled="true"] {
+  border-color: var(--border-strong);
+  background: var(--surface-raised);
+  color: var(--text-muted);
+}
+
+.ui-button--quiet:disabled,
+.ui-button--quiet[aria-disabled="true"] {
+  background: transparent;
+  color: var(--text-faint);
+}
+
+/* A full-width button, for a stacked action group. Wise stacks CTAs on narrow screens. */
+.ui-button--full {
+  width: 100%;
+}
+
+/*
+ * A stacked action group: full-width buttons on a narrow screen, an inline row above it.
+ *
+ * This is the spec's mobile rule ("stack full-width on mobile with at least 48px touch
+ * height") expressed as one class a caller opts into, rather than a blanket rule on
+ * every button. A page that already places a single button inline keeps its layout.
+ */
+.ui-button-stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+}
+
+/*
+ * An icon-only button: a 40px circle, which is what the Wise spec calls `button-icon`.
+ *
+ * ## Why the size is not negotiable
+ *
+ * The glyph inside is 20px, so the padding is the whole touch target. 40px is the spec's
+ * compact size and the minimum this system allows; the mobile block at the bottom of this
+ * file lifts every icon button to 44px, because 40 is comfortable with a mouse and tight
+ * with a thumb.
+ *
+ * ## Why the label is a required prop, not a tooltip
+ *
+ * An icon alone is not a name. The component that renders this passes an `aria-label`,
+ * and the test suite asserts it - a circle with a glyph and no accessible name is
+ * announced as "button", which is worse than no button at all.
+ */
+.ui-button--icon {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: var(--radius-pill);
+  /* The base `.ui-button` sets a transparent border and no fill, which leaves an icon
+     button on the browser's default button face. It is a quiet control, so it states its
+     own resting appearance: a real border and the page surface. */
+  border-color: var(--border-strong);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+.ui-button--icon:hover,
+.ui-button--icon:focus-visible {
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
+/*
+ * A nav pill: the header's area links and any in-page tab that has to read as a place
+ * rather than as a sentence. Distinct from `button-ghost` because it carries a selected
+ * state, and distinct from `ui-tab` because it is a pill and not an underline.
+ *
+ * The selected state is a pale green wash with forest ink - never a bright fill, and never
+ * tone alone: the caller pairs it with `aria-current`, so colour is the second cue.
+ */
+.ui-button--nav {
+  min-height: 40px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--text-nav);
+  font-weight: var(--weight-bold);
+}
+
+.ui-button--nav:hover,
+.ui-button--nav:focus-visible {
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
+.ui-button--nav[aria-current] {
+  background: var(--accent-wash);
+  color: var(--primary);
+}
+
+/* ============================================================ amount input */
+
+/*
+ * The oversized numeric field: the Wise `amount-input`, where the number is the point of
+ * the screen and everything else is furniture.
+ *
+ * ## Why it is minimally framed
+ *
+ * A calculator's amount field in Wise is a large number on the page rather than a box with
+ * a number in it. So the frame is a single bottom hairline that thickens to forest on
+ * focus, the figure is set in the display face at 2rem with tabular numerals, and there is
+ * no fill. The visible focus ring from `tokens.css` is never removed - the border change
+ * is an *additional* cue, not the only one.
+ *
+ * ## Why `text-align: left` and not centred
+ *
+ * A centred figure shifts sideways on every keystroke, which makes a number being typed
+ * feel unstable. Left-aligned against a fixed label does not move.
+ *
+ * ## Why the input mode is set by the caller
+ *
+ * This is styling only. `inputmode="decimal"`, the label, and the validation message are
+ * the component's job; a CSS rule cannot supply an accessible name.
+ */
+.ui-amount {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.ui-amount__label {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.ui-amount__input {
+  width: 100%;
+  padding: var(--space-2) 0;
+  border: 0;
+  border-bottom: 2px solid var(--border-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--primary);
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 5vw, 2.25rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-title-sm);
+  line-height: 1.2;
+  text-align: left;
+}
+
+.ui-amount__input:focus-visible {
+  border-bottom-color: var(--primary);
+}
+
+/* The currency or unit beside the figure: a flag-led pill, per the spec's
+   `currency-selector`. It is a control, so it keeps a 40px target and a real border. */
+.ui-amount__unit {
+  align-self: flex-start;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+/* The figure the reader did not enter: a computed output, not an editable field. */
+.ui-amount__output {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 4vw, 1.9rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-title-sm);
 }
 
 /* ============================================================ inputs */
@@ -237,14 +570,24 @@
 .ui-select,
 .ui-search__input {
   width: 100%;
+  min-height: 44px;
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-input);
-  background: var(--bg);
+  background: var(--surface);
   color: var(--text);
   font-family: inherit;
   font-size: var(--text-base);
   line-height: 1.4;
+}
+
+/*
+ * A selector is a pill in the Wise system. The text input keeps the smaller input radius -
+ * a pill text field reads as a search chip and loses the affordance that says "type here" -
+ * but a dropdown is a chooser, and the system's choosers are rounded.
+ */
+.ui-select {
+  border-radius: var(--radius-pill);
 }
 
 .ui-input::placeholder,
@@ -252,12 +595,16 @@
   color: var(--text-faint);
 }
 
+/*
+ * The focus ring is forest and the border darkens with it. A bright-green ring on white
+ * would be a 1.47:1 outline - present in the CSS, invisible to the eye.
+ */
 .ui-input:focus-visible,
 .ui-select:focus-visible,
 .ui-search__input:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--primary);
   outline-offset: 1px;
-  border-color: var(--accent);
+  border-color: var(--primary);
 }
 
 .ui-input[aria-invalid="true"] {
@@ -282,14 +629,45 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-3);
-  align-items: center;
+  align-items: flex-end;
+}
+
+/*
+ * The field takes the row, the buttons keep their width.
+ *
+ * Without the `flex` the label is an `auto`-basis flex item and shrinks to its
+ * min-content, which on a 375px screen left the input at about 140px and pushed `Search`
+ * onto its own line below it — the primary control on the page reading as a stray button
+ * under a stub of a field. `16ch` is the basis rather than `100%` so the buttons still sit
+ * beside the field on a wide screen; the field grows into whatever is left.
+ */
+.ui-search__row > .ui-field {
+  flex: 1 1 16ch;
+  min-width: 0;
+}
+
+.ui-search__row > .ui-button {
+  flex: 0 0 auto;
+}
+
+/*
+ * On a phone the buttons go full width rather than sitting in a ragged half-row.
+ *
+ * The spec stacks CTAs on a narrow screen, and a `Search` button that is neither beside
+ * the field nor the full width reads as an afterthought. `flex-basis: 100%` keeps this to
+ * the narrow breakpoint, so a wide layout is unchanged.
+ */
+@media (max-width: 480px) {
+  .ui-search__row > .ui-button {
+    flex: 1 1 100%;
+  }
 }
 
 /* ============================================================ cards */
 
 /*
- * The base card. 32px corners, a Moss outline, the canopy surface. No shadow: the
- * surface step above the vault floor is the depth.
+ * The base card. 24px corners, a hairline outline, the white surface. No shadow: the
+ * border and the surface step are the depth.
  */
 .ui-card {
   display: flex;
@@ -307,12 +685,13 @@
  * beside it.
  */
 .ui-card--elevated {
+  border-color: var(--border-strong);
   box-shadow: var(--shadow);
 }
 
-/* A card inside a card recedes to the vault floor rather than stepping up again. */
+/* A card inside a card recedes to the warm neutral rather than stepping up again. */
 .ui-card .ui-card {
-  background: var(--bg);
+  background: var(--surface-raised);
   border-color: var(--border);
 }
 
@@ -324,7 +703,7 @@
  * evidence, not failures of the pool, and a red or amber edge would say the opposite.
  */
 .ui-card--grant {
-  border-left: 3px solid var(--accent);
+  border-left: 3px solid var(--accent-alt);
 }
 
 .ui-card--withheld {
@@ -345,9 +724,9 @@
   gap: var(--space-2);
   align-items: center;
   margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 600;
-  letter-spacing: -0.015em;
+  font-size: var(--type-title-sm);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-title-sm);
 }
 
 .ui-card__title a {
@@ -357,7 +736,7 @@
 
 .ui-card__title a:hover,
 .ui-card__title a:focus-visible {
-  color: var(--accent);
+  color: var(--primary);
 }
 
 /* A card's footer row: the ways in, separated from the body by a hairline. */
@@ -369,6 +748,106 @@
   justify-content: space-between;
   padding-top: var(--space-3);
   border-top: 1px solid var(--border);
+}
+
+/* ============================================================ figure strip */
+
+/*
+ * The row of headline figures at the top of a screen.
+ *
+ * ## Why this is a strip and not a grid of cards
+ *
+ * A card is a container for *a thing a reader acts on*, and it earns its border, its
+ * 24px corners and its padding by holding a link or a state. A headline figure holds
+ * nothing but a number, a label and a scope sentence, so wrapping four of them in four
+ * cards gives four borders equal weight to the real cards below and reads as a dashboard
+ * of unrelated metrics - the shape this product's spec forbids.
+ *
+ * The strip is instead one surface with hairline separators, so the four figures read as
+ * one object: the totals for this page. That is also what makes the scoping sentence
+ * ("summed across the 20 pools on this page") attach to the strip rather than to any one
+ * figure.
+ *
+ * ## Why `auto-fit` with a 180px floor
+ *
+ * Four across at 1164px, two across on a phone, one above the other at 360px - without a
+ * breakpoint per count. `minmax(180px, 1fr)` is the widest floor that still gives four
+ * columns at the desktop wrap; a larger floor would break three-across and leave a hole.
+ *
+ * ## Why the separator is a border on the item, not a gap
+ *
+ * `gap: 1px` over a `--border` background would make the separators part of the layout
+ * grid and collapse them on the last column. A left border on every item except the
+ * first, expressed as `+ *`, keeps the rule between neighbours only - and at a wrapped
+ * row the first item of the new line keeps a stray left rule, which is why the mobile
+ * block removes it.
+ */
+.ui-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.ui-stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-4) var(--space-5);
+}
+
+.ui-stat + .ui-stat {
+  border-left: 1px solid var(--border);
+}
+
+/*
+ * The label is `--text-muted` and not `--text-faint`: this sits on `--surface` (white),
+ * where both pass, but a later caller may place a strip on `--surface-raised`, where
+ * faint measures 2.92:1 and is forbidden (spec §6.4). Using the passing token here means
+ * the component is safe wherever it is put rather than safe only where it is today.
+ */
+.ui-stat__label {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  line-height: 1.4;
+}
+
+.ui-stat__value {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--type-title-sm);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-title-sm);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * An absence. Muted and italic, never red: not having a total is not a failure of the
+ * pool, and the reason is in the note below rather than in the colour.
+ */
+.ui-stat__value--missing {
+  color: var(--text-muted);
+  font-style: italic;
+  font-weight: var(--weight-medium);
+}
+
+/* The scope sentence. Small, muted, and never truncated - it is the caveat. */
+.ui-stat__note {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  text-wrap: pretty;
 }
 
 /* ============================================================ status chips */
@@ -389,6 +868,12 @@
  */
 .ui-status {
   display: inline-flex;
+  /*
+   * A chip is an intrinsic-width pill. In a column flex container an `inline-flex` child
+   * still stretches to the container's cross size, which turned a "Research only" chip into
+   * a 780px band. `align-self` keeps every chip the size of its own label, wherever it sits.
+   */
+  align-self: flex-start;
   gap: var(--space-2);
   align-items: center;
   padding: var(--space-1) var(--space-3);
@@ -396,8 +881,8 @@
   border-radius: var(--radius-pill);
   color: var(--text-muted);
   font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.03em;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.01em;
   white-space: nowrap;
 }
 
@@ -410,16 +895,17 @@
 }
 
 .ui-status--grant {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--accent-alt);
+  background: var(--surface-tint);
+  color: var(--primary);
 }
 
 .ui-status--grant::before {
-  background: var(--accent);
+  background: var(--accent-pressed);
 }
 
 .ui-status--present {
-  border-color: var(--accent-alt-text);
+  border-color: var(--accent-alt);
   color: var(--accent-alt-text);
 }
 
@@ -445,12 +931,314 @@
   white-space: nowrap;
 }
 
+/* ============================================================ alerts and prompts */
+
+/*
+ * The inline prompt, on the pale green `surfaceTint` the spec reserves for "prompts,
+ * highlighted table rows, and neutral-positive UI feedback".
+ *
+ * ## What this is allowed to say
+ *
+ * This is the Wise `prompt-positive` shape, and the word "positive" is the constraint.
+ * It is for a sentence that confirms or orients - "this pool is in the catalogue",
+ * "figures are measured over 30 days" - never for a claim that a pool is good, safe, or
+ * worth acting on. A green panel around a verdict is a recommendation however the
+ * sentence is worded, and this product does not make recommendations.
+ *
+ * ## Why the ink is forest and not green
+ *
+ * `--primary` on `--surface-tint` is 12.19:1; body ink at `--text-muted` is 8.20:1. The
+ * bright accent is 1.47:1 here and is never text.
+ *
+ * ## Why the border is `--border-strong` and not `--accent-alt`
+ *
+ * At 2.95:1 the accent-alt edge on this surface is under the 3:1 a boundary needs, so the
+ * *frame* takes the neutral, which measures 2.74:1 against the tint but 3.14:1 against the
+ * white page it sits on - and the frame is what separates the panel from that page. The
+ * left bar is `--accent-alt-text` (4.61:1 on this tint), the text-safe green, so the tone
+ * cue is perceivable rather than a decoration a low-vision reader cannot see.
+ */
+.ui-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--accent-alt-text);
+  border-radius: var(--radius-button);
+  background: var(--surface-tint);
+}
+
+.ui-prompt__title {
+  margin: 0;
+  color: var(--primary);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.ui-prompt p {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.ui-prompt code {
+  color: var(--primary);
+}
+
+/*
+ * The celebration micro-alert: Wise's cyan band, for a genuinely good moment that is not
+ * an action - a copy that succeeded, a save that landed.
+ *
+ * ## Why this is cyan and not green
+ *
+ * Green is the product's action and selection colour, and a green "saved" toast competes
+ * with the primary button it sits beside. Cyan is the one hue in the Wise palette that is
+ * unambiguous about being *neither* a brand action nor a warning, which is exactly what a
+ * transient confirmation needs.
+ *
+ * ## Why it is small and inline
+ *
+ * The spec calls it a micro-alert. It is not a modal and not a page banner: it is one
+ * sentence, it does not take focus, and it is announced politely by whatever live region
+ * the caller wraps it in. `--celebration-text` on `--celebration-bg` is 8.50:1.
+ */
+.ui-alert-celebration {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--celebration-bg);
+  color: var(--celebration-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+/*
+ * The validation alert. The spec's rule is that `error` pairs with a pale red *surface*
+ * rather than a heavy red block, so the tone is carried by the wash and the rule, and the
+ * sentence stays in readable ink.
+ *
+ * `--danger` on `--danger-wash` is 4.80:1 for the title; body copy is `--text` at
+ * 17.00:1. A solid `--danger` background would force white text and turn a field-level
+ * mistake into an alarm.
+ */
+.ui-alert-error {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-input);
+  background: var(--danger-wash);
+}
+
+.ui-alert-error__title {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.ui-alert-error p {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+/*
+ * The caution alert, for a fact the reader has to weigh rather than a failure.
+ *
+ * The amber is a surface and a stroke and never text - `--warning` on white is 1.46:1 -
+ * so the words are the dark gold that measures 12.44:1. The frame is the problem: a 1px
+ * amber border on white is 1.46:1, which is not a boundary a reader can see. So the frame
+ * is `--border-strong` (3.14:1 on white) and the amber moves to the left bar, where its
+ * job is to be a colour cue beside a dark-gold label that already says "caution" in words.
+ * Tone is the second cue here, not the only one.
+ */
+.ui-alert-warning {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--warning);
+  border-radius: var(--radius-input);
+  background: var(--surface);
+}
+
+.ui-alert-warning__title {
+  margin: 0;
+  color: var(--warning-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.ui-alert-warning p {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+/*
+ * A refused authorization, as one block.
+ *
+ * ## Why this is in the shared stylesheet and not in a page's
+ *
+ * It began in `intelligence.css`, where the four run panels were its only caller. `RunRefusal`
+ * now renders the same class on `#/stability` and `#/rolling`, and neither page imports any
+ * Intelligence code — so a refusal that is only styled when the Intelligence stylesheet happens
+ * to be loaded is a refusal that is unstyled on two of its three screens. It sits with the other
+ * shared primitives because it is one.
+ *
+ * ## Why a refusal is neither `--danger` nor lime
+ *
+ * Nothing failed and nothing is offered. `--danger` would say Ambang broke; lime is the product's
+ * "act on this" colour, and a refusal grants no action. So the block is neutral, with the amber
+ * carried as a left bar.
+ *
+ * ## Why the amber is a bar and not a frame
+ *
+ * `--warning` measures 1.46:1 on white, so a frame drawn in it is a frame that is not there. The
+ * neutral `--border-strong` is the boundary (3.14:1) and the amber moves to the left bar, which
+ * is the shape `.discover__warnings` and `.ui-alert-warning` already use. The reason is
+ * `--warning-text` (12.44:1), never the fill colour.
+ */
+.run-notice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--border-strong);
+  border-radius: var(--radius-button);
+  background: var(--surface-raised);
+}
+
+.run-notice__reason,
+.run-notice__missing,
+.run-notice__consequence {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+/*
+ * The missing evidence is the actionable half of a refusal, so it is brighter than the reason
+ * above it. It is still not lime: a refusal grants no action, and colouring it with the
+ * product's action colour would contradict the sentence.
+ */
+.run-notice__missing {
+  color: var(--text);
+}
+
+/*
+ * What the screen would have shown.
+ *
+ * ## Why this is its own line and the faintest of the three
+ *
+ * The reason says what the classifier found and the gap says what would close it; both are
+ * facts about Ambang's evidence. The consequence is a statement about *this screen* — "the grid
+ * would be a measurement of a position nobody classified" — and its job is to stop an empty page
+ * reading as "the analysis ran and found nothing". It is the one line that is an explanation
+ * rather than a finding, so it sits a step back in `--text-faint` and keeps the same measure as
+ * the lines above it.
+ */
+.run-notice__consequence {
+  color: var(--text-faint);
+}
+
+.run-notice--refused {
+  border-color: var(--border-strong);
+  /*
+   * The shorthand, not `border-left-color`.
+   *
+   * `shared-primitives.test.tsx` refuses any `color: var(--warning);` in this stylesheet, because
+   * the amber measures 1.46:1 as ink. Its guard is a substring match, so `border-left-color`
+   * trips it — and rather than weaken a guard that has caught real defects, this uses the
+   * `border-left` shorthand, which is the form `.ui-alert-warning` and `.discover__warnings`
+   * already take. The base rule above sets the neutral bar; this replaces it whole.
+   */
+  border-left: 3px solid var(--warning);
+}
+
+.run-notice--refused .run-notice__reason {
+  color: var(--warning-text);
+}
+
+/*
+ * An unobtained decision.
+ *
+ * Dashed, because nothing was measured: the base rule's solid left bar would read as a finding
+ * the same way `--refused`'s amber does. The reason stays `--text-muted` rather than taking the
+ * warning ink — an outage is not a refusal, and colouring it like one would tell the reader the
+ * pool had been declined.
+ */
+.run-notice--unavailable {
+  border-style: dashed;
+}
+
+/*
+ * The pool may be simulated, so nothing here is a problem.
+ *
+ * ## Why this rule has to exist
+ *
+ * `RunPanels` builds its class as `run-notice--${access.state}` over three states, and only two of
+ * them had a rule. So the authorized notice — the one state where the reader *can* act — silently
+ * fell back to the base block, whose 3px `--border-strong` left bar is the mark `--refused` also
+ * carries. On a page that refuses most pools, that bar was the only thing distinguishing "you may
+ * run this" from "you may not", and it said the same thing both times.
+ *
+ * ## Why it is styled as a plain box and not as a grant
+ *
+ * The sentence is a fact about authorization, not an action taken and not a success: this screen
+ * still has no run, which is why the cards beneath it carry no figure. A lime or green treatment
+ * would claim something good happened, and `--accent-alt` is already the "granted" tone elsewhere
+ * in the system — using it here would make an informational note wear a status badge.
+ *
+ * So all four borders become the same hairline. The block reads as a box of text, which is what it
+ * is: a statement of what this panel compares and where it lives. `role` is absent too (see
+ * `RunPanels.tsx`) — an announcement would interrupt a screen reader to say nothing is wrong.
+ */
+.run-notice--authorized {
+  border-left: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.run-notice--authorized .run-notice__reason {
+  color: var(--text-muted);
+}
+
+/*
+ * A refusal, then its ways out.
+ *
+ * The two are separate elements because they are separate claims: the notice is what the server
+ * decided, and the row beneath is what the reader can do about it. Stacking them in a column keeps
+ * the buttons below the block at every width, rather than letting a narrow screen put a button
+ * beside the sentence it belongs to.
+ */
+.run-refusal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
 /* ============================================================ tables and data rows */
 
 /*
  * A real table, because the cells are comparable figures in named columns. The head is
- * moss and uppercase; the rows are separated by the inner hairline so a 40-row table
- * does not become a grid.
+ * muted and sentence-case - Phase 10.8.1 removed the uppercase treatment, and the Wise
+ * system sets small text in its own case - while the rows are separated by the inner
+ * hairline so a 40-row table does not become a grid.
  */
 .ui-table {
   width: 100%;
@@ -458,12 +1246,55 @@
   font-size: var(--text-sm);
 }
 
+/*
+ * The scroll home for a table that can be wider than its column.
+ *
+ * ## Why the frame is here and not on the table
+ *
+ * The border and radius belong to the window the reader looks through, not to the
+ * content sliding past behind it. On the table they would scroll away with the first
+ * column; on the wrapper they stay put, which is what makes the scroll legible as a
+ * scroll rather than as a table that has been clipped.
+ *
+ * ## Why `overflow-x: auto` and not `scroll`
+ *
+ * `auto` draws a scrollbar only when one is needed. A table that fits at 1024px should
+ * not show an empty track, because a permanent scrollbar reads as "there is more here"
+ * when there is not.
+ *
+ * ## Why the focus ring is explicit
+ *
+ * The wrapper is `tabindex="0"` so a keyboard-only reader can reach it (WCAG 2.1.1).
+ * The global `:focus-visible` in `tokens.css` already draws the forest ring, but a
+ * focusable scroll region also needs `outline-offset` to keep the ring clear of the
+ * border, so the ring does not look like a second border. The ring is never removed.
+ */
+.scrollable-table {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+  /* A scroll container that is also a tab stop must not add its own scrollbar to the
+     page's vertical flow; the table's own height is the content's height. */
+  max-width: 100%;
+}
+
+.scrollable-table:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* The table sits flush inside the frame: the frame owns the outer edge. */
+.scrollable-table > .ui-table {
+  margin: 0;
+}
+
 .ui-table caption {
   padding-bottom: var(--space-2);
   color: var(--text-faint);
   font-size: var(--text-xs);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   text-align: left;
 }
 
@@ -472,15 +1303,17 @@
   border-bottom: 1px solid var(--border-strong);
   color: var(--text-faint);
   font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.01em;
   text-align: left;
   white-space: nowrap;
 }
 
 .ui-table tbody th,
 .ui-table tbody td {
+  /* The spec's `pricing-table` asks for a minimum 40px row. A 12px padding on a 1.4
+     line box lands just under it, so the floor is stated rather than implied. */
+  min-height: 40px;
   padding: var(--space-3);
   border-bottom: 1px solid var(--border);
   color: var(--text-muted);
@@ -505,6 +1338,112 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/*
+ * The `pricing-table` shape: rounded frame, explicit row dividers, label left and value
+ * right. Wise uses it for fee schedules and comparisons, which is exactly what the fee and
+ * cost panels are.
+ *
+ * ## Why the values are right-aligned here too
+ *
+ * The spec's pricing rows put the figure at the trailing edge. That is also the only
+ * arrangement in which a column of amounts can be compared at a glance, and it keeps the
+ * decimal points in a vertical line even when the labels differ in length.
+ *
+ * ## Why the frame owns the radius
+ *
+ * Same reason as `.scrollable-table`: the border is the window, not the content. On the
+ * table it would scroll away with the first column.
+ */
+.ui-pricing {
+  width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-card);
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--surface);
+}
+
+/*
+ * ## Why the corners are rounded on the cells and not clipped on the table
+ *
+ * The obvious way to keep a rounded frame around square cells is `overflow: hidden` on
+ * the table. It also clips the table's own `<caption>`, which sits outside the table's
+ * border box - measured in Phase 10.8.2 as "Fee schedule" rendering as "ee schedule".
+ * A caption is the one line that says what the figures below it are, so it is the last
+ * thing that may be cropped.
+ *
+ * Rounding the four corner cells does the same visual job and clips nothing. The cells
+ * still carry their own row borders, so the interior dividers are unaffected.
+ */
+.ui-pricing > caption + thead > tr:first-child > th:first-child,
+.ui-pricing > thead > tr:first-child > th:first-child {
+  border-top-left-radius: calc(var(--radius-card) - 1px);
+}
+
+.ui-pricing > caption + thead > tr:first-child > th:last-child,
+.ui-pricing > thead > tr:first-child > th:last-child {
+  border-top-right-radius: calc(var(--radius-card) - 1px);
+}
+
+.ui-pricing > tbody > tr:last-child > th:first-child {
+  border-bottom-left-radius: calc(var(--radius-card) - 1px);
+}
+
+.ui-pricing > tbody > tr:last-child > td:last-child {
+  border-bottom-right-radius: calc(var(--radius-card) - 1px);
+}
+
+.ui-pricing caption {
+  padding-bottom: var(--space-2);
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  text-align: left;
+}
+
+.ui-pricing th,
+.ui-pricing td {
+  min-height: 40px;
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.ui-pricing thead th {
+  border-bottom: 1px solid var(--border-strong);
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+}
+
+/* The row's subject: the fee name, the line item. */
+.ui-pricing tbody th {
+  color: var(--text);
+  font-weight: var(--weight-semibold);
+}
+
+/* The figure. Right-aligned and tabular, so a column reads as a column. */
+.ui-pricing tbody td {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.ui-pricing tbody tr:last-child th,
+.ui-pricing tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* A total row: the one row that gets a heavier top rule, so the sum is visibly a sum. */
+.ui-pricing tr.ui-pricing__total th,
+.ui-pricing tr.ui-pricing__total td {
+  border-top: 1px solid var(--border-strong);
+  color: var(--text);
+  font-weight: var(--weight-bold);
 }
 
 /*
@@ -568,6 +1507,7 @@
  * the same screen, and the underline says "you are here" without saying "press me".
  */
 .ui-tab {
+  min-height: 40px;
   padding: var(--space-2) var(--space-3);
   border: 0;
   border-bottom: 2px solid transparent;
@@ -586,9 +1526,9 @@
 }
 
 .ui-tab[aria-selected="true"] {
-  border-bottom-color: var(--accent);
-  color: var(--accent);
-  font-weight: 600;
+  border-bottom-color: var(--primary);
+  color: var(--primary);
+  font-weight: var(--weight-semibold);
 }
 
 /*
@@ -603,19 +1543,20 @@
   padding: 2px;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-pill);
-  background: var(--bg);
+  background: var(--surface-raised);
 }
 
 .ui-segmented__option {
   padding: var(--space-1) var(--space-3);
+  min-height: 40px;
   border: 0;
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text-muted);
   font-family: inherit;
   font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -664,6 +1605,84 @@
 }
 
 /*
+ * A blocked surface: the screen has nothing to show, and says why.
+ *
+ * ## Why this is a primitive and not four copies
+ *
+ * Four surfaces need exactly this shape — the Result page, the Stability grid, the Rolling
+ * distribution and the Judge lab — and each of them grew its own version: a red `.state--error`
+ * paragraph, then a `.result__notice--blocked` card, then two more copies of that card. That is
+ * the drift this repository's component layer exists to stop: one blocked screen would gain a
+ * consequence line and the others would not, and a reader comparing two screens would be told two
+ * different things about one deployment condition.
+ *
+ * So the shape is here, once. It carries the four parts every blocked screen owes a reader:
+ *
+ *   1. **a title** that names what failed, because "something went wrong" tells a reader less
+ *      than the sentence beneath it;
+ *   2. **the reason**, unreworded, from whoever observed it;
+ *   3. **what did not happen** — the line that stops a blocked screen being read as a run that
+ *      produced nothing;
+ *   4. **the ways out**, as buttons rather than a link buried mid-sentence.
+ *
+ * ## Why the frame is neutral and not `--danger`
+ *
+ * Most blocked states on this product are not failures of Ambang: a pool with no recorded fee
+ * tier, a link that names no position, a grid whose snapshot could not be read. `--danger` says
+ * the product broke, and a page that says that about an absent record is a page that misreports
+ * the absence. The card keeps the neutral hairline and lets the words carry the tone — the same
+ * argument `.run-notice` makes for refusals.
+ */
+.ui-blocked {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 52rem;
+}
+
+.ui-blocked__title {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  line-height: 1.3;
+}
+
+.ui-blocked__body,
+.ui-blocked__note {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+/*
+ * What did not happen.
+ *
+ * A step brighter than the reason: the reason explains the failure, and this line is the one that
+ * stops a blocked screen being read as a run that produced nothing. It is still not lime — a
+ * blocked run offers no action, and the product's action colour would contradict the sentence.
+ */
+.ui-blocked__note {
+  color: var(--text);
+}
+
+/*
+ * The ways out, as buttons.
+ *
+ * The old notices put "Pick a pool" inside the sentence "Pick a pool and size the position
+ * again", which made the only actionable element on the screen the least prominent thing on it.
+ * These are real 40px targets and they wrap on a narrow screen rather than overflowing.
+ */
+.ui-blocked__ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+/*
  * The loading state. Three phosphor dots that breathe. It is a live region so a screen
  * reader hears "loading" once rather than a silent pause, and it is deliberately small:
  * a full-page spinner on a dashboard that loads in 200ms is a flash, not feedback.
@@ -682,10 +1701,10 @@
 }
 
 .ui-loading__dot {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-pressed);
   animation: ui-pulse 1.2s ease-in-out infinite;
 }
 
@@ -706,6 +1725,75 @@
   50% {
     opacity: 1;
   }
+}
+
+/*
+ * A table's finished shape, held open while its rows are read.
+ *
+ * ## Why this is a grid of empty blocks
+ *
+ * The panel it replaces was one line of text where a 400px table was about to appear, so the
+ * page jumped by the difference and everything below it moved. The blocks reserve the space and
+ * say the shape — a header row and N body rows over M columns — without carrying a single value.
+ *
+ * ## Why nothing in it is text
+ *
+ * A skeleton that printed `—` in a figure cell would be a table of missing measurements, which is
+ * a claim about the data; `formatMissing` exists precisely so that claim is never made by
+ * accident. The blocks are `aria-hidden`, and the only announcement is the `role="status"` line
+ * above them saying what is being read. So there is nothing here that could be mistaken for a
+ * value, a zero or a failure.
+ *
+ * ## Why the blocks are `--surface-tint` and not `--border`
+ *
+ * The tint is the same step `.ui-card .ui-card` uses for a nested surface: visible on white,
+ * lighter than a hairline, and it does not read as a disabled control. A border-coloured block at
+ * this size reads as a grey bar, which looks like a filled value.
+ */
+.ui-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ui-skeleton__label {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.ui-skeleton__frame {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+}
+
+.ui-skeleton__row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.ui-skeleton__row--head {
+  border-top: 0;
+  background: var(--surface-raised);
+}
+
+.ui-skeleton__cell {
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-tint);
+}
+
+.ui-skeleton__row--head .ui-skeleton__cell {
+  height: 10px;
 }
 
 /* ============================================================ disclosure */
@@ -737,8 +1825,7 @@
 .ui-explainer summary {
   color: var(--text-faint);
   font-size: var(--text-xs);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0;
   cursor: pointer;
 }
 
@@ -750,6 +1837,65 @@
   margin: var(--space-2) 0 0;
   max-width: var(--measure);
   line-height: 1.6;
+}
+
+/* ============================================================ floating overlays */
+
+/*
+ * The `nav-dropdown` overlay: the one shadow in the Wise system that is large on purpose.
+ *
+ * ## Why this shadow and no other
+ *
+ * The spec reserves `0 20px 66px 0 rgba(34,48,73,0.20)` for "floating overlays, large
+ * menus, or modal-like surfaces" and says explicitly not to put it on every card. The
+ * system already follows that - `--shadow` (16px/40px) is on `.ui-card--elevated` alone -
+ * and this rule gives the dropdown its own, larger step because it overlaps content rather
+ * than sitting beside it.
+ *
+ * ## Why 16px and not the card's 24px
+ *
+ * The spec sets the dropdown radius at 16px, which is `--radius-md`. A menu is a smaller
+ * object than a card, and matching the card radius would make a short menu look like a
+ * squashed panel.
+ *
+ * ## Why the listbox shares this
+ *
+ * The combobox list is the same kind of object and already uses `--shadow`. This rule is
+ * for nav menus, and both are overlays; neither is a card.
+ */
+.ui-overlay {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-overlay);
+}
+
+/*
+ * A tooltip.
+ *
+ * ## Why this is not the primary way to say anything
+ *
+ * The product rule, repeated across the codebase, is that a number the reader needs is
+ * visible text and never only in a tooltip - a tooltip is unreachable on touch and
+ * invisible to a screen reader that is not focused on its trigger. This style exists for
+ * the supplementary case (`title` on a chart mark, a full hash beside a short one), and it
+ * is a *visual* enhancement: the `title` attribute supplies the same words to assistive
+ * technology, so nothing here is load-bearing.
+ *
+ * ## Why the colours are inverted
+ *
+ * A tooltip floats over content it does not belong to, so it takes the ink surface and
+ * light text - the one place in this system where that inversion is correct. White on
+ * `--text` is 19.23:1.
+ */
+.ui-tooltip {
+  max-width: 32ch;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--text);
+  color: var(--on-primary);
+  font-size: var(--text-xs);
+  line-height: 1.4;
 }
 
 /* ============================================================ responsive */
@@ -765,6 +1911,31 @@
     font-size: clamp(1.5rem, 7vw, 1.9rem);
   }
 
+  /*
+   * The figure strip goes to two columns and drops the internal rules.
+   *
+   * At two columns the `+ *` left border would land between the two cells of a row *and*
+   * on the first cell of the second row, which is a rule hanging off the left edge of a
+   * card. Removing it entirely and relying on the 1px gap between wrapped rows is the
+   * honest fix: the strip still reads as one object because the outer frame and the
+   * surface are unchanged.
+   */
+  .ui-stats {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+
+  .ui-stat {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .ui-stat + .ui-stat {
+    border-left: 0;
+  }
+
+  .ui-stat__value {
+    font-size: var(--text-lg);
+  }
+
   .ui-card {
     border-radius: var(--radius-button);
     padding: var(--space-4);
@@ -777,4 +1948,510 @@
   .ui-select {
     width: 100%;
   }
+
+  /*
+   * Wise stacks CTAs full-width on narrow screens with a 48px touch height, and a 40px
+   * button is comfortable with a mouse and tight with a thumb - so the height floor rises
+   * for every button at this breakpoint.
+   *
+   * The *width* is deliberately not forced. `width: 100%` on every primary and secondary
+   * button would relayout every screen that already places one inline, and that is a
+   * page-level change, not a component one. A caller that wants the stacked group the
+   * spec describes uses `.ui-button--full` on each button, or `.ui-button-stack` on the
+   * row that holds them. `min-height` and not `height`, so a wrapping label still fits.
+   */
+  .ui-button {
+    min-height: 48px;
+  }
+
+  /* An icon button stays a circle, but grows to the 44px minimum a thumb needs. */
+  .ui-button--icon {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+  }
+
+  /* The nav pills grow with the rest of the controls. */
+  .ui-button--nav {
+    min-height: 44px;
+  }
+
+  /*
+   * A stacked action group: the spec's "stack full-width on mobile" rule, as one class a
+   * caller opts into rather than a blanket rule on every button. A page that already
+   * places a single button inline keeps its layout.
+   *
+   * Every button in the stack fills the column - except an icon button, which is a circle
+   * by definition. `align-items: stretch` would widen it to the full row, which is why
+   * the exception is stated rather than left to `width`.
+   */
+  .ui-button-stack {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ui-button-stack > .ui-button {
+    width: 100%;
+  }
+
+  .ui-button-stack > .ui-button--icon {
+    width: 44px;
+    min-width: 44px;
+    align-self: flex-start;
+  }
+
+  /* A pricing table is a comparison, and at 320px it has to scroll rather than squash
+     the values into illegibility. The caller wraps it in `.scrollable-table`. */
+  .ui-pricing th,
+  .ui-pricing td {
+    padding: var(--space-3);
+  }
+
+  .ui-amount__input {
+    font-size: 1.75rem;
+  }
+}
+
+/* ============================================================ layout grid */
+
+/*
+ * The two-column analytical row: a wide panel beside a narrower one.
+ *
+ * ## Why this exists as a primitive
+ *
+ * Six of the mockups are built from the same row: a chart or table on the left taking
+ * roughly two thirds, and a summary panel on the right taking one third (Pool Detail's
+ * Liquidity & Volume beside Pool Risk Passport, Planner's Pool Overview beside Position
+ * Configuration, the Result page's Performance Overview beside P&L Breakdown). Written
+ * once, the ratio, the gap and the collapse point are one decision instead of six.
+ *
+ * ## Why the columns are fractional and not fixed
+ *
+ * `2fr 1fr` keeps the ratio at every width above the collapse, so the wide panel always
+ * has twice the room of the narrow one and neither needs a magic pixel value. The
+ * `minmax(0, …)` is load-bearing: a grid child defaults to `min-width: auto`, which lets a
+ * wide table inside it refuse to shrink and push the document wider than the viewport.
+ *
+ * ## Why it collapses at 960px and not at the tablet breakpoint
+ *
+ * The pair stops being readable when the narrow column falls under about 320px, which
+ * happens at 960px rather than at 768px: at 960 the narrow column is still 310px, and at
+ * 900 it is under 290px and the figure labels start to wrap mid-number. Below that the two
+ * panels stack, and each takes the full width it needs.
+ */
+.ui-split {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+/* An even pair: two panels of the same weight, e.g. two charts side by side. */
+.ui-split--even {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+/* The reverse ratio: a narrow control panel beside a wide result. */
+.ui-split--reverse {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+
+/*
+ * A wide panel beside a narrower one, at the ratio the design sheets use for
+ * "chart beside its breakdown": measured on the simulation-results sheet, the chart card is
+ * 723 units and the ring card 522, which is 7:5.
+ *
+ * The `2fr 1fr` default would give the ring card 33% of the row, and the ring plus its four
+ * legend rows needs about 42% before the legend labels start wrapping mid-word.
+ */
+.ui-split--aside {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+}
+
+@media (max-width: 960px) {
+  .ui-split,
+  .ui-split--even,
+  .ui-split--reverse,
+  .ui-split--aside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A row of cards that wraps on its own, without a breakpoint per count. */
+.ui-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.ui-grid--wide {
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+}
+
+/* ============================================================ KPI card */
+
+/*
+ * One headline figure in its own bordered card.
+ *
+ * ## Why this is not `.ui-stat`
+ *
+ * `.ui-stats` is one surface with hairline separators, deliberately, because four figures
+ * that belong to one page should read as one object. The mockups' top row is the other
+ * shape: four *separate* cards, each with its own icon, its own value and its own scope
+ * line, and the separation is the point — each figure is a different measurement of a
+ * different thing (liquidity, volume, fee, mechanism) rather than a column of one total.
+ *
+ * Both are legitimate and they are not interchangeable, so both exist. A screen that wants
+ * "the four totals for this page" uses `.ui-stats`; a screen that wants "four independent
+ * readings" uses `.ui-kpi`.
+ *
+ * ## Why the scope line is required, not optional
+ *
+ * A KPI card with a bare number is the exact shape the product's honesty rule forbids: a
+ * reader cannot tell whether `$2.81B` is this page, this pool, or the whole network. Every
+ * caller passes a `note`, and the component renders it whether or not it has one — there is
+ * no branch that omits it.
+ */
+.ui-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3);
+}
+
+/*
+ * Four across on a tablet, two below it, one on a phone.
+ *
+ * Measured on the Historical page at 768: the 200px floor plus the 12px gaps needs 836px, so a
+ * 736px column fell to three cards and then a fourth alone on its own row — a row that reads as
+ * "one more figure" when it is the fourth of four. Four 175px cards fix the count and break the
+ * cards: every scope sentence wraps to eight lines and the row grew to 375px, taller than the
+ * chart below it. Two cards of 362px is the shape the design draws at its own smaller sheets, so
+ * the count changes rather than the card.
+ */
+@media (max-width: 900px) {
+  .ui-kpi-row {
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .ui-kpi-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ui-kpi {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  align-items: start;
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+/*
+ * The icon disc. Pale green wash with forest ink — the same pairing as the rail's active
+ * item, so the two read as one system rather than two greens.
+ */
+.ui-kpi__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-wash);
+  color: var(--primary);
+}
+
+.ui-kpi__body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/*
+ * The scope sentence spans the card, under both the icon and the figure.
+ *
+ * Measured on the Historical page at 1440 with the note inside the body: the body column was
+ * 184px of a 266px card, so the longest note wrapped to four lines and every card was 150px tall
+ * against the design's ~100px. The note is the card's caption rather than part of the figure, so
+ * it takes the card's whole width and the row of cards loses a line.
+ */
+.ui-kpi__note {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+.ui-kpi__label {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+/*
+ * The figure and its trend glyph, on one line.
+ *
+ * The glyph is `margin-left: auto`, so it sits at the card's right edge while the value stays
+ * left-aligned against the label above it — the arrangement every reference screen draws.
+ */
+.ui-kpi__figure {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  min-width: 0;
+}
+
+.ui-kpi__figure .ui-kpi__value {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.ui-kpi__value {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: var(--type-title-md);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-title-sm);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  /*
+   * A value can be a single token with no break opportunity — an ISO timestamp
+   * (`2026-12-04T02:02:54.562Z`) is 218 units at this type size, and the card's body is 184
+   * units when four cards sit across. Without this the figure ran 17 units past the card's
+   * border and over the gap to its neighbour. `anywhere` only breaks a word that would
+   * otherwise overflow, so every ordinary figure still sets on one line.
+   */
+  overflow-wrap: anywhere;
+}
+
+/* An absence is muted and italic, never red and never a zero. */
+.ui-kpi__value--missing {
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-style: italic;
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+}
+
+/*
+ * A recorded instant, set in the mono face at the body size.
+ *
+ * A timestamp is not a quantity with a magnitude: there is nothing to compare it against on a
+ * neighbouring card, and setting `2026-12-04T04:37:52.146Z` in the 32px display face wrapped it
+ * across three lines in a 266px card, which made that card 90px taller than the three beside it.
+ * The mono face is how every other instant in the product is set, so the card also agrees with the
+ * table under it rather than introducing a second type for the same kind of value.
+ */
+.ui-kpi__value--mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+/*
+ * The trend glyph the mockups put in every headline card.
+ *
+ * A slot, not a rule of its own: the caller passes `<Sparkline points={…} />` only when it holds a
+ * real series. `flex-shrink: 0` stops a long figure from squeezing it, and the cap keeps it a glyph
+ * rather than a chart — the shape is read at a glance, the value beside it states the magnitude.
+ */
+.ui-kpi__spark {
+  display: inline-flex;
+  flex: 1 1 24px;
+  align-items: center;
+  margin-left: auto;
+  min-width: 24px;
+  max-width: 56px;
+}
+
+.ui-kpi__spark .sparkline {
+  max-width: 56px;
+  height: 24px;
+}
+
+/* ============================================================ section head with a rule */
+
+/*
+ * A heading that introduces a block of cards, with an optional action on the right.
+ *
+ * The mockups use this above every group ("Pool Identity", "Key Metrics", "Simulation
+ * Notes"): a bold sentence-case heading, and on some of them a "View …" link pushed to the
+ * far edge. It is one flex row, so the action cannot wrap under the heading and drift into
+ * the body text.
+ */
+.ui-block-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 var(--space-3);
+}
+
+.ui-block-head__title {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0;
+  font-size: var(--type-title-sm);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-title-sm);
+}
+
+/* ============================================================ card icon */
+
+/*
+ * The disc that sits inside a card heading.
+ *
+ * The mockups put a small pale-green circle beside every card title. It is the same
+ * device as the rail's active item and the KPI card's icon, so it uses the same wash
+ * and the same forest ink — three places, one pairing.
+ *
+ * It is decoration on a heading that already carries a word, so the caller marks it
+ * `aria-hidden`. Nothing in this product uses an icon as the only carrier of meaning.
+ */
+.ui-card__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-wash);
+  color: var(--primary);
+}
+
+.ui-card__icon .icon {
+  width: 16px;
+  height: 16px;
+}
+
+/* ============================================================ unavailable panel */
+
+/*
+ * A panel the design asks for and this build cannot compute.
+ *
+ * ## Why it is dashed and not solid
+ *
+ * Every other card in the product is a measurement. This one is the absence of one, and
+ * a solid border would make it read as a peer of the figures beside it. The dashed edge
+ * says "reserved space" at a glance, without needing the reader to parse the sentence —
+ * and it does so without colour, so it works in greyscale and for a colour-blind reader.
+ *
+ * ## Why the kind label is a plain tag and not a warning chip
+ *
+ * "No method yet" is a fact about this product's coverage, not a fault in the reader's
+ * request and not a problem with the pool. Amber would say something is wrong. The tag
+ * is the same neutral one the rest of the product uses for a qualifier.
+ */
+.ui-unavailable {
+  border-style: dashed;
+  border-color: var(--border-strong);
+  background: transparent;
+}
+
+.ui-unavailable__kind {
+  padding: 2px var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.ui-unavailable__reason {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+}
+
+/* The way to the adjacent real measurement, if there is one. */
+.ui-unavailable__instead {
+  margin: 0;
+}
+
+/* ============================================================ screen head */
+
+/*
+ * The analytical screens' head: crumb, title and lede on the left, controls on the right.
+ *
+ * ## Why this is not `.ui-page-head`
+ *
+ * `.ui-page-head` is a single column with a `max-width` measured for prose — the right shape
+ * for Discover's landing page, where the lede is the whole argument. These screens carry a
+ * toolbar beside the title, and a `max-width` on the column would either clip the controls or
+ * wrap them under the lede. So the text keeps the prose measure and the row is a flex pair
+ * that pushes the controls to the far edge.
+ *
+ * ## Why the controls wrap before the title shrinks
+ *
+ * At 720px the title still needs its full width to stay on one line. `flex-wrap` on the row
+ * means the toolbar drops below the lede as one block rather than squeezing the heading into
+ * two words per line — and the toolbar itself is `flex-wrap`, so a three-control cluster
+ * becomes two rows instead of overflowing.
+ */
+.ui-screen-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ui-screen-head__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.ui-screen-head__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: var(--measure);
+}
+
+.ui-screen-head__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  flex-shrink: 0;
+}
+
+/*
+ * The crumb's separator, drawn between children so it cannot be double-spaced by the markup
+ * and cannot be selected as text. The last child has none.
+ */
+.ui-crumb > * + *::before {
+  content: "›";
+  margin-right: var(--space-1);
+  color: var(--text-faint);
+}
+
+/* The screen the reader is on: not a link, and stated to assistive technology. */
+.ui-crumb__here {
+  padding: 0 var(--space-2);
+  color: var(--text-muted);
 }

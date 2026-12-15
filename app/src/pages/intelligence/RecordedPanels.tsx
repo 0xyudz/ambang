@@ -1,19 +1,20 @@
 /**
- * The four panels that read committed files, each beside its own five explanations.
+ * The four panels that read committed files, each beside its own explanations.
  *
- * ## Why the panels are built by their existing builders
+ * ## Why the panels are handed in rather than built here
  *
- * `exitPanel`, `basisPanel` and `tradingHoursPanel` are the same functions the result card and
- * the pool page call, fed by the same hooks. Reusing them is what keeps this screen from
- * becoming a second interpretation of the same evidence: the sentence a reader reads here is
- * the sentence the result card would print, because it is the same sentence.
+ * `exitPanel`, `basisPanel` and `tradingHoursPanel` are the same functions the result card and the
+ * pool page call. Building them in this component meant one read per panel, which was right while
+ * this was the only view. The Basic view now draws a dashboard of the same evidence, so both views
+ * are built from one read in `useRecordedReadings` and handed down. That is what makes the card and
+ * the table the same object: the dashboard cannot disagree with the evidence because it is
+ * rendering the same panels.
  *
- * ## Why each panel is its own component
+ * ## Why each panel is still its own component
  *
- * Two of the four need a hook and two are pure. A single component calling both hooks would
- * work, but it would also mean every group render mounts the exit and basis hooks even when
- * that group holds neither panel — the groups split these four two-and-two. One component per
- * panel means a group mounts exactly the hooks its panels need.
+ * Each is a `<PanelBlock>` with its own guide, and the guide is what a panel owes the reader: what
+ * is measured, what it means, what it does not prove and what limits apply. One component per
+ * panel keeps that pairing explicit and keeps a panel from rendering without its explanation.
  *
  * ## Why every state prints
  *
@@ -30,82 +31,51 @@
  * every panel open on four caveats and bury the one number the reader came for.
  */
 import { BasisPanelView } from "../basis/BasisPanelView.js";
-import { basisPanel } from "../basis/basis-lines.js";
-import { useWrapperBasis } from "../basis/useWrapperBasis.js";
 import { ExitPanelView } from "../exit/ExitPanelView.js";
-import { exitPanel } from "../exit/exit-lines.js";
-import { useExitDependency } from "../exit/useExitDependency.js";
 import { TradingHoursPanelView } from "../hours/TradingHoursPanel.js";
-import { tradingHoursPanel } from "../hours/trading-hours-lines.js";
 import { CoveragePanelView } from "./CoveragePanelView.js";
 import { PanelGuideList } from "./PanelGuideList.js";
-import { coveragePanel } from "./coverage-lines.js";
-import { tradingHoursProfile } from "../../../../core/engine/hours/trading-hours.js";
 import type { PanelDetail } from "../../components/panel-detail.js";
 import type { RecordedPanelId } from "./panel-guide.js";
-import type { Recordings } from "./panel-access.js";
-import type { Snapshot } from "../../../../core/types/snapshot.js";
+import type { RecordedReadings } from "./useRecordedReadings.js";
 import type { ViewMode } from "../../components/ViewToggle.js";
 
 /** The inputs every recorded panel shares. */
 export type RecordedInput = {
-  readonly pool: string;
-  readonly date: string;
-  readonly snapshot: Snapshot;
-  readonly recordings: Recordings;
+  readonly readings: RecordedReadings;
   readonly detail: PanelDetail;
   readonly mode: ViewMode;
 };
 
 /** One recorded panel, chosen by id, so a group can mount only the panels it names. */
 export function RecordedPanel({ id, input }: { readonly id: RecordedPanelId; readonly input: RecordedInput }) {
-  if (id === "exit") return <ExitBlock input={input} />;
-  if (id === "basis") return <BasisBlock input={input} />;
-  if (id === "hours") return <HoursBlock input={input} />;
+  if (id === "exit") {
+    return (
+      <PanelBlock id="exit" mode={input.mode}>
+        <ExitPanelView panel={input.readings.exit} detail={input.detail} />
+      </PanelBlock>
+    );
+  }
 
-  return <CoverageBlock input={input} />;
-}
+  if (id === "basis") {
+    return (
+      <PanelBlock id="basis" mode={input.mode}>
+        <BasisPanelView panel={input.readings.basis} detail={input.detail} />
+      </PanelBlock>
+    );
+  }
 
-function ExitBlock({ input }: { readonly input: RecordedInput }) {
-  const exit = useExitDependency({ pool: input.pool });
-
-  return (
-    <PanelBlock id="exit" mode={input.mode}>
-      <ExitPanelView panel={exitPanel(exit, input.pool)} detail={input.detail} />
-    </PanelBlock>
-  );
-}
-
-function BasisBlock({ input }: { readonly input: RecordedInput }) {
-  const basis = useWrapperBasis({ pool: input.pool });
-
-  return (
-    <PanelBlock id="basis" mode={input.mode}>
-      <BasisPanelView panel={basisPanel(basis)} detail={input.detail} />
-    </PanelBlock>
-  );
-}
-
-function HoursBlock({ input }: { readonly input: RecordedInput }) {
-  const panel = tradingHoursPanel(tradingHoursProfile(input.snapshot.series.hour));
-
-  return (
-    <PanelBlock id="hours" mode={input.mode}>
-      <TradingHoursPanelView panel={panel} />
-    </PanelBlock>
-  );
-}
-
-function CoverageBlock({ input }: { readonly input: RecordedInput }) {
-  const panel = coveragePanel({
-    recordings: input.recordings,
-    historyDays: input.snapshot.series.day.length,
-    date: input.date,
-  });
+  if (id === "hours") {
+    return (
+      <PanelBlock id="hours" mode={input.mode}>
+        <TradingHoursPanelView panel={input.readings.hours} />
+      </PanelBlock>
+    );
+  }
 
   return (
     <PanelBlock id="coverage" mode={input.mode}>
-      <CoveragePanelView panel={panel} detail={input.detail} />
+      <CoveragePanelView panel={input.readings.coverage} detail={input.detail} />
     </PanelBlock>
   );
 }
@@ -120,6 +90,13 @@ function CoverageBlock({ input }: { readonly input: RecordedInput }) {
  * and `coveragePanel` each build one. A `PanelQuestion` above them printed the same question twice;
  * for the wrapper-basis panel the two strings were byte-identical. The panel's own heading is the
  * label, so the block adds only the guide.
+ *
+ * ## Why the block carries the panel's id as a DOM id
+ *
+ * The dashboard's "open the evidence" affordance moves focus to the panel it summarised, and it
+ * finds it by this id. That is why the id is on the block rather than derived from the panel's own
+ * heading: the four panels word their headings themselves, and a lookup that depended on that
+ * wording would break the first time a sentence was edited.
  */
 function PanelBlock({
   id,
@@ -131,7 +108,7 @@ function PanelBlock({
   readonly children: React.ReactNode;
 }) {
   return (
-    <div className={`panel-block panel-block--${id}`}>
+    <div className={`panel-block panel-block--${id}`} id={`panel-${id}`} tabIndex={-1}>
       {children}
       <PanelGuideList id={id} mode={mode} />
     </div>

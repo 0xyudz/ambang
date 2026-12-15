@@ -3,20 +3,39 @@
  *
  * ## Why a row is a value and not a component's local state
  *
- * Everything a card prints is decided here: which snapshot it read, what the evidence
- * says Ambang can do with the pool, and which optional recordings exist. A card that
- * computed any of those itself would be a second place where "can this pool be
- * simulated" is answered, and the second answer is the one that goes stale.
+ * Everything a card prints is decided here: which snapshot it read, what Ambang can do with the
+ * pool, and which optional recordings exist. A card that computed any of those itself would be a
+ * second place where "can this pool be simulated" is answered, and the second answer is the one
+ * that goes stale.
  *
- * ## Why `capability` is computed per row and not once for the page
+ * ## Why the capability comes from the server's decision and not from `capabilityOf`
  *
- * Classification is per pool: R04 looks the address up in the registry, and R41 depends
- * on the mechanism the registry recorded for *that* entry. A page-level verdict would
- * have to be the weakest of them and would then be wrong for every other row.
+ * `capabilityOf` classifies the raw committed `registry.json`, which never carries the
+ * deployment's freshness policy: an operator supplies it through the environment and the server
+ * merges it before classifying. So a browser-side classification is R36 for every pool, and a
+ * card built from it renders "Research only / R36" and withholds `Analyze in Planner` on a
+ * deployment the server would authorize. The row therefore takes the decision the server already
+ * computed — the same `RunGate` the run route acts on — and maps it through
+ * `capabilityFromAuthorization`. `capabilityOf` is still used by the surfaces that *describe*
+ * committed bytes; it is not used to decide whether a run may happen.
+ *
+ * ## Why the snapshot is still loaded here
+ *
+ * The figures on the card are the pool's recorded numbers, and those are facts about the file.
+ * They are independent of the authorization, so a refused pool still shows its TVL, volume and
+ * history depth: the card states what Ambang may do *and* what was recorded, and a reader needs
+ * both.
+ *
+ * ## Why `capability` is per row and not once for the page
+ *
+ * A decision is per pool: R04 looks the address up in the registry, R41 depends on the mechanism
+ * recorded for *that* entry, and the requested model comes from that pool's own snapshot. A
+ * page-level verdict would have to be the weakest of them and would then be wrong for every
+ * other row.
  */
-import { capabilityOf } from "../../state/capability.js";
-import type { Capability, SnapshotPresence } from "../../state/capability.js";
-import type { GateEvidence } from "../../../../application/gate-run.js";
+import { authorizationUnavailableCapability, capabilityFromAuthorization } from "../../state/capability.js";
+import type { Capability } from "../../state/capability.js";
+import type { AuthorizationOutcome } from "../../state/authorization-client.js";
 import type { Snapshot, SnapshotIndexEntry } from "../../../../core/types/snapshot.js";
 
 /** Which optional recordings exist for a pool. Absent is a fact, not a zero. */
@@ -40,10 +59,23 @@ export type RowSources = {
   readonly symbols: ReadonlyMap<string, readonly string[]>;
   readonly basisPools: ReadonlySet<string>;
   readonly exitPools: ReadonlySet<string>;
-  readonly evidence: GateEvidence;
-  /** The trusted instant, read once at the boundary and shared by every row. */
-  readonly asOf: string;
+  /**
+   * The server's decision for each pool, keyed by pool address.
+   *
+   * A missing entry means the question has not been answered yet — still loading, or a pool whose
+   * request has not been issued. That is `authorization-unavailable` with the loading sentence,
+   * never a refusal: a decision that has not arrived is not a decision against the pool.
+   */
+  readonly decisions: ReadonlyMap<string, AuthorizationOutcome>;
 };
+
+/**
+ * The sentence a card prints while its decision is still in flight.
+ *
+ * Deliberately not the failure's wording: "could not be asked" would be false while a request is
+ * open, and a reader who saw it would reasonably retry a page that is already working.
+ */
+const PENDING = "The authorization service has not answered yet, so nothing is claimed about this pool.";
 
 export function buildRow(entry: SnapshotIndexEntry, sources: RowSources): DiscoverRow {
   const snapshot = sources.details.get(entry.pool) ?? null;
@@ -52,7 +84,7 @@ export function buildRow(entry: SnapshotIndexEntry, sources: RowSources): Discov
     entry,
     snapshot,
     symbols: sources.symbols.get(entry.pool) ?? [],
-    capability: capabilityOf(presenceOf(snapshot), sources.evidence, sources.asOf),
+    capability: capabilityOfDecision(snapshot, sources.decisions.get(entry.pool)),
     coverage: {
       // `hour` is optional in the snapshot schema, so its presence is a recorded fact
       // about this pool rather than a setting.
@@ -64,20 +96,39 @@ export function buildRow(entry: SnapshotIndexEntry, sources: RowSources): Discov
 }
 
 /**
- * The snapshot, or the sentence explaining why there is none.
+ * The row's capability, from the server's decision where one has arrived.
  *
- * The two failure modes are different and are worded differently: a file that has not
- * arrived yet, and a file the index named that could not be read. Only the second is
- * `data-unavailable`, because the first is a moment in time.
+ * ## Why a pool with no snapshot is decided before the decision is read
+ *
+ * `data-unavailable` is a claim about the file, and it holds whatever the server says about
+ * simulation: there is nothing to read, so there is nothing to run either. Reporting
+ * `authorization-unavailable` for a pool whose snapshot is missing would name a service failure
+ * where the actual fact is an absent recording — the wrong remedy, aimed at the wrong person.
  */
-function presenceOf(snapshot: Snapshot | null): SnapshotPresence {
-  if (snapshot !== null) return { present: true, snapshot };
+function capabilityOfDecision(
+  snapshot: Snapshot | null,
+  outcome: AuthorizationOutcome | undefined,
+): Capability {
+  if (snapshot === null) return noSnapshotCapability();
+  if (outcome === undefined) return authorizationUnavailableCapability(PENDING);
 
+  return capabilityFromAuthorization(outcome);
+}
+
+/**
+ * The capability for a pool whose snapshot the index names but which could not be read.
+ *
+ * `data-unavailable` and not `authorization-unavailable`: the file is the missing thing, and no
+ * amount of asking the authorization service again will produce it.
+ */
+function noSnapshotCapability(): Capability {
   return {
-    present: false,
+    state: "data-unavailable",
     reason:
       "The index names a snapshot for this pool, but the file could not be read. " +
       "Nothing about this pool has been recorded, so nothing can be classified.",
+    rule: null,
+    status: "insufficient-data",
   };
 }
 

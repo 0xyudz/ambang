@@ -18,7 +18,6 @@
  */
 import type { Observed } from "../types/market-data.js";
 
-/** A value that exists. */
 export function present<T>(value: T): Observed<T> {
   return { present: true, value };
 }

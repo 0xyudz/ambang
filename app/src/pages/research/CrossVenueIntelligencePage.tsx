@@ -1,252 +1,98 @@
 /**
  * Cross-Venue Intelligence — research workspace for pool comparison.
  *
- * Users select a token pair, inspect all matching pools across venues,
- * and understand which metrics are genuinely comparable and which are not.
+ * Users select a token pair, inspect the matching pools, and read which metrics are
+ * genuinely comparable and which are not.
  *
  * This is analytical comparison, not investment recommendation.
+ *
+ * ## Why a live pool can be one of the sides now
+ *
+ * This page used to compare only pools in `data/index.json`, and the pool page's own door had to
+ * tell the reader their address could not appear. Both halves of the comparison read catalogue
+ * shapes: `matchPoolsToPair` filters on `row.symbols`, and `verifyIdentity` looked mints up in
+ * `data/tokens.json`. A live record carries its own token addresses and its own pair, so the gate
+ * was a property of the shapes, not of the comparison.
+ *
+ * A live pool now arrives as `?pool=…`, is read once, and joins as a side whose `source` is `live`.
+ * The table prints that source per column, because a live side carries figures a committed side
+ * cannot have and lacks a mechanism, a fee tier and a series that a committed side does.
+ *
+ * ## Why the page is a shell and the parts are components
+ *
+ * The page owns one thing: which state to render. The candidate note, the pair picker, the table
+ * and the legend are separate so each can be read — and tested — without the others, and so the
+ * verdict wording lives beside the verdict type rather than in the middle of a table.
  */
-
-import { useMemo } from "react";
 import { Loading } from "../../components/Loading.js";
-import { useCrossVenueIntelligence } from "./useCrossVenueIntelligence.js";
-import type { TokenPair, PairOption } from "./useCrossVenueIntelligence.js";
+import {
+  CandidateNote,
+  ComparisonView,
+  PairSelector,
+} from "./CrossVenuePanels.js";
+import { candidateProblem, useCrossVenueIntelligence } from "./useCrossVenueIntelligence.js";
+import { ResearchBack, ResearchModuleShell } from "./ResearchShell.js";
 
-export function CrossVenueIntelligencePage({ onBack }: { readonly onBack: () => void }) {
-  const intelligence = useCrossVenueIntelligence();
+export function CrossVenueIntelligencePage({
+  pool,
+}: {
+  /** The live pool the reader arrived from, if any. Becomes one side of the comparison. */
+  readonly pool: string | null;
+}) {
+  const intelligence = useCrossVenueIntelligence(pool);
+  const { candidate } = intelligence;
 
   return (
-    <section className="section-page research-workspace">
-      <header className="ui-page-head">
-        <p className="ui-eyebrow">Cross-Venue Intelligence</p>
-        <h1 className="ui-page-head__title">Compare Pools Across Venues</h1>
-        <p className="ui-page-head__lede">
-          Select a token pair to see all available pools and compare metrics across
-          different venues. Each metric shows whether comparison is valid, partial, or
-          unavailable.
-        </p>
-      </header>
-
-      {/* Idle: show pair selector */}
-      {intelligence.state.status === "idle" ? (
-        <Loading>Analyzing available pairs…</Loading>
-      ) : null}
-
-      {/* Selecting: show pair list */}
-      {intelligence.state.status === "selecting" ? (
-        <PairSelector
-          pairs={intelligence.state.pairs}
-          onSelect={intelligence.selectPair}
-        />
-      ) : null}
-
-      {/* Loading: show progress */}
-      {intelligence.state.status === "loading" ? (
-        <Loading>Loading market data for {intelligence.state.pair.base}/{intelligence.state.pair.quote}…</Loading>
-      ) : null}
-
-      {/* Ready: show comparison */}
-      {intelligence.state.status === "ready" ? (
-        <ComparisonView
-          pair={intelligence.state.pair}
-          pools={intelligence.state.pools}
-          matchCount={intelligence.state.matchCount}
-          onSelectNewPair={() => intelligence.selectPair(intelligence.state.pair)}
-        />
-      ) : null}
-
-      {/* Error: show message */}
-      {intelligence.state.status === "error" ? (
-        <p className="ui-empty ui-empty--error" role="alert">
-          {intelligence.state.error}
-        </p>
-      ) : null}
-
-      <div className="research-actions">
-        <button className="ui-button ui-button--quiet" type="button" onClick={onBack}>
-          ← Back to Research
-        </button>
-      </div>
-    </section>
+    <ResearchModuleShell
+      module="Cross-Venue Intelligence"
+      title="Compare Pools Across Venues"
+      lede={
+        "Select a token pair to see the pools that match it, from the committed catalogue and " +
+        "from the live market service. Every metric is judged on its own: whether enough pools " +
+        "report it, in the same unit, over the same window, with a verified token identity."
+      }
+    >
+      <CandidateNote candidate={candidate} problem={candidateProblem(candidate)} />
+      <ComparisonBody intelligence={intelligence} />
+      <ResearchBack />
+    </ResearchModuleShell>
   );
 }
 
-function PairSelector({
-  pairs,
-  onSelect,
+/**
+ * The comparison state, in each of the five shapes it can take.
+ *
+ * A separate component so the page above is a layout: reading it top to bottom tells a reader
+ * where the header, the note, the body and the actions are, without a chain of conditionals in
+ * between.
+ */
+function ComparisonBody({
+  intelligence,
 }: {
-  readonly pairs: readonly PairOption[];
-  readonly onSelect: (pair: TokenPair) => void;
+  readonly intelligence: ReturnType<typeof useCrossVenueIntelligence>;
 }) {
-  if (pairs.length === 0) {
+  const { state } = intelligence;
+
+  if (state.status === "idle") return <Loading>Reading the committed catalogue…</Loading>;
+
+  if (state.status === "selecting") {
+    return <PairSelector pairs={state.pairs} onSelect={intelligence.selectPair} />;
+  }
+
+  if (state.status === "loading") {
     return (
-      <p className="ui-empty">
-        No multi-token pools found in the committed catalogue. Cross-venue comparison
-        requires pools that specify both base and quote tokens.
-      </p>
+      <Loading>
+        Loading market data for {state.pair.base}/{state.pair.quote}…
+      </Loading>
     );
   }
 
+  if (state.status === "ready") return <ComparisonView comparison={state.comparison} />;
+
   return (
-    <div className="research-pair-selector">
-      <p className="ui-hint">
-        Found {pairs.length} token pair{pairs.length === 1 ? "" : "s"} in the catalogue.
-        Select one to view all available pools.
-      </p>
-      <div className="research-pair-grid">
-        {pairs.map((pair) => (
-          <button
-            key={`${pair.base}/${pair.quote}`}
-            className="research-pair-card"
-            type="button"
-            onClick={() => onSelect({ base: pair.base, quote: pair.quote })}
-          >
-            <span className="research-pair-card__title">
-              {pair.base} / {pair.quote}
-            </span>
-            <span className="research-pair-card__count">{pair.count} pool{pair.count === 1 ? "" : "s"}</span>
-          </button>
-        ))}
-      </div>
-    </div>
+    <p className="ui-empty ui-empty--error" role="alert">
+      {state.error}
+    </p>
   );
 }
 
-function ComparisonView({
-  pair,
-  pools,
-  matchCount,
-  onSelectNewPair,
-}: {
-  readonly pair: TokenPair;
-  readonly pools: any[];
-  readonly matchCount: number;
-  readonly onSelectNewPair: () => void;
-}) {
-  if (pools.length === 0) {
-    return (
-      <p className="ui-empty">
-        No pools found for {pair.base}/{pair.quote}. Try a different pair.
-      </p>
-    );
-  }
-
-  if (pools.length === 1) {
-    return (
-      <div className="research-single-pool">
-        <p className="ui-hint ui-hint--muted">
-          Only one pool matches {pair.base}/{pair.quote}. Cross-venue comparison requires
-          at least two pools on different venues to be meaningful.
-        </p>
-        <PoolComparisonTable pools={pools} pair={pair} />
-      </div>
-    );
-  }
-
-  return (
-    <div className="research-comparison-view">
-      <p className="ui-hint">
-        Showing {matchCount} pool{matchCount === 1 ? "" : "s"} matching {pair.base}/{pair.quote}.
-        Comparability is marked for each metric.
-      </p>
-      <PoolComparisonTable pools={pools} pair={pair} />
-    </div>
-  );
-}
-
-function PoolComparisonTable({
-  pools,
-  pair,
-}: {
-  readonly pools: any[];
-  readonly pair: TokenPair;
-}) {
-  const metricKeys = useMemo(() => {
-    const keys = new Set<string>();
-    for (const pool of pools) {
-      Object.keys(pool.metrics).forEach((k) => keys.add(k));
-    }
-    return Array.from(keys);
-  }, [pools]);
-
-  return (
-    <div className="research-table-container">
-      <table className="research-table research-table--comparison">
-        <thead>
-          <tr>
-            <th>Venue / DEX</th>
-            <th>Mechanism</th>
-            {metricKeys.map((key) => (
-              <th key={key}>{pools[0]?.metrics[key]?.label ?? key}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {pools.map((pool) => (
-            <tr key={pool.poolAddress}>
-              <td className="research-table__cell--venue">{pool.dexName}</td>
-              <td className="research-table__cell--mechanism">
-                {pool.mechanism ?? "Unknown"}
-              </td>
-              {metricKeys.map((key) => {
-                const metric = pool.metrics[key];
-                if (!metric) return <td key={key}>—</td>;
-
-                const comparabilityClass =
-                  metric.comparability === "comparable"
-                    ? "research-metric--comparable"
-                    : metric.comparability === "partial"
-                      ? "research-metric--partial"
-                      : "research-metric--unavailable";
-
-                return (
-                  <td
-                    key={key}
-                    className={`research-metric ${comparabilityClass}`}
-                    title={metric.reason ?? ""}
-                  >
-                    <span className="research-metric__value">{metric.value}</span>
-                    {metric.reason ? (
-                      <span className="research-metric__note">
-                        {metric.comparability === "comparable" ? "✓" : "⚠"}
-                      </span>
-                    ) : null}
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <div className="research-comparison-legend">
-        <h3>Comparability Legend</h3>
-        <ul>
-          <li>
-            <span className="research-metric--comparable">✓ Comparable</span> — Both sources
-            provide data; direct comparison is valid.
-          </li>
-          <li>
-            <span className="research-metric--partial">⚠ Partial</span> — Data from one source
-            only, or observation windows differ.
-          </li>
-          <li>
-            <span className="research-metric--unavailable">× Unavailable</span> — Data not
-            available from either source.
-          </li>
-        </ul>
-      </div>
-
-      <div className="research-comparison-notes">
-        <h3>Important</h3>
-        <ul>
-          <li>This comparison is analytical, not investment advice.</li>
-          <li>Venue and mechanism differ materially across pools; direct comparison is limited.</li>
-          <li>Market data never authorizes simulation or trading decisions.</li>
-          <li>Pool creation date, fee structure, and mechanism affect all metrics.</li>
-          <li>Fresh data is timestamped; stale data is flagged explicitly.</li>
-        </ul>
-      </div>
-    </div>
-  );
-}

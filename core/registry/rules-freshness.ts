@@ -30,7 +30,9 @@
  */
 import { isStrictInstant } from "../time/strict-instant.js";
 import { refusalOf } from "./rules.js";
-import { DAY_MS, chain, isRecord, passed, stopped } from "./guards.js";
+import { ageExceeded, freshnessPolicyOf, skewExceeded } from "./freshness-policy.js";
+import { chain, isRecord, passed, stopped } from "./guards.js";
+import type { FreshnessKind } from "./freshness-policy.js";
 import type { Stage } from "./guards.js";
 import type { EvidenceContext, TimestampContext } from "../types/registry.js";
 
@@ -42,6 +44,29 @@ import type { EvidenceContext, TimestampContext } from "../types/registry.js";
  * fresh. Phase 3.12 §5.2 names it `clock-behind-evidence` because "stale" would
  * send a reader to the wrong remedy.
  *
+ * ## Why this rule reads the skew allowance
+ *
+ * It did not, and that made the operator's allowance unreachable. The sequence was:
+ * R03 refused **any** `observedAt` later than `asOf`, so an artifact dated 30 seconds
+ * ahead of the clock stopped here — while the allowance that exists precisely to
+ * tolerate a slightly fast capture clock was only consulted later, inside R36/R38,
+ * which could therefore never run for that artifact. Measured: a fixture with a
+ * 60-second allowance and evidence one day ahead refused `R03`, and evidence 30
+ * seconds ahead (inside the allowance) refused `R03` too. So `AMBANG_CLOCK_SKEW_SECONDS`
+ * was documentation, not a control.
+ *
+ * The allowance now applies here, which is where the question is actually asked. The
+ * two rules keep distinct jobs:
+ *
+ *   - **R03** is about the *caller*: judging evidence at an instant before the evidence
+ *     exists is a category error, and it is reported as one.
+ *   - **R38** is about the *artifact*: dated ahead of the clock by more than the
+ *     deployment allows is evidence outside the window it may occupy.
+ *
+ * A caller who is genuinely behind the evidence by more than the allowance still gets
+ * R03, so the category error is not silently absorbed. What changed is that the
+ * tolerance the operator configured is honoured rather than pre-empted.
+ *
  * A timestamp that is not strict is **skipped** rather than compared. R37 owns
  * malformed timestamps, and comparing a `NaN` here would silently pass the check.
  */
@@ -52,9 +77,27 @@ export function checkClockNotBehind(context: EvidenceContext): Stage<EvidenceCon
     .map((value) => Date.parse(value))
     .reduce((left, right) => Math.max(left, right), 0);
 
-  if (Date.parse(context.asOf) < newest) return stopped(refusalOf("R03"));
+  // The allowance is a policy document, so it is read through the same validated parser
+  // R36 uses. A policy that cannot be parsed leaves this rule with no tolerance, which is
+  // the fail-closed direction: R36 will refuse the run with the parse reason.
+  const allowance = allowanceSeconds(context.registry.freshnessPolicy);
+
+  if (Date.parse(context.asOf) < newest - allowance * 1000) return stopped(refusalOf("R03"));
 
   return passed(context);
+}
+
+/**
+ * The configured skew allowance in seconds, or `0` when no valid policy exists.
+ *
+ * `0` rather than a default because this module must not choose a tolerance: an
+ * unconfigured deployment gets no allowance and R36 refuses it by name, which is the
+ * same fail-closed contract the age limit follows.
+ */
+function allowanceSeconds(raw: unknown): number {
+  const outcome = freshnessPolicyOf(raw);
+
+  return outcome.ok ? outcome.policy.maxClockSkewSeconds : 0;
 }
 
 /**
@@ -81,26 +124,57 @@ export function checkTimestamps(context: EvidenceContext): Stage<TimestampContex
  * The limit is looked up from `evidence.kind` — the record that owns the bytes.
  * There is no entry field to swap, because the entry has no such field at all.
  *
- * Only `pool-selector` is aged. `program-deployment` is governed by the digest
- * comparison in R35 instead: a deployment observation does not go stale the way a
- * pool's account state does, and an age limit on it would refuse an unaudited
- * number rather than a stale fact.
+ * ## What changed in Phase 10.9.8, and why
+ *
+ * The old body aged `pool-selector` only and skipped `program-deployment` entirely, on the
+ * argument that a deployment observation does not go stale the way a pool's account state does
+ * and that R35's digest comparison governs it instead. The first half is true; the second is a
+ * category error, because R35 bounds *identity* and not *currency*. A program whose bytes still
+ * hash to the recorded digest can still have been observed so long ago that nobody can say the
+ * deployment is the one running now. So both kinds are now aged, from a policy that must name
+ * both — see `freshness-policy.ts` for the shape and for why this module does not choose the
+ * values.
+ *
+ * The refusal ids are unchanged. `R36` still means "no usable limit is configured" and `R38`
+ * still means "the evidence is outside its limit", because a reader who has learned those two
+ * sentences should not have to relearn them; what changed is the policy they are decided
+ * against, and the fact that a *partial* policy is now `R36` rather than a silent pass for the
+ * kind it omitted.
+ *
+ * ## Why the skew check is here and not in R03
+ *
+ * R03 refuses a caller asking about evidence from the future. A future-dated *artifact* is a
+ * different thing: it passes every age limit trivially, because its age is negative. The skew
+ * allowance is the only bound on that, and it belongs with the age check because both are
+ * questions about the same pair of instants. A record beyond the allowance is `R38` — it is
+ * evidence outside the window it is allowed to occupy, just on the other side.
  */
 export function checkAgeLimit(context: TimestampContext): Stage<TimestampContext> {
-  if (context.evidence.kind !== "pool-selector") return passed(context);
+  const outcome = freshnessPolicyOf(context.registry.freshnessPolicy);
+  if (!outcome.ok) return stopped(refusalOf("R36", outcome.reason));
 
-  const limit = context.registry.maxEvidenceAgeDays["pool-selector"];
-  if (!isPositiveInteger(limit)) return stopped(refusalOf("R36"));
+  const policy = outcome.policy;
+  const kind = kindOf(context.evidence.kind);
+  if (kind === null) return stopped(refusalOf("R36", "freshness-policy-kind-unknown"));
 
-  if (Date.parse(context.asOf) >= Date.parse(context.observedAt) + limit * DAY_MS) {
-    return stopped(refusalOf("R38"));
+  if (skewExceeded(policy, context.asOf, context.observedAt).exceeded) {
+    return stopped(refusalOf("R38", "evidence-from-the-future"));
   }
+
+  if (ageExceeded(policy, kind, context.asOf, context.observedAt)) return stopped(refusalOf("R38"));
 
   return passed(context);
 }
 
-function isPositiveInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value > 0;
+/**
+ * The evidence kind as a freshness kind, or `null` when the policy has no entry for it.
+ *
+ * A kind this module does not know is `R36`, not a pass: a new evidence kind added without a
+ * freshness limit would otherwise be the one kind nobody ages, and it would be the kind nobody
+ * noticed.
+ */
+function kindOf(kind: unknown): FreshnessKind | null {
+  return kind === "pool-selector" || kind === "program-deployment" ? kind : null;
 }
 
 /**

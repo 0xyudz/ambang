@@ -47,12 +47,12 @@ import {
   dataByteLengthOf,
   discriminatorOf,
 } from "../core/registry/evidence-artifact.ts";
-import { buildRecord, isCaptureRecord, wouldWeakenClusterProof } from "../core/registry/capture-record.ts";
+import { buildRecord, clusterAgreementOf, isCaptureRecord, wouldWeakenClusterProof } from "../core/registry/capture-record.ts";
 import { isGenesisHashShaped, isTrustedGenesisHash } from "../core/registry/genesis-proof.ts";
 import { sha256 } from "../adapters/storage/sha256.ts";
 import { readJsonFile, writeJsonFile } from "../adapters/storage/evidence-writer.ts";
 import { getAccountInfo, getGenesisHash } from "../adapters/solana/get-account-info.ts";
-import { GENESIS_HASHES, readTarget, redactEndpoint } from "../adapters/solana/rpc-target.ts";
+import { GENESIS_HASHES, clusterOfGenesis, readTarget, redactEndpoint } from "../adapters/solana/rpc-target.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ENV_PATH = path.join(ROOT, ".env");
@@ -78,6 +78,15 @@ async function run() {
   const genesisHash = await readGenesisHash(target.target);
   const candidates = readCandidates(options.addresses);
 
+  // Fail closed before any account is read or any file is written. The contradiction
+  // check runs first because it needs nothing but the two values already in hand.
+  const contradiction = refuseClusterContradiction(options.cluster, genesisHash);
+  if (contradiction !== null) {
+    console.error(`refused  ${contradiction}`);
+    console.error(`nothing was written; ${options.out} is unchanged`);
+    return 1;
+  }
+
   // Fail closed before any account is read or any file is written.
   const refusal = refuseUnprovableForce(candidates, genesisHash, options);
   if (refusal !== null) {
@@ -95,6 +104,57 @@ async function run() {
   // directory already holds the evidence and the guard declined to replace it. That is
   // a successful no-op, and exiting 1 would make a cron alert on a healthy state.
   return summary.failed > 0 || summary.ok + summary.skipped === 0 ? 1 : 0;
+}
+
+/**
+ * A reason the declared cluster contradicts the measured genesis hash, or `null`.
+ *
+ * ## The defect this closes
+ *
+ * `readGenesisHash` refuses to *store* a hash it does not trust, and that check is
+ * sound: a malformed hash and a well-formed-but-unrecognised one both become `null`.
+ * But it answers "is this a hash this build knows", which is a different question from
+ * "is this the hash of the cluster the operator declared". Nothing asked the second.
+ *
+ * Measured: `--cluster devnet` against an endpoint answering mainnet wrote a record
+ * whose `sourceIdentity.cluster` read `devnet` and whose `sourceIdentity.genesisHash`
+ * read the mainnet hash, and the run exited 0 reporting `captured 1`. The record asserts
+ * two things that cannot both be true.
+ *
+ * ## Why the refusal is here and not left to the verifier
+ *
+ * `clusterAgreementOf` reports such a record as `fail` and `verify-evidence.mjs` prints
+ * `cluster-genesis: fail` — after the file is on disk. The capture tool is the only
+ * place that can decline to write it. Recording a contradiction and reporting it later
+ * makes the reviewer responsible for catching a defect the writer already knew about.
+ *
+ * ## Why `clusterAgreementOf` rather than a comparison of my own
+ *
+ * The capture path and the verifier must agree about what "the cluster agrees" means.
+ * A second comparison here would be a second definition, and two definitions of one
+ * predicate is how a writer and a checker come to disagree — the failure mode
+ * `genesis-proof.ts` was created to avoid. It returns `pass`, `fail` or `unknown`, and
+ * only `fail` is a contradiction:
+ *
+ *   `pass`     the measured hash is the declared cluster's — proceed
+ *   `unknown`  nothing was measured (already reported by `readGenesisHash`) — proceed,
+ *              because the record will say `null` and the verifier will block it
+ *   `fail`     something was measured and it names another network — refuse
+ *
+ * `unknown` is deliberately **not** a refusal. A first capture on a network whose
+ * genesis read is flaky must still record its account observation; refusing here would
+ * make the tool unusable for a reason the record already states honestly.
+ */
+function refuseClusterContradiction(cluster, genesisHash) {
+  if (genesisHash === null) return null;
+
+  const record = { sourceIdentity: { cluster, genesisHash } };
+  if (clusterAgreementOf(record, GENESIS_HASHES[cluster] ?? null) !== "fail") return null;
+
+  const measured = clusterOfGenesis(genesisHash);
+  const named = measured === null ? "a cluster this build does not know" : measured;
+
+  return `--cluster ${cluster} was declared, but the endpoint measured ${named}`;
 }
 
 /**
@@ -311,15 +371,20 @@ async function captureOne(candidate, target, genesisHash, options) {
 
   const observation = result.observation;
   const observedAt = new Date().toISOString();
+  // Built once and used for **both** files, so the artifact and the record cannot disagree
+  // about where the bytes came from. `captureOne` previously let `buildRecord` construct its
+  // own copy, which meant the two were only equal by coincidence of two literals.
+  const sourceIdentity = sourceIdentityOf(target, genesisHash);
   const artifact = buildArtifact(observation, {
     id: candidate.id,
     kind: candidate.kind,
     network: target.cluster,
     commitment: options.commitment,
     observedAt,
+    sourceIdentity,
   });
   const record = buildRecord(
-    recordInputOf(candidate, observation, target, genesisHash, options, observedAt),
+    recordInputOf(candidate, observation, target, genesisHash, options, observedAt, sourceIdentity),
     artifact,
     sha256,
   );
@@ -327,7 +392,25 @@ async function captureOne(candidate, target, genesisHash, options) {
   return writeBoth(candidate, artifact, record, options);
 }
 
-function recordInputOf(candidate, observation, target, genesisHash, options, observedAt) {
+/**
+ * The canonical source identity for this run, written into the artifact and the record.
+ *
+ * The endpoint is passed through `redactEndpoint`, the only function permitted to turn a
+ * secret-bearing URL into text, so the value stored here can never carry a provider key. What
+ * it records is **endpoint identity** — the host this run was configured to talk to — and
+ * that is a declaration. The measured genesis hash beside it is the only field the node
+ * itself answered; it proves the *cluster*, never the provider.
+ */
+function sourceIdentityOf(target, genesisHash) {
+  return {
+    cluster: target.cluster,
+    genesisHash,
+    endpointHost: redactEndpoint(target.endpoint),
+    authentication: target.auth === null ? "public" : "authenticated",
+  };
+}
+
+function recordInputOf(candidate, observation, target, genesisHash, options, observedAt, sourceIdentity) {
   // A programdata account is a loader blob: no Anchor discriminator, no layout
   // `space`, and 1.7–13.3 MB of base64 that R35 hashes as text and never decodes.
   // Measuring it would answer a question the contract does not ask.
@@ -345,12 +428,8 @@ function recordInputOf(candidate, observation, target, genesisHash, options, obs
     network: target.cluster,
     capturedAt: new Date().toISOString(),
     observedAt,
-    sourceIdentity: {
-      cluster: target.cluster,
-      genesisHash,
-      endpointHost: redactEndpoint(target.endpoint),
-      authentication: target.auth === null ? "public" : "authenticated",
-    },
+    // The same value the artifact carries, not a second construction of it.
+    sourceIdentity,
     request: {
       method: "getAccountInfo",
       address: observation.address,
@@ -361,6 +440,9 @@ function recordInputOf(candidate, observation, target, genesisHash, options, obs
     owner: observation.owner,
     space: observation.space,
     ...shape,
+    // The slot the node reported. Recorded rather than dropped so a reviewer can re-read the
+    // same account state; `null` when the reply carried none, which is a measured absence.
+    slot: observation.slot,
   };
 }
 

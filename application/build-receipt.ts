@@ -4,7 +4,7 @@
  * ## What the hash covers, and what it deliberately does not
  *
  * `resultHash = sha256(canonicalize(payload))`, where the payload is the legacy
- * four keys or the v2 six. `resultId`, `createdAt`, `pool` and `date` are **outside**
+ * four keys or the v2 seven. `resultId`, `createdAt`, `pool` and `date` are **outside**
  * the hash:
  *
  * - `resultId` and `createdAt` are minted per run, so hashing them would make the
@@ -33,7 +33,7 @@
  */
 import { digestWith } from "../core/hash/digest.js";
 import { asAuthorization, describeAuthorizationProblems } from "../core/receipt/receipt-shape.js";
-import { issuedPayload, legacyPayload } from "../core/receipt/receipt-payload.js";
+import { issuedPayload } from "../core/receipt/receipt-payload.js";
 import type { Hasher } from "../core/hash/digest.js";
 import type { Authorization } from "../core/types/authorization.js";
 import type { SimParams } from "../core/types/sim-params.js";
@@ -68,14 +68,27 @@ export type LegacyReceipt = ReceiptBase;
 export type IssuedReceipt = ReceiptBase & {
   readonly schema: "receipt/v2";
   readonly authorization: Authorization;
+  /**
+   * P2-a: `sha256:<64 hex>` over `canonicalize(config)`.
+   *
+   * Inside `resultHash`, so a receipt cannot be re-labelled with a different config
+   * without breaking its own hash. What it proves is that the receipt *names* a
+   * config; it does not prove that config was the one used, and comparing it to a
+   * verifier's config is P2-f.
+   */
+  readonly configDigest: string;
 };
 
 /** Either shape. A caller that only displays a receipt can take this. */
 export type Receipt = LegacyReceipt | IssuedReceipt;
 
 /**
- * Everything issuance needs. `authorization` is not optional: a v2 receipt without
- * one is unrepresentable, so there is no value to forget to pass.
+ * Everything issuance needs. `authorization` and `configDigest` are not optional: a v2
+ * receipt without either is unrepresentable, so there is no value to forget to pass.
+ *
+ * `configDigest` is a **digest string**, not an `AmbangConfig`. The builder is a pure
+ * function over fields and stays free of config loading; the call site that already
+ * holds the config computes the digest with `digestWith(hasher, config)`.
  */
 export type IssuanceReceiptInput = {
   readonly resultId: string;
@@ -87,6 +100,7 @@ export type IssuanceReceiptInput = {
   readonly result: SimulateOutput;
   readonly createdAt: string;
   readonly authorization: Authorization;
+  readonly configDigest: string;
   readonly hasher: Hasher;
 };
 
@@ -151,9 +165,10 @@ export function buildIssuanceReceipt(input: IssuanceReceiptInput): IssuedReceipt
     params: input.params,
     result: input.result,
     authorization: asAuthorization(input.authorization),
+    configDigest: input.configDigest,
   });
 
-  const { schema, engineVersion, snapshotHash, params, authorization } = payload;
+  const { schema, engineVersion, snapshotHash, params, authorization, configDigest } = payload;
 
   return {
     resultId: input.resultId,
@@ -166,48 +181,16 @@ export function buildIssuanceReceipt(input: IssuanceReceiptInput): IssuedReceipt
     snapshotHash,
     params,
     authorization,
+    configDigest,
   };
 }
 
 /**
- * Rebuilding a **legacy** receipt during verification.
+ * Rebuilding a receipt's hash, re-exported for callers that already import this module.
  *
- * This is not issuance and cannot become it. The signature has no authorization
- * parameter, so there is no way to hand it a fresher classification, and it hashes
- * the frozen four-key payload, so it cannot emit a v2 hash even if one were passed
- * in through `fields`.
- *
- * It exists as a separate function so the hash payload has exactly one definition
- * per shape: the builder and the replay call the same `legacyPayload`.
+ * The implementations live in `receipt-hash.ts`, which holds no issuance code. They
+ * were moved out because `replay-receipt.ts` value-imports them, and while they sat
+ * here that made replay a transitive route to `buildIssuanceReceipt` — a hole the
+ * architecture check could not see, since it examines direct imports.
  */
-export function recomputeLegacyHash(input: {
-  readonly fields: {
-    readonly engineVersion: string;
-    readonly snapshotHash: string;
-    readonly params: SimParams;
-    readonly result: SimulateOutput;
-  };
-  readonly hasher: Hasher;
-}): string {
-  return digestWith(input.hasher, legacyPayload(input.fields));
-}
-
-/**
- * Rebuilding an **issued** receipt during verification.
- *
- * The authorization comes from the receipt being replayed, never from a parameter,
- * so replay cannot be upgraded to issuance by supplying a better one. A receipt
- * whose authorization was edited does not reproduce its own hash.
- */
-export function recomputeIssuedHash(input: {
-  readonly fields: {
-    readonly engineVersion: string;
-    readonly snapshotHash: string;
-    readonly params: SimParams;
-    readonly result: SimulateOutput;
-    readonly authorization: Authorization;
-  };
-  readonly hasher: Hasher;
-}): string {
-  return digestWith(input.hasher, issuedPayload(input.fields));
-}
+export { recomputeLegacyHash, recomputeIssuedHash } from "./receipt-hash.js";

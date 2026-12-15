@@ -1,184 +1,363 @@
 /**
  * Design tokens only. Component styles live in `system.css`, `app.css`, `card.css`,
  * `discover.css`, `result.css`, `charts.css`, `configurator.css`, `exit.css`,
- * `basis.css`, `pool-logos.css` and `trust.css`.
+ * `basis.css`, `pool-logos.css`, `combobox.css` and `trust.css`.
  *
  * ## The direction
  *
- * Electric terminal in a deep forest vault: lime phosphor on midnight olive. The page is
- * a dark vault floor, a card is one step up in the canopy, and the only saturated colour
- * on the surface is the lime. That is what makes the lime mean something: it is not the
- * card colour, it is the thing the reader is meant to act on or read first.
+ * Wise: a bright Wise Green field on a clean white canvas, deep Forest for text and
+ * committed actions, warm neutral panels, and rounded pill controls. The page is white,
+ * a card is white with a hairline edge, and the saturated colour is spent only where the
+ * reader is meant to act.
  *
- * ## Why the palette is dark
+ * ## Why the palette moved from dark to light (Phase 10.8.1)
  *
- * The product is read next to charts, tables of figures and 64-character hashes. A light
- * surface makes all three harder to scan, and an olive surface lets a lime mark carry
- * signal without a second hue competing for it.
+ * The previous direction was a dark forest vault with lime phosphor. The Wise system is
+ * light-first, and the two cannot be mixed: `#9FE870` measures **1.47:1** on white, so
+ * every lime *text* rule in a dark theme becomes unreadable the moment the canvas turns
+ * white. This file therefore re-points the semantic tokens at the Wise palette and keeps
+ * the old token *names*, so the 1,400-odd call sites across the stylesheets adopt the new
+ * system without being rewritten line by line.
  *
- * ## The seven colours, and nothing invented
+ * ## The three colour roles, and why they are not interchangeable
  *
- * Every colour on the surface is one of seven: Forest Canopy, Vault Floor, Canopy Mid,
- * Lime Phosphor, Moss Border, Fern, White. The tones that are not in that list - the
- * deeper-than-floor inset, the two muted text steps - are **derived** from it with
- * `color-mix`, so there is no eighth brand colour to drift from the reference and no
- * hand-picked grey that quietly becomes a second design system.
+ * `--accent` is Bright Wise Green and is a **fill**, never text. It marks the primary
+ * button, the selected segment, the active nav wash, the skip link, the loading dots and
+ * the `grant` status edge. On a white page it is a highlighter, not a highlighter *pen*:
+ * 1.47:1 against the canvas is a background, and any glyph set in it would be invisible.
  *
- * ## Why the surface ramp goes up, not down
+ * `--primary` is Forest. It is the text-on-light action colour, the link colour, the
+ * active-nav label, and the fill of the highest-commitment button. 13.93:1 on white.
  *
- * `--bg` is the vault floor and `--surface` is the forest canopy above it, so a card is
- * lighter than the page it sits on and reads as raised without a shadow. A nested card
- * takes `--bg-deep`, which is the floor pressed darker: nesting is the one place a
- * surface has to recede. Shadows are almost absent on purpose - a dark olive page has no
- * light source to justify them, and a shadowed card on a dark canvas reads as a smudge.
+ * `--accent-text` is the dark green a *text* accent uses when a mark must read as green
+ * rather than as ink. It is the one token that reconciles "the brand is green" with "green
+ * cannot be text on white": 5.27:1, which clears WCAG AA for body text.
  *
- * ## Why there are exactly two accents
+ * The rule the three enforce: a reader can count the green marks on a screen and have each
+ * one mean "act", "selected" or "you are here". A green that is none of those is drift.
  *
- * `--accent` is Lime Phosphor and does one job: it marks what the reader is meant to act
- * on or read first - the primary action, the active nav area, the selected control, the
- * in-range state, the primary chart series. It is deliberately *not* used for ordinary
- * card chrome, ordinary figures or ordinary labels, because a page where everything is
- * lime is a page where nothing is marked.
+ * ## Why `--border-strong` is darker than the Wise `borderStrong` token
  *
- * `--accent-alt` is Fern, the one secondary green. It does the quieter half of a pair: a
- * comparison series, a secondary highlight, a state that is "partly there" rather than
- * "do this now". It is never lime and never a warning, so the two greens cannot be
- * confused at a glance.
+ * Wise publishes `borderStrong: #CACFC7`. On white that measures **1.58:1**, under the
+ * 3:1 that WCAG 1.4.11 asks of a non-text boundary that carries meaning - and these
+ * boundaries do carry meaning, because an input's edge is how a reader finds the input.
+ * `--border-strong` is therefore `#8C9486` (3.14:1), a darker step of the same neutral
+ * family, and `--border` stays the published alpha hairline for *inner* separators where
+ * the boundary is decorative.
  *
- * Two accents is the budget. `--warning` and `--danger` are not a third and fourth
- * accent: they are reserved for a figure that is actually wrong or actually at risk, and
- * spending them on ordinary state is how a warning stops meaning anything.
+ * **The published value is not discarded.** `--wise-border-strong: #CACFC7` is kept in the
+ * primitives block as the source-of-record, and `--border-hairline-strong` re-exports it
+ * under a semantic name. That alias is deliberately *unconsumed*: it exists so the Wise
+ * value is addressable and auditable, not so a component can reach for it. The rule is
+ * that a boundary a reader must perceive to operate the interface - an input, a select, a
+ * card outline, a table head, a focusable scroll frame - uses `--border-strong`; a
+ * decorative divider or an inner row separator uses `--border`; and
+ * `--border-hairline-strong` is reserved for reference and for purely ornamental edges
+ * where no control boundary depends on it. Using it for a meaningful boundary would
+ * reinstate the 1.58:1 failure this deviation exists to prevent.
+ *
+ * This is the one deliberate departure from the published palette, and it is a
+ * contrast-for-fidelity trade recorded here rather than hidden in a call site.
+ *
+ * ## Why `--warning` keeps a dark ink variant
+ *
+ * Wise `warning: #FFD11A` measures 1.46:1 on white: it is a *surface*, not a text colour.
+ * The 28 `color: var(--warning)` call sites therefore read `--warning-text`
+ * (Wise `darkGold` `#3A341C`, 12.44:1), and `--warning` is reserved for fills and strokes.
+ * `--danger` needs no such split: `#CB272F` is 5.43:1 and works as both.
+ *
+ * ## Why chart series are darkened
+ *
+ * The chart series used the two brand greens as marks. On white, `#9FE870` is 1.47:1 and
+ * `#80E142` is 1.64:1 - invisible. `--chart-series-1/2` are dark steps of the same hues
+ * (5.27:1 and 7.92:1) so a line is a line and not a highlight.
+ *
+ * ## Typography: Inter ships, Wise Sans does not
+ *
+ * Wise pairs `Wise Sans` (display) with `Inter` (interface). **`Wise Sans` is not
+ * installed and its licence is not verified for redistribution**, so it is not loaded,
+ * bundled or faked: `--font-display` lists it first and falls back to Inter, exactly as
+ * the source specification's own font stack does (`"Wise Sans", "Inter", sans-serif`).
+ * Inter is the effective display face until a licensed `Wise Sans` is supplied; when it
+ * is, adding it to `--font-display` alone switches the whole hierarchy.
+ *
+ * Inter is loaded from the font CDN in `index.html` with `display=swap`, `preconnect`,
+ * and a full system fallback chain, so a blocked network degrades to `system-ui` rather
+ * than to invisible text.
  *
  * ## Why `tabular-nums` is a rule and not a preference
  *
  * A number that jitters while a slider moves looks broken, and this product has seven
- * figures that all move together. Every financial value is set in the sans face with
- * tabular numerals so columns line up digit for digit.
- *
- * Typography: Space Grotesk for prose and figures - geometric, slightly technical, and
- * legible at dashboard sizes - with JetBrains Mono for hashes, addresses and signatures,
- * so a 64-character digest can be compared by eye.
+ * figures that all move together. Every financial value is set with tabular numerals so
+ * columns line up digit for digit.
  */
 :root {
-  color-scheme: dark;
+  /* Light-first: form controls, scrollbars and the canvas all resolve light. */
+  color-scheme: light;
 
-  /* ---------- the seven colours ---------- */
+  /* ============================================================ primitives
+   *
+   * The Wise palette, recorded once. Nothing below this block should be a raw hex:
+   * components read the semantic tokens further down.
+   */
 
-  --forest-canopy: #203400;
-  --vault-floor: #1b2d00;
-  --canopy-mid: #335400;
-  --lime-phosphor: #bdff00;
-  --moss-border: #586740;
-  --fern: #73a303;
-  --white: #ffffff;
+  --wise-primary: #163300;
+  --wise-accent: #9fe870;
+  --wise-accent-hover: #80e142;
+  --wise-accent-pressed: #65cf21;
+  --wise-ink: #0e0f0c;
+  --wise-body: #454745;
+  /*
+   * The published Wise muted step, kept verbatim as the source-of-record.
+   *
+   * It measures **3.64:1** on white, which is under the 4.5:1 WCAG AA asks of body text —
+   * and `--text-faint` has 69 call sites, most of them labels and captions at 12–14px,
+   * which is exactly the text that ratio governs. So the primitive is recorded here and
+   * the *text* token below uses a darker step of the same warm neutral (`#6a6c6a`,
+   * 5.30:1). Same pattern as `--wise-border-strong`: the published value stays
+   * addressable and auditable, and the semantic token carries the accessible one.
+   */
+  --wise-muted: #868685;
+  --wise-muted-strong: #6a6c6a;
+  --wise-canvas: #ffffff;
+  --wise-surface: #ffffff;
+  --wise-surface-alt: #f1f1ed;
+  --wise-surface-tint: #e2f6d5;
+  --wise-border: rgb(14 15 12 / 12.157%);
+  --wise-border-strong: #cacfc7;
+  /*
+   * The three semantic steps are the specification's own, and they are deliberately
+   * *not* the brand greens. A "positive" that is forest and an "accent" that is lime
+   * would be two greens a reader cannot tell apart, and the whole point of a semantic
+   * trio is that a reader can: green means good, amber means caution, red means bad.
+   * Measured on white: `#2ead4b` 2.94:1 (a fill and a stroke, never small text),
+   * `#d03238` 5.03:1 (safe as text), `#ffd11a` 1.46:1 (a surface only).
+   */
+  --wise-success: #2ead4b;
+  --wise-warning: #ffd11a;
+  --wise-error: #d03238;
+  --wise-forest-hover: #0d1f00;
+  --wise-forest-pressed: #0e0f0c;
+  --wise-dark-charcoal: #21231d;
+  --wise-dark-gold: #3a341c;
+  --wise-celebration-bg: #ecf9f9;
+  --wise-celebration-text: #0b4c72;
 
-  /* ---------- the surface ramp: page, page-inset, card, card-raised ---------- */
+  /* Supporting brights. Illustrative accents only - never a dashboard category. */
+  --wise-bright-blue: #a0e1e1;
+  --wise-bright-yellow: #ffeb69;
+  --wise-bright-orange: #ffc091;
+  --wise-bright-pink: #ffd7ef;
 
-  --bg: var(--vault-floor);
-  /* The floor pressed darker. Derived, so the palette stays seven colours wide. */
-  --bg-deep: color-mix(in oklab, var(--vault-floor), #000 32%);
-  --surface: var(--forest-canopy);
-  --surface-raised: var(--canopy-mid);
+  /* ============================================================ colour: surfaces */
+
+  --bg: var(--wise-canvas);
+  /*
+   * The one step below the canvas: a panel that has to sit *under* a white card without
+   * a shadow. Derived from the warm neutral so the palette gains no eighth colour.
+   */
+  --bg-deep: var(--wise-surface-alt);
+  --surface: var(--wise-surface);
+  --surface-raised: var(--wise-surface-alt);
+  --surface-tint: var(--wise-surface-tint);
+
+  /* ============================================================ colour: text */
+
+  --text: var(--wise-ink);
+  --text-muted: var(--wise-body);
+  --text-faint: var(--wise-muted-strong);
+
+  /* ============================================================ colour: borders */
 
   /*
-   * Two border strengths, and the difference is deliberate.
-   *
-   * `--border` is Canopy Mid: a hairline *inside* a surface, quiet enough that a table of
-   * forty rows does not turn into a grid. `--border-strong` is the edge of a thing - a
-   * card outline, an input, a table head - where the reader needs to see where one object
-   * stops and the next begins.
-   *
-   * `--border-strong` is Moss Border **lightened**, not Moss Border itself. Bare moss
-   * measures 2.21:1 against the forest-canopy card surface, under the 3:1 that WCAG 1.4.11
-   * asks of a non-text boundary that carries meaning - and these boundaries do carry
-   * meaning, because an input's edge is how a reader finds the input. The 60/40 mix with
-   * White clears 5.01:1 on a card and 3.23:1 on the raised surface, and is derived rather
-   * than added, so the palette stays seven colours wide. `--moss-border` itself is still
-   * used where it is a decoration and not a boundary (chart axes, the meter track).
+   * `--border` is the published alpha hairline: an *inner* separator inside a surface,
+   * quiet enough that a table of forty rows does not turn into a grid.
+   * `--border-strong` is the edge of an object - a card outline, an input, a table head -
+   * darkened to 3.14:1 so it is visible to a reader who needs to find the control.
    */
-  --border: var(--canopy-mid);
-  --border-strong: color-mix(in oklab, var(--moss-border) 60%, var(--white));
+  --border: var(--wise-border);
+  --border-strong: #8c9486;
+  /*
+   * The published Wise value, preserved verbatim as the source-of-record. Unconsumed by
+   * design: see "Why `--border-strong` is darker than the Wise `borderStrong` token" in
+   * the header. At 1.58:1 it is a reference and an ornamental edge, never the boundary of
+   * a control.
+   */
+  --border-hairline-strong: var(--wise-border-strong);
 
-  /* ---------- text ---------- */
+  /* ============================================================ colour: action */
 
-  --text: var(--white);
-  /* Derived from White over Canopy Mid: a sage that keeps ~7:1 on the vault floor. */
-  --text-muted: color-mix(in oklab, var(--white) 64%, var(--canopy-mid));
-  --text-faint: color-mix(in oklab, var(--white) 44%, var(--canopy-mid));
+  --primary: var(--wise-primary);
+  --primary-hover: var(--wise-forest-hover);
+  --primary-pressed: var(--wise-forest-pressed);
+  --on-primary: #ffffff;
+
+  /* The bright fill. Never text - see the header note. */
+  --accent: var(--wise-accent);
+  --accent-hover: var(--wise-accent-hover);
+  --accent-pressed: var(--wise-accent-pressed);
+  --on-accent: var(--wise-primary);
 
   /*
-   * The lime, at three lightnesses.
-   *
-   * `--accent` is the face used for text, strokes and the primary fill, because at
-   * #bdff00 it is already bright enough to be both. `--accent-strong` is the lighter step
-   * a filled button moves to on hover, and `--accent-face` is the step a filled *mark*
-   * uses where it must not compete with a control. `--accent-ink` is the only colour
-   * allowed on top of a lime fill - near-black olive, never white, so a filled button
-   * keeps the contrast a filled button needs.
+   * A text-weight green. This is what replaces the old lime-on-dark *text* role, and it
+   * is the only token a green label may use on a light surface.
    */
-  --accent: var(--lime-phosphor);
-  --accent-strong: #d2ff4d;
-  --accent-face: #d9ff70;
-  --accent-ink: #101c00;
-  --accent-wash: rgb(189 255 0 / 10%);
-  --accent-wash-strong: rgb(189 255 0 / 18%);
+  --accent-text: #3d7a0c;
+  /* A pale green wash for active nav and selected rows. */
+  --accent-wash: var(--wise-surface-tint);
+  --accent-wash-strong: #cdeeb8;
 
   /*
-   * The one secondary green: a comparison series, never a call to action.
-   *
-   * `--accent-alt` is Fern itself and is used for **fills and strokes** - a meter bar, a
-   * dot, a chart series - where contrast is measured against the neighbouring mark rather
-   * than against a threshold.
-   *
-   * `--accent-alt-text` is Fern lightened for **text**, because bare fern measures 4.49:1
-   * on the forest-canopy card surface: 0.01 under the 4.5:1 WCAG AA floor for body text.
-   * That is close enough to look fine and still fail, which is the worst kind of colour
-   * bug. The 85/15 mix with White clears 5.41:1 on a card and 5.91:1 on the vault floor.
-   * The status chip and any fern text use this one; nothing uses fern for both.
+   * Aliases kept so existing call sites keep compiling. `--accent-ink` was "the colour on
+   * top of a lime fill" and is still exactly that; `--accent-strong` and `--accent-face`
+   * were the old lighter lime steps and now resolve to the Wise hover green, so a rule
+   * that reads them still means "the green one step up from the base fill".
    */
-  --accent-alt: var(--fern);
-  --accent-alt-text: color-mix(in oklab, var(--fern) 85%, var(--white));
-  --accent-alt-ink: #101c00;
-  --accent-alt-wash: rgb(115 163 3 / 14%);
+  --accent-ink: var(--wise-primary);
+  --accent-strong: var(--wise-accent-hover);
+  --accent-face: var(--wise-accent-hover);
 
-  /* Reserved for a figure that is actually wrong or actually at risk. */
-  --warning: #f5b13d;
-  --danger: #ff6b78;
+  /* ============================================================ colour: secondary green */
 
-  /* ---------- typography ---------- */
+  /*
+   * The quieter half of the green pair: a comparison series, a "present" state. Never a
+   * call to action. `--accent-alt-text` is the text-safe step (5.27:1); `--accent-alt` is
+   * the fill/stroke step.
+   */
+  --accent-alt: #4e9e10;
+  --accent-alt-text: #3d7a0c;
+  --accent-alt-ink: var(--wise-primary);
+  --accent-alt-wash: #e8f5dd;
 
-  --font-sans:
-    "Space Grotesk", "Inter Tight", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono:
-    "JetBrains Mono", "IBM Plex Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  /* ============================================================ colour: semantic */
 
-  --text-xs: 0.72rem;
-  --text-sm: 0.82rem;
-  --text-base: 0.95rem;
-  --text-lg: 1.15rem;
-  --text-xl: clamp(1.7rem, 3.4vw, 2.3rem);
+  /*
+   * `--warning` is a surface and a stroke; `--warning-text` is the readable ink for a
+   * warning *label*. See the header note for the measured ratios.
+   */
+  --warning: var(--wise-warning);
+  --warning-text: var(--wise-dark-gold);
+  --danger: var(--wise-error);
+  --success: var(--wise-success);
+  --celebration-bg: var(--wise-celebration-bg);
+  --celebration-text: var(--wise-celebration-text);
 
-  /* ---------- shapes ---------- */
+  /*
+   * The pale red surface a validation message sits on.
+   *
+   * The spec is explicit that `error` "pairs with pale red surfaces rather than heavy red
+   * blocks", and until Phase 10.8.2 there was no token for one, so a caller wanting a
+   * validation panel had to invent a hex. This is `--danger` mixed 8% into the canvas:
+   * 4.80:1 for the red label and 17.00:1 for body ink, so the *surface* carries the
+   * message's tone while the text stays readable. Derived rather than a new palette entry,
+   * so the product still ships Wise's colours and nothing else.
+   */
+  --danger-wash: #fbeeee;
 
-  --radius-card: 32px;
-  --radius-button: 16px;
-  --radius-input: 14px;
+  /* Text on a forest field: the footer, and any dark band a later phase adds. */
+  --on-dark: var(--wise-accent);
+  --on-dark-muted: #b9e89b;
+
+  /* ============================================================ typography: families */
+
+  /*
+   * `--font-display` is the Wise Sans slot. Wise Sans is not licensed or installed, so
+   * this resolves to Inter - which is what the specification's own stack does.
+   */
+  --font-display: "Wise Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: "JetBrains Mono", "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+
+  /* ============================================================ typography: scale
+   *
+   * The Wise size steps, mapped onto the existing token names. The old names are kept
+   * because ~265 declarations read them; the values are the Wise scale.
+   */
+
+  --text-xs: 0.75rem; /* 12px - legal */
+  --text-sm: 0.875rem; /* 14px - label / caption */
+  --text-base: 1rem; /* 16px - body */
+  --text-lg: 1.125rem; /* 18px - body-lg */
+  --text-xl: clamp(1.75rem, 3.2vw, 2.5rem); /* 28-40px - headline-lg */
+  --text-nav: 0.9375rem; /* 15px - nav */
+
+  /*
+   * The full Wise hierarchy, named exactly as the specification's typography table names
+   * it, so a component can ask for the spec's step and an audit can diff the two.
+   */
+  --type-display: 4rem; /* 64px */
+  --type-hero: 3.5rem; /* 56px */
+  --type-headline-lg: 2.5rem; /* 40px */
+  --type-title-lg: 2rem; /* 32px */
+  --type-title-md: 1.5rem; /* 24px */
+  --type-title-sm: 1.25rem; /* 20px */
+  --type-pricing: 3rem; /* 48px */
+  --type-body-lg: 1.125rem; /* 18px */
+  --type-body: 1rem; /* 16px */
+  --type-label: 0.875rem; /* 14px */
+  --type-button: 1rem; /* 16px */
+  --type-caption: 0.875rem; /* 14px */
+  --type-legal: 0.75rem; /* 12px */
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  /*
+   * The display step. Wise sets its headlines at Black (900) and its interface text at
+   * 700 at most; the two are different jobs and the gap between them is most of what
+   * makes a Wise screen read as a Wise screen rather than as a generic dashboard.
+   * Inter ships 900, so `--font-display` can actually honour this even though Wise Sans
+   * cannot be loaded.
+   */
+  --weight-display: 900;
+
+  --leading-tight: 1.05;
+  --leading-snug: 1.2;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.55;
+
+  /*
+   * Large Wise headings are tightened and the tracking tightens as the size grows; body
+   * and form text stay at zero tracking. These are the table's values, not approximations.
+   */
+  --tracking-display: -0.04em;
+  --tracking-headline: -0.03em;
+  --tracking-title: -0.025em;
+  --tracking-title-sm: -0.01em;
+  --tracking-none: 0em;
+
+  /* ============================================================ shapes
+   *
+   * The Wise radius steps: 10 / 16 / 24 / 32 / pill. `--radius-button` is the generic
+   * *control and panel* radius (it is read by 41 declarations, most of them panels), so
+   * it is not the pill: buttons opt into `--radius-pill` at the component.
+   */
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --radius-card: 24px;
+  /*
+   * Buttons take the specification's 24px, not the pill.
+   *
+   * The mockups use a rounded rectangle for every control — a lime `Search` bar, a lime
+   * `Run simulation`, a white `Add to Watchlist` — and reserve the full pill for badges
+   * and status tags only. `--radius-pill` is still defined and still used 33 times, by
+   * `.ui-status`, the nav links and the segmented control; it is no longer the button.
+   */
+  --radius-button: 24px;
+  --radius-input: 10px;
   --radius-pill: 9999px;
 
-  /* The older three names stay as aliases, so a screen that predates the system adopts
-   * the new shape language without being rewritten line by line. */
-  --radius-sm: 8px;
-  --radius-md: var(--radius-button);
-  --radius-lg: var(--radius-card);
-
-  /* ---------- spacing: the 8px unit, plus its half ---------- */
-
-  /*
-   * 8px is the base unit. `--space-1` is the only half-step and exists for hairlines and
-   * label-to-value gaps, where a full 8px would break the optical pairing. Every other
-   * step is an 8px multiple, so a card's padding, its section rhythm and the page gutter
-   * all land on the same grid.
+  /* ============================================================ spacing: 4px base
+   *
+   * Wise uses a 4px root with stops at 4/8/16/24/32/56/96. The existing eight-step scale
+   * already lands on that grid (4, 8, 12, 16, 24, 32, 48, 64), so the names are kept and
+   * the two larger Wise stops are added below them.
    */
+
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -187,19 +366,50 @@
   --space-6: 32px;
   --space-7: 48px;
   --space-8: 64px;
+  /* Wise's section rhythm, for a marketing-scale band. */
+  --space-9: 96px;
+  /* The 40px and 56px stops, named for the Wise scale. */
+  --space-40: 40px;
+  --space-56: 56px;
 
-  --line-height: 1.6;
-  --measure: 72ch;
+  --line-height: 1.5;
+  --measure: 68ch;
+
+  /* ============================================================ layout */
 
   /*
-   * The content width. One number, because every screen is a stack of cards and a card
-   * that is narrower than the one above it reads as a different kind of thing.
+   * The content width. Wise constrains product modules to ~1164px; the dashboard uses a
+   * slightly wider box because it carries tables, but the same single number governs
+   * every screen so a card is never narrower than the one above it.
    */
-  --wrap: 1280px;
+  --wrap: 1164px;
+  --gutter: var(--space-4);
+  --gutter-tablet: var(--space-5);
+  --gutter-desktop: var(--space-6);
 
-  /* Kept for the two surfaces that genuinely float (the result card, a dialog). */
-  --shadow: 0 16px 40px rgb(0 0 0 / 38%);
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 32%);
+  /* The reading column for long-form prose. */
+  --article-width: 672px;
+
+  /* ============================================================ elevation
+   *
+   * Wise is mostly flat: hierarchy comes from borders, surface contrast and type scale.
+   * The one large shadow is the navigation overlay; `--shadow-sm` is for the single
+   * floating card. Nothing else should cast.
+   */
+
+  --shadow-overlay: 0 20px 66px 0 rgb(34 48 73 / 20%);
+  --shadow: 0 16px 40px rgb(14 15 12 / 12%);
+  --shadow-sm: 0 1px 2px rgb(14 15 12 / 8%);
+
+  /* ============================================================ motion
+   *
+   * Short and utilitarian. Every duration collapses under `prefers-reduced-motion`.
+   */
+
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 260ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0.2, 1);
 
   /* The one distance between a card's sections. See `system.css`. */
   --card-gap: var(--space-5);
@@ -213,8 +423,10 @@ html {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
+  font-size: 100%;
   line-height: var(--line-height);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
 
@@ -222,6 +434,31 @@ body {
   margin: 0;
   min-width: 320px;
   background: var(--bg);
+  color: var(--text);
+  font-size: var(--text-base);
+}
+
+/*
+ * Headings take the display face and the tight tracking Wise uses for large type. The
+ * size is left to the component, because a dashboard title and a poster title are not
+ * the same object; only the family, weight and tracking are set here.
+ */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-display);
+  color: var(--text);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-title);
+  line-height: var(--leading-snug);
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
 }
 
 code,
@@ -239,20 +476,21 @@ code,
 }
 
 /*
- * Focus is the lime, everywhere, and it is never removed.
+ * Focus is forest, everywhere, and it is never removed.
  *
- * A reader tabbing through a configurator needs to know which field has focus; the
- * alternative is a form that cannot be operated without a mouse.
+ * Forest rather than bright green: a 2px `#9FE870` ring on a white page is a 1.47:1
+ * outline, which is a ring nobody can see. The forest ring measures 13.93:1 against the
+ * canvas and stays visible on the pale green wash as well.
  */
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
-/* The phosphor selection: lime behind dark ink, the way a terminal highlights. */
+/* The bright-green selection: forest ink behind the highlight, so the text survives it. */
 ::selection {
   background: var(--accent);
-  color: var(--accent-ink);
+  color: var(--on-accent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -262,5 +500,6 @@ code,
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

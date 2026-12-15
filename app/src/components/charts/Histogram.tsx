@@ -24,6 +24,7 @@
  */
 import { Axis } from "./Axis.js";
 import { ANNOTATION_ROW, CHART_HEIGHT, CHART_WIDTH, PLOT, xScaleOf, yScaleOf } from "./chart-geometry.js";
+import { ChartPlot } from "./ChartPlot.js";
 import type { HistogramBin } from "../../../../core/format/histogram-bins.js";
 
 export type HistogramMarker = {
@@ -55,27 +56,29 @@ export function Histogram(props: HistogramProps) {
 
   return (
     <figure className="chart chart--histogram">
-      <svg
-        className="chart__svg"
-        viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
-        preserveAspectRatio="xMidYMid meet"
-        role="img"
-        aria-label={props.summary}
-      >
-        <Axis scale={yScale} targetTicks={4} format={(value) => String(Math.round(value))} side="left" label={props.yAxisLabel} showGrid />
-        <Axis scale={xScale} targetTicks={6} format={props.formatValue} side="bottom" label={props.xAxisLabel} showGrid={false} />
+      <ChartPlot label={props.summary}>
+        <svg
+          className="chart__svg"
+          viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`}
+          preserveAspectRatio="xMidYMid meet"
+          role="img"
+          aria-label={props.summary}
+        >
+          <Axis scale={yScale} targetTicks={4} format={(value) => String(Math.round(value))} side="left" label={props.yAxisLabel} showGrid />
+          <Axis scale={xScale} targetTicks={6} format={props.formatValue} side="bottom" label={props.xAxisLabel} showGrid={false} />
 
-        {props.bins.map((bin) => (
-          <Bar key={bin.from} bin={bin} xScale={xScale} yScale={yScale} />
-        ))}
+          {props.bins.map((bin) => (
+            <Bar key={bin.from} bin={bin} xScale={xScale} yScale={yScale} />
+          ))}
 
-        <ZeroLine xScale={xScale} />
-        {props.markers.map((marker) => (
-          <Marker key={marker.label} marker={marker} x={xScale.at(marker.value)} />
-        ))}
+          <ZeroLine xScale={xScale} />
+          {props.markers.map((marker) => (
+            <Marker key={marker.label} marker={marker} x={xScale.at(marker.value)} />
+          ))}
 
-        <rect className="chart__frame" x={PLOT.left} y={PLOT.top} width={PLOT.right - PLOT.left} height={PLOT.bottom - PLOT.top} />
-      </svg>
+          <rect className="chart__frame" x={PLOT.left} y={PLOT.top} width={PLOT.right - PLOT.left} height={PLOT.bottom - PLOT.top} />
+        </svg>
+      </ChartPlot>
 
       <figcaption className="chart__caption">{props.summary}</figcaption>
     </figure>

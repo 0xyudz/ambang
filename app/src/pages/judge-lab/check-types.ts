@@ -22,10 +22,20 @@ import type { AmbangConfig } from "../../../../core/types/config.js";
 import type { RunGate } from "../../../../core/types/authorization.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
 import type { Snapshot } from "../../../../core/types/snapshot.js";
+import { refusalProse } from "../../state/refusal-prose.js";
 
 /** One committed snapshot, with the position the product would default to on it. */
 export type JudgeTarget = {
   readonly snapshot: Snapshot;
+  /**
+   * The snapshot's catalogue day, `YYYY-MM-DD`.
+   *
+   * The server addresses a snapshot by the directory it lives in, so this is the value the
+   * run request must carry. It is *not* re-derived from `snapshot.fetchedAt`: that is an ISO
+   * instant, and slicing a day off it agrees with the directory only while the stored offset
+   * is `Z`. The loader already resolved the day, so it is carried rather than recomputed.
+   */
+  readonly date: string;
   readonly params: SimParams;
   /**
    * The decision this target may be simulated at all.
@@ -36,7 +46,10 @@ export type JudgeTarget = {
    * the other two, which is exactly the side door §7.7 exists to close.
    *
    * The type is `RunGate`, so the decision is a value a caller can read and report —
-   * never a boolean, and never an authorization the caller supplied.
+   * never a boolean, and never an authorization the caller supplied. The value itself is
+   * the server's: `useJudgeTargets` asks `POST /api/simulation/authorize` for it, so a row
+   * that says "cannot run" says it for the reason the server gave rather than for a
+   * classification this process computed from a registry the deployment has since amended.
    */
   readonly gate: RunGate;
 };
@@ -115,10 +128,19 @@ export function describePool(target: JudgeTarget): string {
  * Shared by the rows that need the engine so one refusal is not described two ways. The
  * reason comes first because it is what a reader can act on; the rule id is what makes
  * it traceable to Phase 3.12's table.
+ *
+ * ## Why the reason is translated here
+ *
+ * `refusal.reason` is the classifier's machine slug, and this page printed it verbatim:
+ * `registry-trust-unverified:trust-anchor-empty (rule R49)` appeared in two of the six rows.
+ * A judge reading that learns that a check failed and then gets two hyphenated tokens. The
+ * translation table already existed for the same slug on every other surface, so the same
+ * `refusalProse` is applied here — an unrecognised reason passes through unchanged, so this
+ * cannot invent an explanation the classifier did not give.
  */
 export function refusedSentence(
   target: JudgeTarget,
   refusal: { readonly rule: string; readonly reason: string },
 ): string {
-  return `Cannot run the engine for ${describePool(target)}: ${refusal.reason} (rule ${refusal.rule}).`;
+  return `Cannot run the engine for ${describePool(target)}: ${refusalProse(refusal.reason)} (rule ${refusal.rule}).`;
 }

@@ -1,6 +1,8 @@
 import { formatPctPoints } from "../../../../core/format/pct.js";
 import { formatUsdWhole } from "../../../../core/format/usd.js";
 import { resultHref } from "../result/result-params.js";
+import { COMMITTED_WORDS } from "./sizing-subject.js";
+import type { SeriesWords } from "./sizing-subject.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
 
 /**
@@ -38,6 +40,8 @@ export function RunButton({
   refusal,
   pool,
   date,
+  refusalAnnounced = false,
+  words = COMMITTED_WORDS,
 }: {
   readonly params: SimParams | null;
   /** Why the form cannot be submitted, or `null` when it can. */
@@ -46,8 +50,29 @@ export function RunButton({
   readonly refusal: string | null;
   readonly pool: string;
   readonly date: string;
+  /**
+   * Whether another region on this screen has already announced this refusal.
+   *
+   * `AuthorizationPanel` sits above the form and prints the same sentence in `role="alert"`,
+   * because it is the first thing under the head. Two alerts with identical text made a screen
+   * reader read the refusal twice and gave a sighted reader two red blocks for one decision, so
+   * the panel announces and this control restates. The default is `false` — a caller that
+   * renders this component alone is the only voice on its screen and must alert.
+   */
+  readonly refusalAnnounced?: boolean;
+  /**
+   * The vocabulary of the series being sized.
+   *
+   * The withheld paragraph names what the bounds and observations were computed from. On the
+   * committed path that is "the committed snapshot"; a live reading is not a snapshot, and saying
+   * it was would describe a file that does not exist. The default keeps the committed sentence
+   * byte-identical.
+   */
+  readonly words?: SeriesWords;
 }) {
-  if (refusal !== null) return <Withheld reason={refusal} />;
+  if (refusal !== null) {
+    return <Withheld reason={refusal} announced={refusalAnnounced} words={words} />;
+  }
   if (params === null) return <Incomplete blocker={blocker} />;
 
   return (
@@ -57,7 +82,7 @@ export function RunButton({
       </a>
       <p className="run__reason">
         {formatUsdWhole(params.size)} at ±{formatPctPoints(params.widthPct)},{" "}
-        {params.lookbackDays} days
+        {params.lookbackDays} {params.lookbackDays === 1 ? words.unit : words.units}
         {params.includeCosts ? ", costs included" : ", costs excluded"}.
       </p>
     </div>
@@ -67,22 +92,70 @@ export function RunButton({
 /**
  * The pool may not be run. No control is offered, because none would work.
  *
- * `role="alert"` because this is the one line on the screen a reader must not miss: the
- * form above it is a research exercise, and a reader who did not notice would read the
- * bounds as though a result were one click away.
+ * `aria-disabled="true"` on the container states the withheld state in the accessibility tree,
+ * which is what §6.3 asks for on a withheld control: the container carries the state and the
+ * reason is visible text inside it.
+ *
+ * The refusal is `role="alert"` only when this component is the screen's only announcement —
+ * see `refusalAnnounced`.
+ *
+ * ## Why it says no edit here would change the answer
+ *
+ * The form above is fully editable and everything on it works, so the one wrong conclusion a
+ * reader can reach is that some combination of size, width, lookback and fee would unlock the
+ * run. Nothing would: the decision rests on committed evidence that this screen does not
+ * write. Saying so is the difference between a withheld action and a puzzle.
  */
-function Withheld({ reason }: { readonly reason: string }) {
+function Withheld({
+  reason,
+  announced,
+  words,
+}: {
+  readonly reason: string;
+  readonly announced: boolean;
+  readonly words: SeriesWords;
+}) {
   return (
-    <div className="run run--withheld">
+    <div className="run run--withheld" aria-disabled="true">
       <p className="run__withheld-label">Run withheld</p>
-      <p className="run__refusal" role="alert">
-        {reason}
-      </p>
-      <p className="run__reason">
-        The bounds and observations above are computed from the committed snapshot and stand
-        on their own. Nothing is simulated and no receipt is issued for this pool.
-      </p>
+      {announced ? (
+        <p className="run__refusal">{reason}</p>
+      ) : (
+        <p className="run__refusal" role="alert">
+          {reason}
+        </p>
+      )}
+      <p className="run__reason">{withheldNote(words)}</p>
     </div>
+  );
+}
+
+/**
+ * The paragraph under a withheld control: why no edit would change the answer.
+ *
+ * ## Why the live branch says something different
+ *
+ * The committed sentence tells the reader the decision rests on the committed registry and that
+ * the figures above come from the committed snapshot. Neither is true of a live reading: there is
+ * no registry entry and no snapshot, which is exactly why the run is withheld. Saying the decision
+ * "rests on the committed registry" there would name a document that does not exist and imply a
+ * check ran. The live sentence names what is actually absent instead, and keeps the two claims the
+ * reader needs: the figures above stand on their own, and nothing is simulated.
+ */
+function withheldNote(words: SeriesWords): string {
+  if (words.source === "live") {
+    return (
+      "No value in the fields above changes this: a live CoinGecko reading has no committed " +
+      "snapshot and no registry entry, so there is nothing for the classifier to read. The " +
+      "bounds and observations are computed from the live series and stand on their own. " +
+      "Nothing is simulated and no receipt is issued for this pool."
+    );
+  }
+
+  return (
+    "No value in the fields above changes this: the decision rests on the committed registry, " +
+    "not on the form. The bounds and observations are computed from the committed snapshot and " +
+    "stand on their own. Nothing is simulated and no receipt is issued for this pool."
   );
 }
 

@@ -16,21 +16,11 @@
   max-width: 900px;
 }
 
-.method__header h1,
-.lab__header h1 {
-  margin: 0 0 var(--space-3);
-  font-size: var(--text-xl);
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  line-height: 1.15;
-}
-
-.method__lede,
-.lab__lede {
-  max-width: var(--measure);
-  margin: 0 0 var(--space-5);
-  color: var(--text-muted);
-}
+/*
+ * The head is the shared `ScreenHead` now, so the private `h1` and lede rules that used to
+ * live here are gone with it: two systems setting one title is how this page ended up the
+ * only screen in the product whose heading did not match the rest of it.
+ */
 
 .method h2 {
   margin: 0 0 var(--space-3);
@@ -50,7 +40,73 @@
 }
 
 .method a {
-  color: var(--accent);
+  color: var(--accent-text);
+}
+
+/* ------------------------------------------------------------- contents */
+
+/*
+ * D4: the in-page contents. A bordered block rather than a floating sidebar: the page is
+ * a single reading column at every width, and a sticky sidebar at 1440px would compete
+ * with the prose it exists to navigate.
+ */
+.method__toc {
+  margin: 0 0 var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.method__toc-title {
+  margin: 0 0 var(--space-3);
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.method__toc-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+
+.method__toc-item {
+  margin: 0;
+}
+
+.method__toc-link {
+  display: inline-block;
+  /* A pill hit area: 40px tall is the compact-control floor in the design reference. */
+  padding: var(--space-2) var(--space-3);
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3));
+  border-radius: var(--radius-pill);
+  color: var(--accent-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.method__toc-link:hover,
+.method__toc-link:focus-visible {
+  background: var(--surface-tint);
+}
+
+/*
+ * The contents scroll to a heading, so the heading needs a gap above it. Without this the
+ * section title lands flush against the top of the viewport and reads as clipped.
+ */
+.method h2 {
+  scroll-margin-top: var(--space-6);
+}
+
+.method h2:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: var(--space-2);
 }
 
 /* ------------------------------------------------------------- formulas */
@@ -82,7 +138,7 @@
 .method__expression {
   margin: 0 0 var(--space-2);
   overflow-x: auto;
-  color: var(--accent);
+  color: var(--accent-text);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   line-height: 1.55;
@@ -91,6 +147,16 @@
 
 .method__expression code {
   font-size: inherit;
+}
+
+/*
+ * D2: the expression is a scrollable region at narrow widths, so it is now focusable
+ * (see `MethodComputes.tsx`). A focusable element needs a visible focus ring or the
+ * keyboard reader has no idea where they are.
+ */
+.method__expression:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .method__note {
@@ -129,7 +195,7 @@
 }
 
 .formula__curve--position {
-  stroke: var(--accent);
+  stroke: var(--accent-text);
 }
 
 .formula__curve--hold {
@@ -153,7 +219,7 @@
 }
 
 .formula__entry-dot {
-  fill: var(--accent);
+  fill: var(--accent-text);
 }
 
 .formula__legend {
@@ -181,7 +247,7 @@
 }
 
 .formula__swatch--position {
-  background: var(--accent);
+  background: var(--accent-text);
 }
 
 .formula__swatch--hold {
@@ -213,8 +279,7 @@
   color: var(--text-faint);
   font-size: var(--text-xs);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
 }
 
 .method__table tbody th {
@@ -239,6 +304,9 @@
 }
 
 .method__refusal {
+  /* D1: a refusal is a sentence to be read, so it takes the same measure as a
+     paragraph. It was unbounded and ran the full 900px column at ~80 characters. */
+  max-width: var(--measure);
   padding-left: var(--space-4);
   border-left: 2px solid var(--border-strong);
 }
@@ -275,7 +343,7 @@
 
 .facts__value {
   margin: var(--space-1) 0 var(--space-2);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: var(--text-xl);
   font-weight: 600;
   line-height: 1.1;
@@ -286,6 +354,16 @@
   color: var(--text-faint);
   font-size: var(--text-xs);
   overflow-wrap: anywhere;
+}
+
+/*
+ * D3: `tokens.css` sets `code { font-size: 0.92em }`, which compounds with the 12px
+ * label above and renders this check command at 11.04px — below the 12px floor the type
+ * scale promises. The command inherits the row's size instead, the same fix 10.8.4
+ * applied to `.focus-pool__rule code`.
+ */
+.facts__check code {
+  font-size: inherit;
 }
 
 /* --------------------------------------------------------- limitations */
@@ -307,6 +385,9 @@
 }
 
 .limits__consequence {
+  /* D1: the same measure as `.method p`. This is the longest-reading block on the
+     page — a gap followed by what it does to the numbers — and it was unbounded. */
+  max-width: var(--measure);
   margin: var(--space-1) 0 0;
   color: var(--text-muted);
   font-size: var(--text-base);
@@ -314,37 +395,20 @@
 
 /* ------------------------------------------------------------ judge lab */
 
-.lab__bar {
-  display: flex;
+/*
+ * The run bar.
+ *
+ * A `.ui-card` now, so it carries the shared 24px corner, hairline and padding; this rule only
+ * says how its two children sit. The private `.lab__button` rule that used to be below was
+ * removed in favour of `.ui-button--primary` — the lab's only control was previously the one
+ * control in the product with its own radius, padding and hover, and a reader arriving from
+ * Discover saw a button that did not belong to the same system.
+ */
+.ui-card.lab__bar {
+  flex-direction: row;
   flex-wrap: wrap;
   gap: var(--space-4);
   align-items: center;
-  padding: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-}
-
-.lab__button {
-  padding: var(--space-3) var(--space-5);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--accent-ink);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.lab__button:hover:not(:disabled),
-.lab__button:focus-visible:not(:disabled) {
-  background: var(--accent-strong);
-  border-color: var(--accent-strong);
-}
-
-.lab__button:disabled {
-  opacity: 0.6;
-  cursor: progress;
 }
 
 .lab__summary {
@@ -353,26 +417,129 @@
   font-size: var(--text-base);
 }
 
-.lab__before {
-  margin-top: var(--space-4);
+/* A section of the lab, below the bar: a heading and its rows. */
+.lab__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/*
+ * The before-run prose, framed.
+ *
+ * It used to be bare paragraphs under the bar, which made the page read as a control followed
+ * by some text. As a card it is a piece of the screen with a boundary, which is what the rest of
+ * the product does with prose that explains a control.
+ */
+.ui-card.lab__before {
+  gap: var(--space-3);
 }
 
 .lab__before p {
   max-width: var(--measure);
-  margin: 0 0 var(--space-3);
+  margin: 0;
   color: var(--text-muted);
 }
 
-.lab__note {
+.lab__before code {
+  color: var(--text);
+}
+
+.lab__before .lab__note {
   color: var(--text-faint);
   font-size: var(--text-sm);
 }
 
-.lab__skipped {
-  margin-top: var(--space-4);
-  color: var(--text-faint);
-  font-size: var(--text-sm);
+.lab__note a {
+  color: var(--accent-text);
 }
+
+/*
+ * The snapshots this run did not cover.
+ *
+ * A list rather than one joined sentence: two skipped dates on one pool used to render as a
+ * single run-on line, and a reader could not tell whether one file was dropped or two. Each
+ * reason keeps its own line.
+ */
+.lab__skipped {
+  margin: 0;
+  padding: 0 0 0 var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.lab__skipped li {
+  max-width: var(--measure);
+}
+
+/*
+ * The loading state's skeleton.
+ *
+ * ## Why it draws the finished shape
+ *
+ * The lab's result is a column of rows. Drawing six empty rows while the snapshots load means
+ * the page does not jump when they arrive, and it tells the reader what is coming. The rows
+ * carry no value, no verdict and no time: a skeleton that showed `—` in a value column would
+ * read as six failed checks, which is the confusion the before-state exists to avoid.
+ *
+ * ## Why the shimmer is not an animation
+ *
+ * `prefers-reduced-motion` is honoured globally for the dot pulse; a moving skeleton would need
+ * its own exception, and a static tinted block already reads as "not content yet". The blocks
+ * are `--surface-tint` on the white page, which is the same step `.ui-card .ui-card` uses.
+ */
+.lab__loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.lab__skeleton {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.lab__skeleton-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  align-items: center;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-button);
+  background: var(--surface);
+}
+
+.lab__skeleton-line {
+  display: block;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-tint);
+}
+
+.lab__skeleton-line--name {
+  flex: 1 1 14rem;
+}
+
+.lab__skeleton-line--value {
+  flex: 0 1 8rem;
+  height: 10px;
+}
+
+/*
+ * The lab's blocked state uses the shared `.ui-blocked` card, so the private
+ * `.lab__unavailable*` rules that used to sit here were removed with the component. The failures
+ * the lab reports are about this deployment and none is a verdict on a pool, which is exactly the
+ * shape `.ui-blocked` exists for.
+ */
 
 .lab__results {
   margin: var(--space-4) 0 0;
@@ -392,7 +559,7 @@
 }
 
 .check[data-passed="true"] {
-  border-left-color: var(--accent);
+  border-left-color: var(--accent-alt);
 }
 
 .check__head {
@@ -408,7 +575,7 @@
 }
 
 .check[data-passed="true"] .check__mark {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .check__name {

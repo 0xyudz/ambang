@@ -20,10 +20,10 @@
  */
 import type { Tape } from "../../../core/types/tape.js";
 import { isTape } from "./tape-shape.js";
+import { createJsonCache, fetchJsonOrAbsent } from "./json-cache.js";
 
-const tapeCache = new Map<string, Promise<Tape | null>>();
+const tapeCache = createJsonCache<Tape | null>();
 
-/** `data/tapes/{pool}/{date}.json`. */
 export function tapeUrl(pool: string, date: string): string {
   return `/data/tapes/${pool}/${date}.json`;
 }
@@ -35,27 +35,11 @@ export function tapeUrl(pool: string, date: string): string {
  * rejected fetch is evicted so a transient network failure can be retried.
  */
 export function loadTape(pool: string, date: string): Promise<Tape | null> {
-  const key = `${pool}/${date}`;
-  const cached = tapeCache.get(key);
-  if (cached !== undefined) return cached;
-
-  const promise = fetchTape(pool, date).catch((error: unknown) => {
-    tapeCache.delete(key);
-    throw error;
-  });
-  tapeCache.set(key, promise);
-  return promise;
+  return tapeCache.load(`${pool}/${date}`, () => fetchTape(pool, date));
 }
 
-async function fetchTape(pool: string, date: string): Promise<Tape | null> {
-  const url = tapeUrl(pool, date);
-  const response = await fetch(url, { headers: { accept: "application/json" } });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`Could not load ${url} (HTTP ${response.status}).`);
-
-  const parsed: unknown = await response.json();
-  if (!isTape(parsed)) throw new Error(`${url} is not a complete Ambang tape.`);
-  return parsed;
+function fetchTape(pool: string, date: string): Promise<Tape | null> {
+  return fetchJsonOrAbsent<Tape | null>(tapeUrl(pool, date), null, isTape, "tape");
 }
 
 /** Clears the cache. Tests use this; nothing in the app does. */

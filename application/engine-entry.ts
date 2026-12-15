@@ -11,6 +11,7 @@
  *     recomputeReceipt  replay, so the hash payload has one definition
  *     readReceiptShape  the shape reader, so both verifiers agree on the key set
  *     decideLegacyPin   P3, so both verifiers agree on what "pinned" means
+ *     decideConfigVerdict P2-f, so both verifiers agree on config comparison
  *     parseMemoText     the memo parser, so the chain reader reads what the writer wrote
  *
  * Everything else — adapters, config loading, the use cases — stays out. The
@@ -51,8 +52,10 @@ export { sha256 } from "../adapters/storage/sha256.js";
 export { recomputeReceipt } from "./replay-receipt.js";
 export { readReceiptShape } from "../core/receipt/receipt-shape.js";
 export { decideLegacyPin, LEGACY_UNPINNED } from "../core/receipt/legacy-pin.js";
+export { decideConfigVerdict } from "../core/receipt/config-verdict.js";
 export { parseMemoText } from "../core/memo/memo-text.js";
 export type { ReplayInput, ReplayOutcome } from "./replay-receipt.js";
 export type { ReceiptShape } from "../core/receipt/receipt-shape.js";
 export type { PinVerdict } from "../core/receipt/legacy-pin.js";
+export type { ConfigVerdict } from "../core/receipt/config-verdict.js";
 export type { IssuedReceipt, LegacyReceipt, Receipt } from "./build-receipt.js";

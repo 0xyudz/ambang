@@ -36,11 +36,22 @@ export type CoverageRow = {
 };
 
 export type CoveragePanel = {
+  /**
+   * The panel's question.
+   *
+   * It travels in the panel rather than being a constant in the view because a live
+   * reading is not a set of *recorded* files: asking "what has actually been recorded
+   * about this pool?" above a live response would assert a committed snapshot that does
+   * not exist. Each builder therefore words its own question.
+   */
+  readonly heading: string;
   readonly rows: readonly CoverageRow[];
   /** How many of the four recordings exist. Stated, never used as a score. */
   readonly recordedCount: number;
   readonly totalCount: number;
   readonly finding: string;
+  /** The table caption, worded by the builder for the same reason as `heading`. */
+  readonly caption: string;
   readonly disclosure: string;
 };
 
@@ -73,10 +84,15 @@ export function coveragePanel(input: {
   const recorded = rows.filter((row) => row.present).length;
 
   return {
+    heading: COVERAGE_HEADING,
     rows,
     recordedCount: recorded,
     totalCount: rows.length,
     finding: `${String(recorded)} of ${String(rows.length)} recordings exist for this pool.`,
+    // The caption names the table rather than restating the finding above it. A caption repeating
+    // the sentence a reader has just read is noise on screen and, read aloud, two identical
+    // announcements of the same fact. Its job is to say what the rows are.
+    caption: "Each recording this pool can have, and whether it exists",
     disclosure:
       "A recording that exists is not a claim that it is complete. Each panel above states " +
       "its own coverage limits, and a missing recording means nobody took it — not that the " +

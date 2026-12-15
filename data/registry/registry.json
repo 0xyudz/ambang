@@ -1,0 +1,258 @@
+{
+  "schema": "registry/v1",
+  "network": "mainnet-beta",
+  "registryVersion": "1.0.0",
+  "mechanisms": {
+    "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo:210b3162b565b10d": {
+      "mechanismId": "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo:210b3162b565b10d",
+      "family": "dlmm",
+      "layoutKey": "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo:904:210b3162b565b10d"
+    },
+    "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc:3f95d10ce1806309": {
+      "mechanismId": "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc:3f95d10ce1806309",
+      "family": "clmm",
+      "layoutKey": "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc:653:3f95d10ce1806309"
+    },
+    "HpNfyc2Saw7RKkQd8nEL4khUcuPhQ7WwY1B2qjx8jxFq:f7ede3f5d7c3de46": {
+      "mechanismId": "HpNfyc2Saw7RKkQd8nEL4khUcuPhQ7WwY1B2qjx8jxFq:f7ede3f5d7c3de46",
+      "family": "clmm",
+      "layoutKey": "HpNfyc2Saw7RKkQd8nEL4khUcuPhQ7WwY1B2qjx8jxFq:1544:f7ede3f5d7c3de46"
+    },
+    "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK:f7ede3f5d7c3de46": {
+      "mechanismId": "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK:f7ede3f5d7c3de46",
+      "family": "clmm",
+      "layoutKey": "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK:1544:f7ede3f5d7c3de46"
+    }
+  },
+  "capabilities": {
+    "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo:210b3162b565b10d": {
+      "mechanismId": "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo:210b3162b565b10d",
+      "engineModel": "dlmm",
+      "modelAvailable": false
+    },
+    "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc:3f95d10ce1806309": {
+      "mechanismId": "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc:3f95d10ce1806309",
+      "engineModel": "clmm",
+      "modelAvailable": true
+    },
+    "HpNfyc2Saw7RKkQd8nEL4khUcuPhQ7WwY1B2qjx8jxFq:f7ede3f5d7c3de46": {
+      "mechanismId": "HpNfyc2Saw7RKkQd8nEL4khUcuPhQ7WwY1B2qjx8jxFq:f7ede3f5d7c3de46",
+      "engineModel": "clmm",
+      "modelAvailable": true
+    },
+    "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK:f7ede3f5d7c3de46": {
+      "mechanismId": "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK:f7ede3f5d7c3de46",
+      "engineModel": "clmm",
+      "modelAvailable": true
+    }
+  },
+  "layouts": {
+    "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo:904:210b3162b565b10d": {
+      "layoutKey": "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo:904:210b3162b565b10d",
+      "programId": "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo",
+      "space": 904,
+      "discriminator": "210b3162b565b10d"
+    },
+    "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc:653:3f95d10ce1806309": {
+      "layoutKey": "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc:653:3f95d10ce1806309",
+      "programId": "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc",
+      "space": 653,
+      "discriminator": "3f95d10ce1806309"
+    },
+    "HpNfyc2Saw7RKkQd8nEL4khUcuPhQ7WwY1B2qjx8jxFq:1544:f7ede3f5d7c3de46": {
+      "layoutKey": "HpNfyc2Saw7RKkQd8nEL4khUcuPhQ7WwY1B2qjx8jxFq:1544:f7ede3f5d7c3de46",
+      "programId": "HpNfyc2Saw7RKkQd8nEL4khUcuPhQ7WwY1B2qjx8jxFq",
+      "space": 1544,
+      "discriminator": "f7ede3f5d7c3de46"
+    },
+    "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK:1544:f7ede3f5d7c3de46": {
+      "layoutKey": "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK:1544:f7ede3f5d7c3de46",
+      "programId": "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK",
+      "space": 1544,
+      "discriminator": "f7ede3f5d7c3de46"
+    }
+  },
+  "programs": {
+    "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo": {
+      "programId": "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo",
+      "loaderProgramId": "BPFLoaderUpgradeab1e11111111111111111111111",
+      "programDataHash": "sha256:a97de9b0f79f54e87d6fde0ba078728dbc94fd5bb329afa2f4e9da6ee4307be2"
+    },
+    "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc": {
+      "programId": "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc",
+      "loaderProgramId": "BPFLoaderUpgradeab1e11111111111111111111111",
+      "programDataHash": "sha256:4d5bfa8e71caf550602cf098b17e30f8ddb8dc58dca563c4f638da501c2b3b40"
+    },
+    "HpNfyc2Saw7RKkQd8nEL4khUcuPhQ7WwY1B2qjx8jxFq": {
+      "programId": "HpNfyc2Saw7RKkQd8nEL4khUcuPhQ7WwY1B2qjx8jxFq",
+      "loaderProgramId": "BPFLoaderUpgradeab1e11111111111111111111111",
+      "programDataHash": "sha256:3f8670b61309a591db7ec9754b820e6a4db8cf82079037895cb38e07533e5c7e"
+    },
+    "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK": {
+      "programId": "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK",
+      "loaderProgramId": "BPFLoaderUpgradeab1e11111111111111111111111",
+      "programDataHash": "sha256:313c18bc7cd5c89bd8aabf00cd2fa5d7ebac4c1c55b987b40097c8adbdcc93cb"
+    }
+  },
+  "evidence": {
+    "ev-pool-meteora-mu-usdc": {
+      "evidenceId": "ev-pool-meteora-mu-usdc",
+      "kind": "pool-selector",
+      "observedAt": "2026-12-11T14:38:07.985Z",
+      "artifactPath": "ev-pool-meteora-mu-usdc.json",
+      "artifactDigest": "sha256:3f7a72d410bbb4db79fd4e65139800bc84c1c5222a052dacf419d12ce6174e2e",
+      "verificationStatus": "verified-in-repo",
+      "supersededBy": null
+    },
+    "ev-pool-meteora-skhy-usdc": {
+      "evidenceId": "ev-pool-meteora-skhy-usdc",
+      "kind": "pool-selector",
+      "observedAt": "2026-12-11T14:38:08.084Z",
+      "artifactPath": "ev-pool-meteora-skhy-usdc.json",
+      "artifactDigest": "sha256:66cfe441a9afe8f7b77c9add9d5feeb873f750171ba64f68ab1760caf81046d8",
+      "verificationStatus": "verified-in-repo",
+      "supersededBy": null
+    },
+    "ev-pool-orca-sol-usdc": {
+      "evidenceId": "ev-pool-orca-sol-usdc",
+      "kind": "pool-selector",
+      "observedAt": "2026-12-11T14:38:07.820Z",
+      "artifactPath": "ev-pool-orca-sol-usdc.json",
+      "artifactDigest": "sha256:2544605d2c81aa2572fef0b3bd733afe77d9d1b48e7f9908e0b5d4abc76c5b78",
+      "verificationStatus": "verified-in-repo",
+      "supersededBy": null
+    },
+    "ev-pool-pancakeswap-usdt-usdc": {
+      "evidenceId": "ev-pool-pancakeswap-usdt-usdc",
+      "kind": "pool-selector",
+      "observedAt": "2026-12-11T14:38:07.929Z",
+      "artifactPath": "ev-pool-pancakeswap-usdt-usdc.json",
+      "artifactDigest": "sha256:3be27c87f4512f381170c53955454af6c98d638db3d579b6b78079f5a558b55e",
+      "verificationStatus": "verified-in-repo",
+      "supersededBy": null
+    },
+    "ev-pool-raydium-clmm-sol-usdc": {
+      "evidenceId": "ev-pool-raydium-clmm-sol-usdc",
+      "kind": "pool-selector",
+      "observedAt": "2026-12-11T14:38:07.882Z",
+      "artifactPath": "ev-pool-raydium-clmm-sol-usdc.json",
+      "artifactDigest": "sha256:ab43f55c4a1c7f2727e1363fdf90157eee20143792dfd1e00d025e5e7142c79b",
+      "verificationStatus": "verified-in-repo",
+      "supersededBy": null
+    },
+    "ev-pool-raydium-clmm-spcx-usdc": {
+      "evidenceId": "ev-pool-raydium-clmm-spcx-usdc",
+      "kind": "pool-selector",
+      "observedAt": "2026-12-11T14:38:08.031Z",
+      "artifactPath": "ev-pool-raydium-clmm-spcx-usdc.json",
+      "artifactDigest": "sha256:3b1aba9ee91dc148ca9493d020e31622814f1ac344a06b1a2a8c56d1433ed76b",
+      "verificationStatus": "verified-in-repo",
+      "supersededBy": null
+    },
+    "ev-program-meteora-dlmm": {
+      "evidenceId": "ev-program-meteora-dlmm",
+      "kind": "program-deployment",
+      "observedAt": "2026-12-11T14:38:09.248Z",
+      "artifactPath": "ev-program-meteora-dlmm.json",
+      "artifactDigest": "sha256:49bf33c927f0e9a4e28937e14179bee9bd389005f8c492438dda853731ac0edd",
+      "verificationStatus": "verified-in-repo",
+      "supersededBy": null
+    },
+    "ev-program-orca-whirlpool": {
+      "evidenceId": "ev-program-orca-whirlpool",
+      "kind": "program-deployment",
+      "observedAt": "2026-12-11T14:38:08.503Z",
+      "artifactPath": "ev-program-orca-whirlpool.json",
+      "artifactDigest": "sha256:6c927446b3a92e7f9fd8771debb568b8c48516943c4136d3f7ee1dcdab6d84a6",
+      "verificationStatus": "verified-in-repo",
+      "supersededBy": null
+    },
+    "ev-program-pancakeswap-v3": {
+      "evidenceId": "ev-program-pancakeswap-v3",
+      "kind": "program-deployment",
+      "observedAt": "2026-12-11T14:38:08.956Z",
+      "artifactPath": "ev-program-pancakeswap-v3.json",
+      "artifactDigest": "sha256:814b8a6cdb5f322c23cbce296562a9354f4cdb0c77f014a4cfdcb25bdcbecd46",
+      "verificationStatus": "verified-in-repo",
+      "supersededBy": null
+    },
+    "ev-program-raydium-clmm": {
+      "evidenceId": "ev-program-raydium-clmm",
+      "kind": "program-deployment",
+      "observedAt": "2026-12-11T14:38:08.789Z",
+      "artifactPath": "ev-program-raydium-clmm.json",
+      "artifactDigest": "sha256:7c96bc5b7fafa13e69cd45c1345e3d5894c1185d5c46e08d4ab638ccf0bbdb63",
+      "verificationStatus": "verified-in-repo",
+      "supersededBy": null
+    }
+  },
+  "pools": {
+    "mainnet-beta:13MEx6gjRadJNUdmToaGSzgeWHLH7FzScUQS9Mc5nYF5": {
+      "network": "mainnet-beta",
+      "poolAddress": "13MEx6gjRadJNUdmToaGSzgeWHLH7FzScUQS9Mc5nYF5",
+      "evidenceId": "ev-pool-meteora-mu-usdc",
+      "programEvidenceId": "ev-program-meteora-dlmm",
+      "mechanismId": "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo:210b3162b565b10d",
+      "layoutKey": "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo:904:210b3162b565b10d",
+      "observedProgramId": "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo",
+      "expiresAt": null,
+      "lastRefresh": null
+    },
+    "mainnet-beta:DPAU7wDyMXDgNAfzQYMfyNqmTjzcoRsSPA2LeGH71hgi": {
+      "network": "mainnet-beta",
+      "poolAddress": "DPAU7wDyMXDgNAfzQYMfyNqmTjzcoRsSPA2LeGH71hgi",
+      "evidenceId": "ev-pool-meteora-skhy-usdc",
+      "programEvidenceId": "ev-program-meteora-dlmm",
+      "mechanismId": "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo:210b3162b565b10d",
+      "layoutKey": "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo:904:210b3162b565b10d",
+      "observedProgramId": "LBUZKhRxPF3XUpBCjp4YzTKgLccjZhTSDM9YuVaPwxo",
+      "expiresAt": null,
+      "lastRefresh": null
+    },
+    "mainnet-beta:Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE": {
+      "network": "mainnet-beta",
+      "poolAddress": "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE",
+      "evidenceId": "ev-pool-orca-sol-usdc",
+      "programEvidenceId": "ev-program-orca-whirlpool",
+      "mechanismId": "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc:3f95d10ce1806309",
+      "layoutKey": "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc:653:3f95d10ce1806309",
+      "observedProgramId": "whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc",
+      "expiresAt": null,
+      "lastRefresh": null
+    },
+    "mainnet-beta:4sC7TFsmHodm4sfFFBcKXKbL1K2V5pav52zAiokufnQy": {
+      "network": "mainnet-beta",
+      "poolAddress": "4sC7TFsmHodm4sfFFBcKXKbL1K2V5pav52zAiokufnQy",
+      "evidenceId": "ev-pool-pancakeswap-usdt-usdc",
+      "programEvidenceId": "ev-program-pancakeswap-v3",
+      "mechanismId": "HpNfyc2Saw7RKkQd8nEL4khUcuPhQ7WwY1B2qjx8jxFq:f7ede3f5d7c3de46",
+      "layoutKey": "HpNfyc2Saw7RKkQd8nEL4khUcuPhQ7WwY1B2qjx8jxFq:1544:f7ede3f5d7c3de46",
+      "observedProgramId": "HpNfyc2Saw7RKkQd8nEL4khUcuPhQ7WwY1B2qjx8jxFq",
+      "expiresAt": null,
+      "lastRefresh": null
+    },
+    "mainnet-beta:3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv": {
+      "network": "mainnet-beta",
+      "poolAddress": "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv",
+      "evidenceId": "ev-pool-raydium-clmm-sol-usdc",
+      "programEvidenceId": "ev-program-raydium-clmm",
+      "mechanismId": "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK:f7ede3f5d7c3de46",
+      "layoutKey": "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK:1544:f7ede3f5d7c3de46",
+      "observedProgramId": "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK",
+      "expiresAt": null,
+      "lastRefresh": null
+    },
+    "mainnet-beta:FjuBy7jjf9DXj9d3R7cHpvcnoFW2iQxf7F7P3vqx4Jza": {
+      "network": "mainnet-beta",
+      "poolAddress": "FjuBy7jjf9DXj9d3R7cHpvcnoFW2iQxf7F7P3vqx4Jza",
+      "evidenceId": "ev-pool-raydium-clmm-spcx-usdc",
+      "programEvidenceId": "ev-program-raydium-clmm",
+      "mechanismId": "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK:f7ede3f5d7c3de46",
+      "layoutKey": "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK:1544:f7ede3f5d7c3de46",
+      "observedProgramId": "CAMMCzo5YL8w4VFF8KVHrK22GGUsp5VTaW7grrKgrWqK",
+      "expiresAt": null,
+      "lastRefresh": null
+    }
+  },
+  "maxEvidenceAgeDays": {}
+}

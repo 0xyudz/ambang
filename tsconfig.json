@@ -24,6 +24,7 @@
     "adapters",
     "application",
     "app",
+    "api",
     "tests",
     "scripts",
     "config",

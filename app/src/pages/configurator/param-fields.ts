@@ -28,6 +28,8 @@ import {
 import { formatPctPoints } from "../../../../core/format/pct.js";
 import { formatUsdWhole } from "../../../../core/format/usd.js";
 import { simulatableWidthBounds } from "./bounds-preview.js";
+import { COMMITTED_WORDS } from "./sizing-subject.js";
+import type { SeriesWords } from "./sizing-subject.js";
 import type { AmbangConfig, Clamp } from "../../../../core/types/config.js";
 import type { PoolType } from "../../../../core/types/pool-meta.js";
 import type { SimParams } from "../../../../core/types/sim-params.js";
@@ -76,7 +78,14 @@ type FieldSpec = {
   readonly bounds: Clamp;
   readonly toEngine: (display: number) => number;
   readonly label: string;
-  readonly message: (min: number, max: number) => string;
+  /**
+   * The message for a value outside the bounds, in the unit the reader typed in.
+   *
+   * `words` is the series' own vocabulary and only the lookback uses it: the field counts closes,
+   * and `7` of them is "7 days" on a committed file and "7 hours" on a live hourly series. The
+   * committed sentence is unchanged, because `COMMITTED_WORDS.units` is `days`.
+   */
+  readonly message: (min: number, max: number, words: SeriesWords) => string;
 };
 
 function identity(value: number): number {
@@ -111,7 +120,8 @@ export function buildFieldSpecs(config: AmbangConfig): Readonly<Record<FieldName
       bounds: clamps.lookbackDays,
       toEngine: identity,
       label: "Lookback",
-      message: (min, max) => `Lookback must be between ${min} and ${max} days.`,
+      message: (min, max, words) =>
+        `Lookback must be between ${min} and ${max} ${words.units}.`,
     },
     feeTier: {
       clamp: clampFeeTier,
@@ -167,7 +177,12 @@ export function fieldDisplayBounds(name: FieldName): Clamp {
  * value that is already in engine units can skip the conversion instead of
  * round-tripping through the display unit. See `readFeeFraction`.
  */
-function readSpec(spec: FieldSpec, raw: string, convert: (typed: number) => number): FieldRead {
+function readSpec(
+  spec: FieldSpec,
+  raw: string,
+  convert: (typed: number) => number,
+  words: SeriesWords,
+): FieldRead {
   const trimmed = raw.trim();
   if (trimmed === "") return { value: null, error: `${spec.label} is required.` };
 
@@ -181,7 +196,10 @@ function readSpec(spec: FieldSpec, raw: string, convert: (typed: number) => numb
     spec.clamp(engineValue, spec.bounds.min, spec.bounds.max);
   } catch (error) {
     if (error instanceof ClampError) {
-      return { value: null, error: spec.message(spec.bounds.min, spec.bounds.max) };
+      return {
+        value: null,
+        error: spec.message(spec.bounds.min, spec.bounds.max, words),
+      };
     }
     throw error;
   }
@@ -189,9 +207,20 @@ function readSpec(spec: FieldSpec, raw: string, convert: (typed: number) => numb
   return { value: engineValue, error: null };
 }
 
-export function readField(name: FieldName, raw: string): FieldRead {
+/**
+ * One field read, with the series' own vocabulary for the message.
+ *
+ * The message is the only place a unit appears, and only the lookback has one. `words` defaults to
+ * the committed vocabulary so every caller that existed before a live series could be sized keeps
+ * the exact strings it had.
+ */
+export function readField(
+  name: FieldName,
+  raw: string,
+  words: SeriesWords = COMMITTED_WORDS,
+): FieldRead {
   const spec = SPECS[name];
-  return readSpec(spec, raw, spec.toEngine);
+  return readSpec(spec, raw, spec.toEngine, words);
 }
 
 /**
@@ -214,7 +243,7 @@ export function readField(name: FieldName, raw: string): FieldRead {
  * labels it in.
  */
 export function readFeeFraction(raw: string): FieldRead {
-  return readSpec(SPECS.feeTier, raw, identity);
+  return readSpec(SPECS.feeTier, raw, identity, COMMITTED_WORDS);
 }
 export type BuildParamsInput = {
   readonly values: Readonly<Record<FieldName, number | null>>;

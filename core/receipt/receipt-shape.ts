@@ -22,15 +22,16 @@
  *
  * ## What is refused, and why each refusal has its own name
  *
- * A hybrid — `schema` present but `authorization` missing, or the reverse — is
- * `malformed`, never "legacy". If a dropped field could fall back to the legacy
- * shape, then deleting two fields would downgrade a receipt, and the legacy path
+ * A hybrid — `schema` present but `authorization` or `configDigest` missing, or the
+ * reverse — is `malformed`, never "legacy". If a dropped field could fall back to the
+ * legacy shape, then deleting fields would downgrade a receipt, and the legacy path
  * would be an issuance path by another name.
  *
- * The residual is stated rather than hidden: deleting **both** `schema` and
- * `authorization` leaves a receipt that is structurally identical to a genuine
- * legacy receipt. Only the pin whitelist rejects that, and the pin whitelist is a
- * separate control (Phase 3.12 §8.3).
+ * P2-a strengthened this without being asked to: the residual used to be that deleting
+ * **both** `schema` and `authorization` left a receipt structurally identical to a
+ * genuine legacy receipt. Three keys now have to be deleted, and the third is the one
+ * that names the config. Only the pin whitelist still rejects the fully stripped form,
+ * and the pin whitelist is a separate control (Phase 3.12 §8.3).
  */
 import { AUTHORIZATION_KEYS, ENGINE_MODELS } from "../types/authorization.js";
 import { isStrictInstant } from "../time/strict-instant.js";
@@ -48,8 +49,13 @@ export const LEGACY_RECEIPT_KEYS: readonly string[] = [
   "createdAt",
 ];
 
-/** The legacy eight plus the two that make a receipt an issuance. */
-export const ISSUED_RECEIPT_KEYS: readonly string[] = [...LEGACY_RECEIPT_KEYS, "schema", "authorization"];
+/** The legacy eight plus the three that make a receipt an issuance. */
+export const ISSUED_RECEIPT_KEYS: readonly string[] = [
+  ...LEGACY_RECEIPT_KEYS,
+  "schema",
+  "authorization",
+  "configDigest",
+];
 
 /** The only value `schema` may take. */
 export const RECEIPT_SCHEMA_V2 = "receipt/v2";
@@ -92,17 +98,37 @@ function readLegacy(value: Record<string, unknown>, hasAuthorization: boolean): 
 
 /**
  * `schema` present. It must be the one known value, it must be accompanied by an
- * authorization, and the authorization must itself be complete.
+ * authorization and a config digest, and both must themselves be complete.
+ *
+ * The order of the checks is the order a reader would ask them: is the marker one I
+ * know, does the receipt carry the fields that marker promises, is each field usable.
  */
 function readIssued(value: Record<string, unknown>, hasAuthorization: boolean): ReceiptShape {
   if (value.schema !== RECEIPT_SCHEMA_V2) return malformed("unknown-schema");
   if (!hasAuthorization) return malformed("v2-missing-authorization");
   if (!hasExactlyKeys(value, ISSUED_RECEIPT_KEYS)) return malformed("v2-key-set");
 
-  const problems = describeAuthorizationProblems(value.authorization);
+  const problems = describeIssuedProblems(value);
   if (problems.length > 0) return { kind: "malformed", problems };
 
   return { kind: "v2" };
+}
+
+/**
+ * Every reason a v2 receipt's non-key-set fields are unusable, by field name.
+ *
+ * `configDigest` is checked for **form only** — a tagged `sha256:` digest — and not
+ * against any config. Comparing it to the verifier's own config is roadmap P2-f, and
+ * it is a separate item: this reader answers "is this receipt well formed", not "was
+ * it produced under the config I am holding". Keeping the two questions apart is what
+ * lets a receipt from another config be reported as a *finding* by P2-f rather than as
+ * a malformed file here.
+ */
+function describeIssuedProblems(value: Record<string, unknown>): readonly string[] {
+  const authorization = describeAuthorizationProblems(value.authorization);
+  const digest = isDigest(value.configDigest) ? [] : ["configDigest"];
+
+  return [...authorization, ...digest];
 }
 
 /**

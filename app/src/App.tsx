@@ -5,7 +5,11 @@ import { Layout } from "./components/Layout.js";
 import { ConfiguratorPage } from "./pages/configurator/ConfiguratorPage.js";
 import { DiscoverPage } from "./pages/discover/DiscoverPage.js";
 import { PoolDetailPage } from "./pages/discover/PoolDetailPage.js";
+import { ConcentrationPage } from "./pages/intelligence/concentration/ConcentrationPage.js";
+import { CoveragePage } from "./pages/intelligence/coverage/CoveragePage.js";
+import { FeeQualityPage } from "./pages/intelligence/fee-quality/FeeQualityPage.js";
 import { IntelligencePage } from "./pages/intelligence/IntelligencePage.js";
+import { VolumePage } from "./pages/intelligence/volume/VolumePage.js";
 import { JudgeLabPage } from "./pages/judge-lab/JudgeLabPage.js";
 import { MethodologyPage } from "./pages/methodology/MethodologyPage.js";
 import { PlannerPage } from "./pages/planner/PlannerPage.js";
@@ -80,18 +84,30 @@ function renderLanding(route: Route): ReactElement | null {
 /**
  * Every route that is not a landing page.
  *
- * The last line is the judge lab, which is the only route left once the others are
- * named — so the fallback is exhaustive rather than a guess.
+ * ## Why this is a chain of three groups rather than one long list
+ *
+ * Two of the screens below are families, not routes: four research workspaces and four
+ * Intelligence sub-screens, each needing a pool or a query rather than only a component name.
+ * Listing all of them here would put fourteen branches in one function, which is past what a
+ * reader can hold and past the complexity budget — a signal that it was answering two questions
+ * ("which family is this" and "which other screen is it"). So each family answers for itself and
+ * `renderOther` holds the routes that are simply themselves.
+ *
+ * The order matters only in that each family declines routes it does not own; no route is
+ * claimed twice, because the route union names each one once.
  */
 function renderWork(route: Route) {
+  return renderResearch(route) ?? renderIntelligence(route) ?? renderOther(route);
+}
+
+/**
+ * The routes that are one component each.
+ *
+ * The last line is the judge lab, which is the only route left once the families and these six
+ * are named — so the fallback is exhaustive rather than a guess.
+ */
+function renderOther(route: Route) {
   if (route.name === "pool") return <PoolDetailPage pool={route.pool} />;
-  if (route.name === "research-passport") return <PoolRiskPassportPage pool={route.pool} />;
-  if (route.name === "research-historical")
-    return <HistoricalMarketAnalysisPage poolAddress={route.pool} onBack={() => window.location.hash = "#/research"} />;
-  if (route.name === "research-cross-venue")
-    return <CrossVenueIntelligencePage onBack={() => window.location.hash = "#/research"} />;
-  if (route.name === "research-strategy-autopsy")
-    return <StrategyAutopsyPage onBack={() => window.location.hash = "#/research"} />;
   if (route.name === "size") return <ConfiguratorPage pool={route.pool} />;
   if (route.name === "result") return <ResultPage query={route.query} />;
   if (route.name === "stability") return <StabilityPage query={route.query} />;
@@ -99,4 +115,46 @@ function renderWork(route: Route) {
   if (route.name === "methodology") return <MethodologyPage />;
 
   return <JudgeLabPage />;
+}
+
+/**
+ * One of the four Intelligence sub-screens, or `null` when this route is a different screen.
+ *
+ * They are separate from `renderLanding` because none of them is a landing page: each takes
+ * the same locator the landing page does and measures one pool. They are separate from the
+ * rest of `renderWork` for the same reason the research screens are — one function answering
+ * "which of these four" and "which other screen" is over the complexity budget, and the two
+ * are genuinely different questions.
+ */
+function renderIntelligence(route: Route) {
+  if (route.name === "intelligence-concentration") {
+    return <ConcentrationPage query={route.query} />;
+  }
+  if (route.name === "intelligence-fees") return <FeeQualityPage query={route.query} />;
+  if (route.name === "intelligence-volume") return <VolumePage query={route.query} />;
+  if (route.name === "intelligence-coverage") return <CoveragePage query={route.query} />;
+
+  return null;
+}
+
+/**
+ * One of the four research workspaces, or `null` when this route is a different screen.
+ *
+ * None of them takes a way back any more: each renders its own crumb and footer link to
+ * `#/research`, so the control works on a cold load from a bookmark and does not need a
+ * callback threaded through the router. That is why `backToResearch` is gone.
+ */
+function renderResearch(route: Route) {
+  if (route.name === "research-passport") return <PoolRiskPassportPage pool={route.pool} />;
+  if (route.name === "research-historical") {
+    return <HistoricalMarketAnalysisPage poolAddress={route.pool} />;
+  }
+  if (route.name === "research-cross-venue") {
+    return <CrossVenueIntelligencePage pool={route.pool} />;
+  }
+  if (route.name === "research-strategy-autopsy") {
+    return <StrategyAutopsyPage query={route.query} />;
+  }
+
+  return null;
 }

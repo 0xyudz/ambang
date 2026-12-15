@@ -112,7 +112,8 @@ function volatileMint(relationships, stableMints) {
 }
 
 async function readPool(client, pool) {
-  const result = await getPool(client, NETWORK, pool, true);
+  // No `include`: this caller reads `relationships`, which are always present.
+  const result = await getPool(client, NETWORK, pool);
   if (!result.ok) throw new Error(`pool lookup failed: ${result.status} ${result.error}`);
   return result.data.data?.relationships ?? {};
 }
