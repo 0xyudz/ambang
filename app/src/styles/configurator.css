@@ -2187,3 +2187,61 @@
     border-left: 0;
   }
 }
+/*
+ * The live estimate card.
+ *
+ * It sits between the sizing columns and the review sections, so it is read as the consequence
+ * of the form rather than as a second page. The border is `--border-strong` for the same reason
+ * `.result-card` uses it: this is the one surface on the screen holding a computed result, and
+ * the hairline is what separates it from the panels that only qualify the inputs.
+ *
+ * The tag is neutral on purpose. Lime marks the primary action and nothing else, and this card
+ * is a statement about what happened, not a door.
+ */
+.live-estimate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.live-estimate__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.live-estimate__tag {
+  align-self: flex-start;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.live-estimate__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  letter-spacing: -0.01em;
+}
+
+.live-estimate__note,
+.live-estimate__refusal {
+  margin: 0;
+  max-width: var(--measure);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.live-estimate__refusal {
+  color: var(--text);
+}

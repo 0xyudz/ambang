@@ -31,6 +31,7 @@ import { WindowChartCard } from "./WindowChartCard.js";
 import { lookbackOf, widthPctOf } from "./form-window.js";
 import { shareReading } from "./share-reading.js";
 import { widthContext } from "./width-context.js";
+import type { ReactNode } from "react";
 import type { GateState } from "../../state/run-gate.js";
 import type { ReviewData } from "./review-data.js";
 import type { SimulationParamsState } from "./useSimulationParams.js";
@@ -41,17 +42,26 @@ export function SizingColumns({
   form,
   gate,
   review,
+  runControl,
 }: {
   readonly subject: SizingSubject;
   readonly form: SimulationParamsState;
   readonly gate: GateState;
   readonly review: ReviewData;
+  /** The live path's estimate control, which replaces the receipted Run control. */
+  readonly runControl?: ReactNode;
 }) {
   const lookback = lookbackOf(form);
 
   return (
     <div className="configurator__grid">
-      <ConfigPanel form={form} subject={subject} gate={gate} review={review} />
+      <ConfigPanel
+        form={form}
+        subject={subject}
+        gate={gate}
+        review={review}
+        runControl={runControl}
+      />
       <div className="configurator__aside">
         <SummaryCard
           inRange={widthContext(subject.candles, widthPctOf(form), lookback)}
@@ -83,11 +93,13 @@ function ConfigPanel({
   subject,
   gate,
   review,
+  runControl,
 }: {
   readonly form: SimulationParamsState;
   readonly subject: SizingSubject;
   readonly gate: GateState;
   readonly review: ReviewData;
+  readonly runControl?: ReactNode;
 }) {
   return (
     <section className="ui-card config-panel" aria-labelledby="config-heading">
@@ -102,13 +114,15 @@ function ConfigPanel({
 
       <InputColumn form={form} subject={subject} />
       <BoundsBlock preview={review.bounds} words={subject.words} />
-      <RunControl
-        form={form}
-        gate={gate}
-        pool={subject.pool}
-        date={committedDate(subject)}
-        words={subject.words}
-      />
+      {runControl ?? (
+        <RunControl
+          form={form}
+          gate={gate}
+          pool={subject.pool}
+          date={committedDate(subject)}
+          words={subject.words}
+        />
+      )}
     </section>
   );
 }

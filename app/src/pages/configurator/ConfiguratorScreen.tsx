@@ -115,4 +115,5 @@ const COMMITTED_LEDE =
 /** The same sentence for a live read, which has no snapshot to name. */
 export const LIVE_LEDE =
   "Price bounds and the share of the window inside them, read live from CoinGecko. There is no " +
-  "committed snapshot for this pool, so no run can be recorded.";
+  "committed snapshot for this pool, so a receipted run cannot be recorded — a live estimate " +
+  "can be run below.";

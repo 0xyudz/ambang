@@ -1,5 +1,5 @@
 /**
- * Why a live pool's numbers cannot be simulated, measured rather than asserted.
+ * What a live pool's own numbers say about replaying it, measured rather than asserted.
  *
  * ## Why this is a measurement and not a warning
  *
@@ -10,7 +10,7 @@
  * paragraph for both would be hiding the interesting fact behind the general one.
  *
  * So each finding below is computed from the record's own numbers and printed with the figure it
- * came from. Nothing here decides anything: the run is withheld for every live pool regardless,
+ * came from. Nothing here grants authorization: a live pool never produces a receipt regardless,
  * because the contract is about the *source* and not about the arithmetic. These rows explain what
  * the reader is looking at, and a healthy pool gets an empty list.
  *
@@ -102,21 +102,11 @@ function reserveFinding(subject: SizingSubject): Observation | null {
   const volume = subject.volumeUsd24h;
 
   if (tvl === null) {
-    return {
-      id: "reserve",
-      label: "Reserve",
-      value: missing("The response carried no usable reserve figure, so nothing can be checked."),
-      note: "The pool's whole reserve as the API reported it.",
-    };
+    return { id: "reserve", label: "Reserve", value: missing("The response carried no usable reserve figure, so nothing can be checked."), note: "The pool's whole reserve as the API reported it." };
   }
 
   if (tvl === 0) {
-    return {
-      id: "reserve",
-      label: "Reserve",
-      value: missing("The API reports a zero reserve for this pool."),
-      note: "A pool with no reserve has no liquidity, so a position in it would earn nothing.",
-    };
+    return { id: "reserve", label: "Reserve", value: missing("The API reports a zero reserve for this pool."), note: "A pool with no reserve has no liquidity, so a position in it would earn nothing." };
   }
 
   if (tvl < DUST_RESERVE_USD) {
@@ -168,7 +158,7 @@ function discontinuityFinding(subject: SizingSubject): Observation | null {
     value: `${formatNumberTrimmed(step.multiple, 0)}×`,
     note:
       `One ${unit} close to the next multiplies the price by this much. A series that steps that ` +
-      "far is not a price history this screen can replay honestly.",
+      "far is not a price history the live estimate can replay honestly.",
   };
 }
 
@@ -204,7 +194,7 @@ function largestStep(
  *
  * A short series is not a defect: a pool created yesterday has an hour of candles, and that is a
  * fact about the pool. It becomes a finding when it cannot fill the shortest window the lookback
- * clamp accepts, because then no configuration on this screen can be run at all.
+ * clamp accepts, because then no configuration on this screen can be estimated at all.
  */
 function depthFinding(subject: SizingSubject): Observation | null {
   if (subject.candles.length >= MIN_CLOSES) return null;

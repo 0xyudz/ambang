@@ -21,7 +21,7 @@
  * reader their committed file is on its way. The sentence names what is actually being read.
  */
 import { ConfiguratorLoadingHead, LIVE_LEDE } from "./ConfiguratorScreen.js";
-import { LiveConfiguratorForm } from "./ConfiguratorForm.js";
+import { LiveConfiguratorForm } from "./LiveConfiguratorForm.js";
 import { Loading } from "../../components/Loading.js";
 import { useLiveOnlyPool } from "../research/useLiveOnlyPool.js";
 import { liveFormKey } from "./form-key.js";

@@ -12,8 +12,9 @@ import { useSnapshotLookup } from "../position/useSnapshotLookup.js";
  * The screen serves two sources and a pool may be in either. A pool the committed catalogue holds
  * is sized from its snapshot — the path that has a registry entry, a hash and a receipt. A pool the
  * catalogue does not hold is sized from a live CoinGecko reading: same form, same bounds, same
- * observations, but no snapshot, no hash and no run. A bare `#/size` (the nav's own href) still
- * opens the newest committed snapshot, because there is no pool to read live.
+ * observations, plus a live estimate with no snapshot, no hash and no receipt. A bare `#/size`
+ * (the nav's own href) still opens the newest committed snapshot, because there is no pool to read
+ * live.
  *
  * ## Why the split is not ceremony
  *

@@ -1,13 +1,13 @@
 /**
- * What a live record's own numbers say about whether it can be simulated.
+ * What a live record's own numbers say about the estimate below the form.
  *
  * ## Why this panel sits under the authorization panel
  *
- * The authorization panel states the contract: a live reading is not evidence, so no run is
- * offered. That sentence is identical on every live pool. This panel is the *measurement* behind it
- * for this pool — the reserve against the volume it supposedly served, the largest price step, how
- * much history the response carried — and it is the reason a reader can tell a healthy pool from a
- * broken reading without leaving the screen.
+ * The authorization panel states the contract: a live reading is not evidence, so no receipted
+ * run is offered. That sentence is identical on every live pool. This panel is the *measurement*
+ * behind it for this pool — the reserve against the volume it supposedly served, the largest
+ * price step, how much history the response carried — and it is the reason a reader can tell a
+ * healthy pool from a broken reading without leaving the screen.
  *
  * ## Why an empty list renders nothing
  *
@@ -51,8 +51,9 @@ export function LiveDiagnosis({ subject }: { readonly subject: SizingSubject }) 
         What this reading's own numbers say
       </h2>
       <p className="ui-hint">
-        Measured from the response this screen read. These rows do not change the decision above —
-        no live reading may be simulated — they say what is wrong with this one.
+        Measured from the response this screen read. These rows do not grant authorization — no
+        live reading produces a receipt — and they say what is wrong with this one before the
+        estimate below runs on it.
       </p>
       <ObservationList items={findings} />
     </section>

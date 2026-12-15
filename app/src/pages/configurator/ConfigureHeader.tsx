@@ -62,13 +62,27 @@ export function ConfigureHeader({
           { label: "Planner", href: "#/planner" },
         ]}
         title="Size the position"
-        lede="Choose a range, a size and a window. Nothing is simulated until you run it, and the run is refused unless this pool is authorised."
+        lede={ledeFor(subject)}
         controls={<ViewToggle mode={mode} onChange={onChange} label="How much detail to show" />}
       />
       <Identity subject={subject} />
       <p className="ui-hint">{CONFIGURE_VIEW_HINT}</p>
     </div>
   );
+}
+
+/**
+ * The sentence under the title, which differs because the two runs do.
+ *
+ * The committed sentence promises a receipted run or a refusal. On a live reading there is a
+ * third answer — an estimate with no receipt — and a head that promised only the first two
+ * would contradict the control at the bottom of the form.
+ */
+function ledeFor(subject: SizingSubject): string {
+  if (subject.origin.kind === "committed") {
+    return "Choose a range, a size and a window. Nothing is simulated until you run it, and the run is refused unless this pool is authorised.";
+  }
+  return "Choose a range, a size and a window. The bounds and observations come from a live CoinGecko reading; the live estimate issues no receipt.";
 }
 
 /**

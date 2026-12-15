@@ -30,14 +30,12 @@
  * caveat the reader will not meet, so nothing that changes what a number means is
  * Advanced-only.
  *
- * ## Why there are two forms rather than one with a nullable snapshot
+ * ## Why a live subject passes its own control and panels
  *
- * The committed path has a file to classify: it asks the server, and the server reads the
- * registry. A live CoinGecko reading has no file and no registry entry, so there is nothing to
- * ask — the answer is a refusal with no rule behind it, decided here and not by a service. Keeping
- * the two entry points separate means the committed path's hook shape, its fee pre-fill and its
- * `useRunGate` read are untouched, and the live path cannot accidentally acquire a fee the venue
- * table invented or a gate that pretends a check ran.
+ * The committed step ends in a link to a receipted run. A live step ends in an estimate that
+ * lives in the page's state, so `LiveConfiguratorForm` supplies both the control and the card
+ * below the columns. The optional props keep this render a pure function of its inputs, and a
+ * committed caller cannot acquire either slot by accident.
  */
 import { useState } from "react";
 
@@ -47,22 +45,21 @@ import { LiveDiagnosis } from "./LiveDiagnosis.js";
 import { PoolBar } from "./PoolBar.js";
 import { ReviewSection } from "./ReviewSection.js";
 import { SizingColumns } from "./SizingColumns.js";
-import { fieldBounds, modelFor } from "./param-fields.js";
-import { reviewData, reviewDataOf } from "./review-data.js";
-import { subjectOfLive, subjectOfSnapshot } from "./sizing-subject.js";
+import { modelFor } from "./param-fields.js";
+import { reviewData } from "./review-data.js";
+import { subjectOfSnapshot } from "./sizing-subject.js";
 import { useSimulationParams } from "./useSimulationParams.js";
 import { capabilityFromGate, researchOnlyCapability } from "../../state/capability.js";
-import { prefillFeeTier, livePrefillFeeTier } from "../../state/fee-prefill.js";
+import { prefillFeeTier } from "../../state/fee-prefill.js";
 import { useRunGate } from "../../state/run-gate.js";
-import { LIVE_REASON } from "../discover/LivePoolCard.js";
 import { DEFAULT_LOOKBACK_DAYS, DEFAULT_SIZE_USD } from "../position/position-defaults.js";
+import type { ReactNode } from "react";
 import type { Capability } from "../../state/capability.js";
 import type { GateState } from "../../state/run-gate.js";
 import type { ReviewData } from "./review-data.js";
 import type { SimulationParamsState } from "./useSimulationParams.js";
 import type { SizingSubject } from "./sizing-subject.js";
 import type { ViewMode } from "../../components/ViewToggle.js";
-import type { MarketPoolRecord } from "../../../../core/types/market-data.js";
 import type { Snapshot } from "../../../../core/types/snapshot.js";
 
 export function ConfiguratorForm({
@@ -75,48 +72,6 @@ export function ConfiguratorForm({
 }) {
   const [mode, setMode] = useState<ViewMode>("basic");
   const step = useConfigureStep(snapshot, date);
-
-  return (
-    <ConfigureStepView
-      subject={step.subject}
-      mode={mode}
-      onChange={setMode}
-      form={step.form}
-      gate={step.gate}
-      review={step.review}
-    />
-  );
-}
-
-/**
- * The same step over a live CoinGecko reading.
- *
- * ## Why this exists
- *
- * A reader who finds a pool on Discover and clicks through to size it must reach a real form, not
- * the "could not load the snapshot" error that used to be the answer for every pool outside
- * `data/index.json`. The catalogue is a temporary copy of what CoinGecko serves; making it a
- * precondition of the sizing screen was the bug.
- *
- * ## Why the fee field runs the same chain as the committed path
- *
- * It opened empty here at first, on the reasoning that a live reading has no venue table entry for
- * a pool whose mechanism is unknown. That was wrong in a way the screen showed: PumpSwap *is* in
- * the venue table, so the field printed "no typical tier recorded for this venue" — a false
- * sentence about a venue that has one. The catalogue is a temporary copy of what CoinGecko serves,
- * so the same pool must show the same fee either way. `livePrefillFeeTier` reads what the API
- * published and falls through to the same venue table `prefillFeeTier` uses, and every screen that
- * prints the result names it as an estimate.
- *
- * ## Why the gate is a refusal rather than a request
- *
- * There is nothing to ask the server about. A live reading has no committed snapshot and no
- * registry entry, so `useRunGate` would be asking about a file that does not exist. The refusal is
- * therefore decided here, carries no rule id, and is the same sentence the Discover card prints.
- */
-export function LiveConfiguratorForm({ record }: { readonly record: MarketPoolRecord }) {
-  const [mode, setMode] = useState<ViewMode>("basic");
-  const step = useLiveConfigureStep(record);
 
   return (
     <ConfigureStepView
@@ -157,6 +112,8 @@ export function ConfigureStepView({
   form,
   gate,
   review,
+  runControl,
+  afterColumns,
 }: {
   readonly subject: SizingSubject;
   readonly mode: ViewMode;
@@ -164,25 +121,38 @@ export function ConfigureStepView({
   readonly form: SimulationParamsState;
   readonly gate: GateState;
   readonly review: ReviewData;
+  /** The live path's estimate control; the committed path leaves this undefined. */
+  readonly runControl?: ReactNode;
+  /** The live estimate card, rendered between the columns and the review sections. */
+  readonly afterColumns?: ReactNode;
 }) {
   return (
     <section className="configurator">
       <ConfigureHeader subject={subject} mode={mode} onChange={onChange} />
       <PoolBar subject={subject} capability={capabilityOf(gate)} />
-      <AuthorizationPanel
-        gate={gate.status === "ready" ? gate.gate : null}
-        unavailable={gate.status === "unavailable" ? gate.message : null}
-        refusal={gate.status === "refused" ? gate.reason : null}
-      />
+      <GatePanel gate={gate} />
       <LiveDiagnosis subject={subject} />
-      <SizingColumns subject={subject} form={form} gate={gate} review={review} />
+      <SizingColumns
+        subject={subject} form={form} gate={gate} review={review}
+        runControl={runControl}
+      />
+      {afterColumns}
       <ReviewSection
-        form={form}
-        subject={subject}
-        review={review}
+        form={form} subject={subject} review={review}
         detail={mode === "advanced" ? "evidence" : "verdict"}
       />
     </section>
+  );
+}
+
+/** The authorization panel's three gate states, resolved in one place. */
+function GatePanel({ gate }: { readonly gate: GateState }) {
+  return (
+    <AuthorizationPanel
+      gate={gate.status === "ready" ? gate.gate : null}
+      unavailable={gate.status === "unavailable" ? gate.message : null}
+      refusal={gate.status === "refused" ? gate.reason : null}
+    />
   );
 }
 
@@ -197,9 +167,10 @@ export function ConfigureStepView({
  *
  * ## Why `refused` is `research-only` with no rule
  *
- * The chip above the form and the withheld control below it must state one decision. A live
- * reading is readable market data and not evidence, which is exactly `research-only`, and the
- * rule is `null` because no rule fired — see `researchOnlyCapability`.
+ * The chip above the form must state what the pool is: readable market data and not evidence,
+ * which is exactly `research-only`, and the rule is `null` because no rule fired — see
+ * `researchOnlyCapability`. The live path still offers an estimate, but an estimate is not a
+ * capability the classifier can grant.
  */
 function capabilityOf(gate: GateState): Capability | null {
   if (gate.status === "ready") return capabilityFromGate(gate.gate);
@@ -236,38 +207,4 @@ export function useConfigureStep(snapshot: Snapshot, date: string) {
   const review = reviewData(form, snapshot);
 
   return { form, gate, review, subject };
-}
-
-/** The refusal a live reading carries: no snapshot, no registry entry, nothing to classify. */
-const LIVE_GATE: GateState = { status: "refused", reason: LIVE_REASON };
-
-/**
- * The same three values for a live reading.
- *
- * ## Why the lookback default is clamped to the field's floor
- *
- * A live response can carry fifteen hourly candles. Defaulting the lookback to the series length
- * would open the form on a value the clamp rejects, so the reader's first screen would be an error
- * they did not cause. The default is therefore the series length bounded by the field's own
- * minimum, and the lookback presets state the depth the response actually holds.
- *
- * ## Why the gate is a constant
- *
- * It is the same sentence on every live pool, because it is a fact about the source rather than
- * about the pool. Reading it from a hook would imply a request was made.
- */
-export function useLiveConfigureStep(record: MarketPoolRecord) {
-  const subject = subjectOfLive(record);
-  const floor = fieldBounds("lookbackDays").min;
-  const dex = record.dex.present ? record.dex.value : null;
-  const form = useSimulationParams({
-    poolType: "unknown",
-    feeTier: livePrefillFeeTier(record.poolFeePercentage, dex),
-    defaultLookbackDays: Math.max(floor, Math.min(DEFAULT_LOOKBACK_DAYS, subject.candles.length)),
-    defaultSizeUsd: DEFAULT_SIZE_USD,
-    words: subject.words,
-  });
-  const review = reviewDataOf(form, subject);
-
-  return { form, gate: LIVE_GATE, review, subject };
 }

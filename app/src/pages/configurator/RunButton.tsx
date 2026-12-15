@@ -147,8 +147,8 @@ function withheldNote(words: SeriesWords): string {
     return (
       "No value in the fields above changes this: a live CoinGecko reading has no committed " +
       "snapshot and no registry entry, so there is nothing for the classifier to read. The " +
-      "bounds and observations are computed from the live series and stand on their own. " +
-      "Nothing is simulated and no receipt is issued for this pool."
+      "bounds and observations are computed from the live series and stand on their own. A " +
+      "receipted run is what is withheld; a live estimate is a separate path that mints nothing."
     );
   }
 

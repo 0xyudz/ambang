@@ -35,10 +35,9 @@
  *
  * That was the defect, not the fix. The sizing screen now reads a live CoinGecko record when the
  * catalogue holds none, so the door opens onto a real form: the same bounds, the same observations,
- * the same provenance block — and no Run control, because a live reading has no snapshot, no
- * registry entry and no receipt. The note says that before the click, so a reader who wanted to run
- * a simulation learns here that they cannot, and a reader who wanted to know what a range would
- * mean gets it.
+ * the same provenance block — and a live estimate below the form. The estimate has no snapshot, no
+ * registry entry and no receipt, and the note says that before the click, so a reader learns here
+ * what the estimate is not.
  */
 import type { MarketPoolRecord } from "../../../../core/types/market-data.js";
 
@@ -56,8 +55,8 @@ export function LivePoolDoors({ record }: { readonly record: MarketPoolRecord })
         What you can do with this pool
       </h2>
       <p className="ui-hint">
-        Live market data supports research and nothing else. Every door below reads data; none of
-        them records a run, a receipt, or a verdict about this pool&rsquo;s safety.
+        Live market data supports research and a live estimate. Every door below reads data; none
+        of them records a receipt, an authorization, or a verdict about this pool&rsquo;s safety.
       </p>
 
       <ul className="pool-detail__door-list">
@@ -97,9 +96,9 @@ function doorsFor(poolAddress: string): readonly Door[] {
       href: `#/size?pool=${address}`,
       note:
         "Opens the sizing form on this pool's live CoinGecko series: the bounds a width " +
-        "produces, the share of the window inside them, and what the model assumes. No run is " +
-        "offered — a live reading has no committed snapshot, so nothing can be simulated or " +
-        "receipted from it.",
+        "produces, the share of the window inside them, what the model assumes, and a live " +
+        "estimate of the position. The estimate issues no receipt — a live reading has no " +
+        "committed snapshot, so nothing can be authorized or recomputed later.",
     },
     {
       label: "Open Historical Market Analysis",

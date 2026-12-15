@@ -106,14 +106,33 @@ export function feeTierUsed(input: AssumptionLineInput): FeeTier {
  * instead of a `0` the cost line would then print as `slippage 0.00%`.
  */
 export function slippageUsed(input: AssumptionLineInput): number | null {
-  const reserveUsd = parseReserve(input.snapshot.pool.reserveInUsd);
+  return slippageForReserve(
+    input.params,
+    input.snapshot.pool.reserveInUsd,
+    input.config,
+  );
+}
+
+/**
+ * The same estimate from a reserve string and params, with no snapshot in hand.
+ *
+ * The live estimate has a market record rather than a committed file, and it runs the same
+ * engine with the same cost model. Sharing this function means the live card and the
+ * receipted card cannot disagree about how slippage was derived.
+ */
+export function slippageForReserve(
+  params: SimParams,
+  reserveInUsd: string,
+  config: AmbangConfig,
+): number | null {
+  const reserveUsd = parseReserve(reserveInUsd);
   if (reserveUsd <= 0) return null;
 
   return estimateSlippage({
-    sizeUsd: input.params.size,
+    sizeUsd: params.size,
     reserveInUsd: reserveUsd,
-    coefficient: input.config.costs.slippageCoefficient,
-    cap: input.config.costs.slippageCap,
+    coefficient: config.costs.slippageCoefficient,
+    cap: config.costs.slippageCap,
   });
 }
 
@@ -140,10 +159,60 @@ export function assumptionLines(input: AssumptionLineInput): AssumptionLines {
     };
   }
 
+  return assembled({
+    output: input.output,
+    params: input.params,
+    feeTier: feeTierUsed(input),
+    slippagePct,
+  });
+}
+
+/**
+ * The fields both assembly paths share: the output, the params and the facts the output
+ * does not echo. `slippagePct` is a fraction here, converted to points once below.
+ */
+type AssembledInput = {
+  readonly output: SimulateOutput;
+  readonly params: SimParams;
+  readonly feeTier: FeeTier;
+  readonly slippagePct: number;
+};
+
+/** The live-estimate counterpart: a market record instead of a committed snapshot. */
+export type LiveAssumptionFacts = {
+  readonly output: SimulateOutput;
+  readonly params: SimParams;
+  readonly feeTier: FeeTier;
+  /** The reserve the engine read, as the source published it. */
+  readonly reserveInUsd: string;
+  readonly config: AmbangConfig;
+};
+
+export function assumptionLinesOf(facts: LiveAssumptionFacts): AssumptionLines {
+  const slippagePct = slippageForReserve(facts.params, facts.reserveInUsd, facts.config);
+  if (slippagePct === null) {
+    return {
+      ok: false,
+      reason:
+        "This live reading carries no usable reserve, so the slippage estimate the cost " +
+        "line would name cannot be reproduced.",
+    };
+  }
+
+  return assembled({
+    output: facts.output,
+    params: facts.params,
+    feeTier: facts.feeTier,
+    slippagePct,
+  });
+}
+
+/** The `AssumptionInput` both callers return, built in one place so they cannot drift. */
+function assembled(input: AssembledInput): AssumptionLines {
   return {
     ok: true,
     input: {
-      feeTier: feeTierUsed(input),
+      feeTier: input.feeTier,
       feeBand: {
         low: input.output.summary.fee.low,
         mid: input.output.summary.fee.mid,
@@ -152,7 +221,7 @@ export function assumptionLines(input: AssumptionLineInput): AssumptionLines {
       entryPrice: input.output.entryPrice,
       model: input.output.model.model,
       isConservative: input.output.model.isConservative,
-      slippagePct: slippagePct * 100,
+      slippagePct: input.slippagePct * 100,
       costsIncluded: input.output.summary.costsIncluded,
       entryCost: input.output.summary.entryCost,
       exitCost: input.output.summary.exitCost,

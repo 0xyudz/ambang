@@ -43,6 +43,13 @@ export const UNGATED_ALLOWLIST = [
       "is a different question from issuance and must not require a fresh classification.",
   },
   {
+    file: "application/live-estimate.ts",
+    why:
+      "Replays a live market record the sizing screen already read. There is no snapshot to " +
+      "hash and no registry entry to classify, so no authorization exists to check, and the " +
+      "outcome has no receipt field. The screen states the difference from a receipted run.",
+  },
+  {
     file: "scripts/verify.mjs",
     why:
       "The offline CLI, which verifies a committed receipt. It mints nothing and its input " +

@@ -56,7 +56,8 @@ import type { MarketPoolRecord } from "../../../../core/types/market-data.js";
 export const LIVE_REASON =
   "This is a live CoinGecko reading. It is market data, not technical evidence: no " +
   "snapshot, no registry entry and no verified on-chain capture are committed for this " +
-  "pool, so Ambang can research it but cannot simulate it or issue a receipt.";
+  "pool, so Ambang can research it and estimate a position from the live series, but cannot " +
+  "authorize a run or issue a receipt.";
 
 /**
  * The capability a live record implies.
@@ -72,11 +73,11 @@ export const LIVE_REASON =
  *
  * `research-only` is the honest state and the safer one: it is still not
  * `simulation-available`, and every execution door in the app opens only on
- * `simulation-available`. Nothing here can authorise a run.
+ * `simulation-available`. A live estimate is not an execution surface: it mints nothing.
  *
  * ## Why the reason is a value and a test asserts it
  *
- * This is the one place "market data does not authorise" becomes a value. A test asserts the
+ * This is the one place "market data does not authorize" becomes a value. A test asserts the
  * state directly rather than through markup, so a future edit that wired a live record into
  * the classifier would fail here rather than in a screenshot.
  */

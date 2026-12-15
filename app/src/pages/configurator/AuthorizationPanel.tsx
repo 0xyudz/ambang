@@ -88,7 +88,8 @@ export function AuthorizationPanel({
 }
 
 /**
- * A pool that can be researched but not simulated, for a reason with no rule behind it.
+ * A pool that can be researched and estimated but not receipted, for a reason with no rule
+ * behind it.
  *
  * ## Why there is no rule row here
  *
@@ -97,24 +98,30 @@ export function AuthorizationPanel({
  * snapshot and no registry entry to classify. A rule id would be a fabricated R-number, and an
  * "evidence missing" row would describe an evidence kind that does not apply.
  *
+ * ## Why the detail is not `CAPABILITY_DETAIL["research-only"]`
+ *
+ * That sentence says Ambang cannot simulate the pool. On the live path a position can be
+ * estimated from the live series; what is absent is the authorization and the receipt. Saying
+ * otherwise would contradict the control directly below this panel.
+ *
  * ## Why the alert is here and not only in the Run control
  *
  * This panel sits above the form, so it is the first thing a screen reader meets after the head.
- * `RunControl` passes `refusalAnnounced` for the same reason the committed path does, so one
- * decision is announced once and restated below.
+ * The live control states the same limitation below the form, so one decision is announced once
+ * and restated where the action is.
  */
 function ResearchOnly({ reason }: { readonly reason: string }) {
   return (
     <div className="authorization authorization--refused">
       <p className="authorization__head">
-        <span className="authorization__label">Authorization</span>
-        <CapabilityStatus state="research-only" />
+        <span className="authorization__label">Authorization</span> <CapabilityStatus state="research-only" />
       </p>
-      <p className="authorization__detail">{CAPABILITY_DETAIL["research-only"]}</p>
+      <p className="authorization__detail">
+        Ambang can estimate this position from the live series, but cannot issue a receipt for it: the pool has no committed snapshot and no registry entry to authorize.
+      </p>
       <p className="authorization__refusal" role="alert">{reason}</p>
       <p className="authorization__consequence">
-        You can still size the position. The bounds and the historical window below are computed from
-        the live series and need no authorization; the run is what this decision withholds.
+        You can still size the position and run a live estimate. The bounds, the historical window and the estimate are computed from the live series and need no authorization; the receipted run is what this decision withholds.
       </p>
     </div>
   );
