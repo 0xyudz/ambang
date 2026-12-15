@@ -30,7 +30,7 @@
 import { handleAuthorization } from "../../application/simulation-api/authorize.js";
 import { resolveDataDir } from "../../application/simulation-api/config.js";
 
-export default function handler(request: Request): Promise<Response> {
+function handler(request: Request): Promise<Response> {
   return handleAuthorization(request, {
     dataDir: resolveDataDir(process.env, process.cwd()),
     // R36: the approved freshness policy. All three values are required together, because the
@@ -68,3 +68,9 @@ export default function handler(request: Request): Promise<Response> {
     },
   });
 }
+
+export default {
+  fetch(request: Request): Promise<Response> {
+    return handler(request);
+  },
+};

@@ -87,6 +87,12 @@ export function devApi() {
  * through Vite's transform so the `.js` specifiers every file uses resolve to
  * their `.ts` neighbours, exactly as the test runner does. A plain `import()`
  * would fail on the first hop.
+ *
+ * Each route exports `{ fetch }`, the shape Vercel recognises as a Web handler.
+ * A bare default function is treated as the legacy Node `(req, res)` signature,
+ * so Vercel calls it with an `IncomingMessage` and ignores the returned
+ * `Response` — in production that request hangs instead of answering. This
+ * loader accepts only the `fetch` shape, so the same mistake fails in dev.
  */
 async function dispatch(server, request, response) {
   const routeFile = routeFileOf(server.config.root, request.url);
@@ -97,9 +103,12 @@ async function dispatch(server, request, response) {
 
   copyEnvironment(server.config, loadEnv(server.config.mode, server.config.envDir ?? server.config.root, ""));
   const loaded = await server.ssrLoadModule(routeFile);
-  const handler = loaded.default;
+  const handler = loaded.default?.fetch;
   if (typeof handler !== "function") {
-    sendJson(response, 500, { ok: false, error: "That API route exports no handler." });
+    sendJson(response, 500, {
+      ok: false,
+      error: "That API route does not export the Vercel fetch handler.",
+    });
     return;
   }
 

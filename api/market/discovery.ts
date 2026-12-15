@@ -21,6 +21,12 @@ import { sharedFor } from "../../application/market-api/bridge.js";
 import { discoveryResponse } from "../../application/market-api/bridge-discovery.js";
 import { handle } from "../../application/market-api/handler.js";
 
-export default function handler(request: Request): Promise<Response> {
+function handler(request: Request): Promise<Response> {
   return handle(request, (deps, parsed) => discoveryResponse(sharedFor(deps), parsed), process.env);
 }
+
+export default {
+  fetch(request: Request): Promise<Response> {
+    return handler(request);
+  },
+};
