@@ -1,61 +1,71 @@
 /**
- * Captures the eight README screenshots from a running instance of the app.
+ * Captures the four README screenshots from a running instance of the app.
  *
  * ```
- * node scripts/capture-screenshots.mjs http://localhost:4173 docs/screenshots
+ * node scripts/capture-screenshots.mjs
+ * node scripts/capture-screenshots.mjs http://localhost:5173 docs/screenshots
  * ```
  *
- * ## Why the URL is an argument and not a constant
+ * ## Why four shots
  *
- * The submission has to show the **deployed** app, not localhost, so the base URL is
- * the caller's choice. `docs/DEPLOY.md` step 4 passes the Vercel URL; the same script
- * with no argument captures the local preview for a quick look.
+ * The README uses one capture per working area: Discover, the Planner live
+ * estimate, Intelligence and the Pool Risk Passport. Four is enough to show the
+ * current UI without turning the README into a gallery, and every file this
+ * script writes is referenced there. The previous UI's captures were deleted.
+ *
+ * ## Why the default is the deployed URL
+ *
+ * The README describes the product as a reader meets it, so the screenshots are
+ * taken from the deployment by default. The base URL stays an argument because
+ * the same script has to be able to photograph a local build.
  *
  * ## Why Playwright is resolved at runtime instead of imported
  *
- * Playwright is deliberately **not** a project dependency. It is a ~300 MB browser
- * download, and nothing in the product needs it — only this file does, and only when
- * someone is preparing a submission. Making it a dependency would mean every `npm
- * install`, including a judge's, downloads a browser to check arithmetic that needs
- * none.
+ * Playwright is deliberately **not** a project dependency. It is a ~300 MB
+ * browser download, and nothing in the product needs it — only this file does,
+ * and only when someone is preparing a submission. Making it a dependency would
+ * mean every `npm install`, including a judge's, downloads a browser to check
+ * arithmetic that needs none.
  *
- * So it is resolved in two steps: the ordinary `import("playwright")` first, in case
- * it is installed; then the npm `_npx` cache, which is where `npx playwright` leaves
- * it. A missing browser is reported with the command that fixes it rather than a
- * stack trace.
+ * So it is resolved in two steps: the ordinary `import("playwright")` first, in
+ * case it is installed; then the npm `_npx` cache, which is where
+ * `npx playwright` leaves it. A missing browser is reported with the command
+ * that fixes it rather than a stack trace.
  *
- * ## Why the judge lab is clicked before its screenshot
+ * ## Why every shot waits on content rather than on a timeout
  *
- * The six checks run on a button press, by design — a page that computed them on load
- * would be a page whose numbers a reader could not tell apart from stored answers. A
- * screenshot of the lab before the click shows six empty rows, so the capture clicks
- * and waits for the summary line to appear.
+ * A screenshot of a loading state in a README is a screenshot of nothing. The
+ * deployed market routes are serverless and cold-start, so a fixed sleep is
+ * either too short on a cold instance or wasted on a warm one. Each shot waits
+ * for the element that only exists once the data has arrived, and the wait is
+ * generous.
+ *
+ * ## Why one shot clicks
+ *
+ * The live estimate does not exist until the reader asks for it: it is behind
+ * `Run live estimate`. That card is the point of the screen, so the capture
+ * performs the click and then waits for the `LIVE ESTIMATE — NO RECEIPT` label.
  */
 import { mkdirSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
-const BASE = (process.argv[2] ?? "http://localhost:4173").replace(/\/$/, "");
+const BASE = (process.argv[2] ?? "https://ambang-gilt.vercel.app").replace(/\/$/, "");
 const OUT = process.argv[3] ?? "docs/screenshots";
 
-/** The pool and parameters the README screenshots describe. */
-const POOL = "3ucNos4NbumPLZNWztqGHNFFgkHeRMBQAVemeeomsUxv";
-const DATE = "2026-12-02";
-const QUERY = `pool=${POOL}&date=${DATE}&size=1000&width=10&lookback=90&fee=0.003&costs=1`;
+/** A committed pool: Orca SOL/USDC, the pool the README examples describe. */
+const COMMITTED = "Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE";
 
 /**
- * A tokenized-equity pool, for the wrapper-basis capture.
+ * A live-only pool: cbBTC/USDC on Orca.
  *
- * The main screenshots use a SOL/USDC pool, and SOL has no wrapper market — so that
- * result card legitimately renders the basis panel as "not measured". A judge looking at
- * it would conclude the feature does not exist. This pool is one of the three with a
- * recorded wrapper scan, so its card shows the measured spread and the table.
+ * It is not in the committed catalogue, so `#/size?pool=` opens on a live
+ * CoinGecko reading and offers the live estimate — the one path on the
+ * deployment that produces engine output without a receipt.
  */
-const STOCK_POOL = "13MEx6gjRadJNUdmToaGSzgeWHLH7FzScUQS9Mc5nYF5";
-const STOCK_DATE = "2026-12-04";
-const STOCK_QUERY = `pool=${STOCK_POOL}&date=${STOCK_DATE}&size=1000&width=10&lookback=90&fee=0.003&costs=1`;
+const LIVE = "HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM";
 
-const VIEWPORT = { width: 1280, height: 1000 };
-const SCALE = 2;
+const VIEWPORT = { width: 1600, height: 1000 };
+const WAIT = 90_000;
 
 /**
  * Finds a Playwright module, preferring a real installation.
@@ -89,52 +99,91 @@ async function importFromNpxCache() {
   return null;
 }
 
+/**
+ * Launches Chromium, preferring the browser Playwright manages.
+ *
+ * The bundled download is used when it is present; a machine that only has
+ * Chrome installed falls back to that channel rather than failing the capture.
+ */
+async function launch(chromium) {
+  try {
+    return await chromium.launch();
+  } catch {
+    return await chromium.launch({ channel: "chrome" });
+  }
+}
+
 /** One screenshot of one route, after an optional interaction. */
-async function shot(page, route, file, prepare) {
-  await page.goto(`${BASE}/${route}`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(700);
-  if (prepare) await prepare();
-  await page.screenshot({ path: join(OUT, file), fullPage: true });
-  console.log(`saved ${join(OUT, file)}`);
+async function shot(page, { route, file, wait, act }) {
+  await page.goto(`${BASE}/${route}`, { waitUntil: "domcontentloaded", timeout: WAIT });
+  await wait();
+  if (act) await act();
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: join(OUT, file) });
+  console.log(`saved ${file}  (${route})`);
 }
 
-/** The judge lab computes on click, so the capture has to click. */
-async function runJudgeLab(page) {
-  await page.locator("button").first().click();
-  await page.waitForTimeout(4000);
-}
-
-/**
- * The stability profile measures row by row, so the capture waits for it to finish.
- *
- * Photographing it early would capture the progress line, and a screenshot of a
- * loading state in a README is a screenshot of nothing. Waiting on the finished
- * profile chart itself rather than a timeout means the capture is of the completed
- * line however long the machine takes.
- *
- * The chart only exists once the grid is assembled, so its presence is the signal.
- * `svg.profile` is the class `PeriodProfileChart` puts on the element; it is not the
- * same element as the `figure` that wraps it, which is why the wait is on the SVG.
- */
-async function waitForProfile(page) {
-  await page.locator("svg.profile").waitFor({ state: "visible", timeout: 30_000 });
-  // The width selector is rendered beside the chart, and the profile's numbers are
-  // in the marks rather than in the chart's own attributes. Waiting for one printed
-  // share means the capture is of a drawn line, not an empty frame.
-  await page.locator(".profile__value").first().waitFor({ state: "visible", timeout: 30_000 });
+/** The heading a screen prints, once the route has resolved to that screen. */
+function heading(page, name) {
+  return () => page.getByRole("heading", { name, level: 1 }).waitFor({ timeout: WAIT });
 }
 
 /**
- * The wrapper-basis panel resolves through two fetches — the catalogue, then the scan — so
- * the capture waits for a table row rather than for the panel.
+ * Discover: the live ranking table is the signal.
  *
- * Waiting on the panel's heading would photograph the loading sentence: the heading renders
- * in every state, including the one where the scan has not arrived. A row only exists once
- * the scan is parsed and the engine has produced the set, so its presence is the signal that
- * the capture is of a measured panel.
+ * The screen renders its header immediately and its rows once the bridge
+ * answers, so the row is what proves the capture is of data rather than of the
+ * shell.
  */
-async function waitForBasis(page) {
-  await page.locator(".basis-panel__row").first().waitFor({ state: "visible", timeout: 30_000 });
+function discoverReady(page) {
+  return async () => {
+    await page.locator("tbody tr").first().waitFor({ timeout: WAIT });
+    await page.getByText("Pools shown").first().waitFor({ timeout: WAIT });
+  };
+}
+
+/**
+ * The live estimate, on a pool with no committed snapshot.
+ *
+ * The button is the door; the card behind it carries the
+ * `LIVE ESTIMATE — NO RECEIPT` label that distinguishes it from a receipted
+ * run. The capture waits for that label and scrolls the card into frame,
+ * because the card renders below the form.
+ */
+function liveEstimate(page) {
+  return {
+    act: async () => {
+      const run = page.getByRole("button", { name: /Run live estimate/i }).first();
+      await run.waitFor({ timeout: WAIT });
+      await run.click();
+      await page.getByText("LIVE ESTIMATE — NO RECEIPT").first().waitFor({ timeout: WAIT });
+      await page.locator(".live-estimate").first().scrollIntoViewIfNeeded();
+      await page.waitForTimeout(400);
+    },
+  };
+}
+
+/** Intelligence landing: the three status cards above the KPI row. */
+function intelligenceReady(page) {
+  return async () => {
+    await heading(page, "Intelligence")();
+    await page.getByText("Data availability").first().waitFor({ timeout: WAIT });
+  };
+}
+
+/**
+ * The committed passport is the slowest screen on the deployment.
+ *
+ * It resolves through the pool bridge and only then reads the committed record,
+ * so the capture waits for the identity table — the first block that needs the
+ * record — rather than for the heading, which is the pool's name and renders
+ * early.
+ */
+function passportReady(page) {
+  return async () => {
+    await page.getByText("Pool Identity").first().waitFor({ timeout: WAIT });
+    await page.getByText("Data Coverage").first().waitFor({ timeout: WAIT });
+  };
 }
 
 const playwright = await resolvePlaywright();
@@ -149,17 +198,35 @@ if (playwright === null) {
 
 mkdirSync(OUT, { recursive: true });
 
-const browser = await playwright.chromium.launch();
-const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: SCALE });
+const browser = await launch(playwright.chromium);
+const context = await browser.newContext({ viewport: VIEWPORT, locale: "en-US", timezoneId: "UTC" });
+const page = await context.newPage();
 
-await shot(page, "#/pools", "01-pools.png");
-await shot(page, `#/size?pool=${POOL}&date=${DATE}`, "02-configurator.png");
-await shot(page, `#/result?${QUERY}`, "03-result.png");
-await shot(page, `#/stability?${QUERY}`, "04-stability.png", () => waitForProfile(page));
-await shot(page, `#/rolling?${QUERY}`, "05-rolling.png");
-await shot(page, "#/methodology", "06-methodology.png");
-await shot(page, "#/judge-lab", "07-judge-lab.png", () => runJudgeLab(page));
-await shot(page, `#/result?${STOCK_QUERY}`, "08-wrapper-basis.png", () => waitForBasis(page));
+// Warm the serverless functions once: the first cold read of each route can take
+// several seconds, and every capture after this one is measured on a warm instance.
+await page.goto(`${BASE}/#/discover`, { waitUntil: "domcontentloaded", timeout: WAIT });
+await page.locator("tbody tr").first().waitFor({ timeout: WAIT }).catch(() => {});
+
+await shot(page, { route: "#/discover", file: "01-discover.png", wait: discoverReady(page) });
+
+await shot(page, {
+  route: `#/size?pool=${LIVE}`,
+  file: "03-planner-live-estimate.png",
+  wait: heading(page, "Size the position"),
+  ...liveEstimate(page),
+});
+
+await shot(page, {
+  route: `#/intelligence?pool=${COMMITTED}`,
+  file: "04-intelligence.png",
+  wait: intelligenceReady(page),
+});
+
+await shot(page, {
+  route: `#/research-passport/${COMMITTED}`,
+  file: "10-research-passport.png",
+  wait: passportReady(page),
+});
 
 await browser.close();
-console.log(`\n8 screenshots written to ${OUT} from ${BASE}`);
+console.log(`\n4 screenshots written to ${OUT} from ${BASE}`);
